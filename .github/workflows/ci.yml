@@ -20,17 +20,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # The wrapper jar is not committed; CI pins Gradle directly.
-      # Locally: `gradle wrapper --gradle-version 8.14` generates gradlew + jar.
-      - name: Set up Gradle
+      # The wrapper is committed (M0.1): CI builds exactly what local builds
+      # run. The 8.14 distribution is pinned by distributionSha256Sum in
+      # gradle-wrapper.properties; setup-gradle is kept for build caching.
+      - name: Set up Gradle (caching only)
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.14'
 
       # M0: build only. The milestone's real validation happens on physical devices
       # (spec 04 — M0 exit checklist); device-dependent tests are tracked as issues.
       - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace --no-daemon
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -41,6 +40,6 @@ jobs:
         # The account-wide Actions storage quota is shared across all private
         # repos; when it is exhausted the upload fails even though the build is
         # green. The build itself is the CI gate (ADR-0003) — never fail the
-        # run on artifact upload. To free quota, delete stale artifacts in old
-        # repos; to get a device APK, build locally or re-run once freed.
+        # run on artifact upload. (2026-11-28: quota restored — 96 stale
+        # artifacts, ~1.0 GB, deleted from flux-dm / netplus / TeleMusic.)
         continue-on-error: true
