@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build debug APK
@@ -41,5 +44,27 @@ jobs:
         # repos; when it is exhausted the upload fails even though the build is
         # green. The build itself is the CI gate (ADR-0003) — never fail the
         # run on artifact upload. (2026-11-28: quota restored — 96 stale
-        # artifacts, ~1.0 GB, deleted from flux-dm / netplus / TeleMusic.)
+        # artifacts, ~1.0 GB, deleted from flux-dm / netplus / TeleMusic.
+        # 2026-11-29: quota hit again on the a5fdb3b run despite the cleanup —
+        # the APK's delivery route is the rolling release below, not artifacts.)
         continue-on-error: true
+
+      # APK delivery: a rolling prerelease whose single asset is replaced on
+      # every main push. Release assets do not count against the Actions
+      # storage quota, so this keeps a stable download link for device gates
+      # even when artifact uploads are quota-blocked. (Formal releases stay
+      # app-vX.Y.Z per the README rules; m0-dev is a dev channel only.)
+      - name: Publish rolling dev APK (m0-dev release)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk pakat-0.1.0-m0-debug.apk
+          if ! gh release view m0-dev > /dev/null 2>&1; then
+            gh release create m0-dev --prerelease \
+              --title "M0 dev build (rolling)" \
+              --notes "Rolling M0 debug APK for device gates. Replaced on every push to main."
+          fi
+          gh release edit m0-dev \
+            --notes "Rolling M0 debug APK for device gates. Replaced on every push to main. This asset: commit ${GITHUB_SHA}."
+          gh release upload m0-dev pakat-0.1.0-m0-debug.apk --clobber
