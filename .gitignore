@@ -1,0 +1,43 @@
+# Built artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Gradle
+.gradle/
+build/
+app/build/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.navigation/
+
+# Local configuration
+local.properties
+
+# Native build output
+.cxx/
+.externalNativeBuild/
+
+# Signing keys — NEVER commit (spec 01 §14.5)
+*.jks
+*.keystore
+keystore.properties
+*.pk8
+*.pem
+
+# AI Core signing material — never in this repo either
+*.pakat-ai
+manifest.sig
+*.minisig
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / diagnostics exports (may contain redacted message data)
+*.log
+crash-exports/
