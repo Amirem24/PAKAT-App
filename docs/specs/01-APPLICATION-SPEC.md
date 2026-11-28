@@ -323,7 +323,7 @@ Android 17 برابر API 37 است. هدف‌گیری API 37 نیازمند ب�
 
 - دریافت فهرست subscriptionهای فعال از `SubscriptionManager` و نمایش پیش‌فرض به‌صورت SIM 1، SIM 2 و در صورت وجود SIMهای بیشتر؛ نام اپراتور نمایش داده نمی‌شود.
 - کاربر می‌تواند برای هر سیم‌کارت **برچسب سفارشی** (مانند «شخصی» / «کاری») تعیین کند؛ برچسب در `SimLabel` ذخیره و به‌جای SIM 1/2 در همه UIها نمایش داده می‌شود. برچسب‌ها با حذف/تعویض سیم‌کارت بی‌اعتبار می‌شوند و دوباره پرسیده نمی‌شوند مگر سیم‌کارت همان شناسه فعال شود.
-- استفاده از `SmsManager.getSmsManagerForSubscriptionId(subId)` در API 31 به بالا و `SmsManager.createForSubscriptionId(subId)` در API 30 (متد اول جایگزین متد deprecated شده دوم است).
+- استفاده از `SmsManager.getSmsManagerForSubscriptionId(subId)` در API 31 به بالا؛ در API 30 API عمومی per-subscription وجود ندارد و ارسال از سیم پیش‌فرض دستگاه با `SmsManager.getDefault()` (deprecated از API 31) انجام می‌شود؛ انتخاب سیم غیرپیش‌فرض در v1 فقط روی API 31+ پشتیبانی می‌شود.
 - انتخاب سیم پیش‌فرض دستگاه، سیم پیش‌فرض اپ و override در سطح گفتگو.
 - ذخیره subscription انتخابی هر conversation در metadata، ولی بررسی مجدد معتبر بودن آن هنگام ارسال.
 - نمایش SIM دریافت‌کننده کنار پیام‌ها و SIM ارسال‌کننده کنار پیام‌های ارسالی در صورت وجود اطلاعات قابل اعتماد (برچسب سفارشی در صورت وجود مقدم بر SIM 1/2 است).
@@ -797,6 +797,7 @@ Android 17 برابر API 37 است. هدف‌گیری API 37 نیازمند ب�
 
 ## Change Log
 
+- **1.3.1 (errata):** اصلاح بخش 6.5 — `SmsManager.createForSubscriptionId` در Android SDK وجود ندارد؛ مسیر صحیح `getSmsManagerForSubscriptionId` (API 31+) است و در API 30 ارسال فقط از سیم پیش‌فرض دستگاه با `getDefault()` ممکن است.
 - **1.3.0:** تقویم جلالی به تصمیم قطعی تبدیل و به بخش 4.3/منابع اضافه شد؛ الزامات سازگاری پلتفرم (16KB، edge-to-edge، predictive back، SplashScreen) در بخش 3.1؛ تعریف FTS به‌صورت ایندکس مشتق rebuildable و سیاست sync آن در بخش 4.1؛ افزودن نمای مدل داده (بخش 4.4)؛ جزئیات UDH برای multipart در 6.1؛ اصلاح API سیم‌کارت و افزودن برچسب سفارشی SIM در 6.5؛ بخش 7.5 مسدودسازی سیستمی با BlockedNumberContract؛ تجربه indexing اولیه در بخش 8؛ fallback جست‌وجوی صوتی؛ اعلان‌ها: پیش‌فرض silent-visible برای Promotions، suppression گفتگوی باز (11.5)، grouping و lifecycle شورتکات؛ فرمت بکاپ chunked AEAD با AAD و نسخه (12.3)؛ معناشنسی Replace و سیاست MMS restore best-effort (12.4)؛ crash/diagnostics محلی opt-in (بخش 15)؛ بودجه‌های عددی (بخش 16.1)؛ تست‌های جدید در 17.2؛ حذف Undo/Delay Send از محدوده v1؛ اصلاح ترتیب Change Log.
 - **1.2.1:** تفکیک fail-open دریافت از fail-closed عملیات مخرب؛ تعریف شاخهٔ DB unhealthy با Provider insert، notification و verdict مؤثر Unknown؛ reconciliation پس از recovery؛ محدودکردن in-app APK updater به پس از Public شدن `PAKAT-App`؛ افزودن تصمیم باز license پروژه.
 - **1.2:** رمزنگاری DB/FTS/Trash با SQLCipher و Android Keystore؛ تعریف مدل تهدید همراه با Android FBE؛ سیاست صریح Key Loss و fail-closed؛ ممنوعیت حذف از Provider در صورت بازنشدن یا تأییدنشده‌بودن DB؛ حذف Preview پیش از Default SMS role؛ اصلاح مجوزهای دوره Private؛ تغییر Android 10+ به Android 11+ و تست‌های پذیرش مرتبط.
