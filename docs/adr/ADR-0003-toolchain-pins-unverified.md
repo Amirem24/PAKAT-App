@@ -1,6 +1,6 @@
 # ADR-0003: M0 toolchain pins require first-CI verification
 
-- **Status:** Accepted (to be revisited after the first CI run)
+- **Status:** Accepted — pins verified by the first CI build (2026-11-28): AGP 8.13.1 / Gradle 8.14 / Kotlin 2.2.20 / Compose BOM 2025.09.00 built `:app:assembleDebug` against compileSdk 37 (BUILD SUCCESSFUL). The compileSdk warning is suppressed via `android.suppressUnsupportedCompileSdk=37,37.0`.
 - **Date:** 2026-11-28
 - **Milestone:** M0
 - **Related spec sections:** spec 01 §3 SDK baseline (compileSdk/targetSdk 37, minSdk 30)
