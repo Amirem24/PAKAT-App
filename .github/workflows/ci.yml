@@ -38,3 +38,9 @@ jobs:
           name: pakat-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
+        # The account-wide Actions storage quota is shared across all private
+        # repos; when it is exhausted the upload fails even though the build is
+        # green. The build itself is the CI gate (ADR-0003) — never fail the
+        # run on artifact upload. To free quota, delete stale artifacts in old
+        # repos; to get a device APK, build locally or re-run once freed.
+        continue-on-error: true
