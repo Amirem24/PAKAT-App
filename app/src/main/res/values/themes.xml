@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base app theme. Compose draws every surface; the XML theme only needs to be a valid
+         host with no action bar. M0 uses a dark neutral host; final palettes land with the
+         design system milestone (spec 03 §3). -->
+    <style name="Theme.PAKAT" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <!-- Standard SplashScreen API (spec 01 §3.1): no custom long branding, compat path for API 30. -->
+    <style name="Theme.PAKAT.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.PAKAT</item>
+    </style>
+</resources>

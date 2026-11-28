@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Persian (fa) — primary audience locale (spec README). -->
+    <string name="app_name">پاکت</string>
+
+    <!-- M0 role gate -->
+    <string name="m0_gate_title">پاکت به نقش برنامه پیامک پیش‌فرض نیاز دارد</string>
+    <string name="m0_gate_intro">پاکت جایگزین برنامه پیامک پیش‌فرض دستگاه می‌شود تا پیام‌های شما را دریافت، ذخیره و ارسال کند. پیش از اعطای این نقش، پاکت هیچ داده پیامی نمی‌خواند.</string>
+    <string name="m0_gate_bullet_role">برای دریافت پیامک و مدیریت مخزن پیام‌ها، Android به نقش «پیامک پیش‌فرض» نیاز دارد.</string>
+    <string name="m0_gate_bullet_privacy">همه تحلیل‌ها روی همین دستگاه انجام می‌شود. هیچ متن پیام، شماره یا پروفایلی ارسال نمی‌شود.</string>
+    <string name="m0_gate_bullet_change">پس از فعال‌سازی پاکت، برنامه پیامک قبلی دیگر پیام جدیدی دریافت نمی‌کند.</string>
+    <string name="m0_gate_cta">تنظیم پاکت به‌عنوان پیامک پیش‌فرض</string>
+    <string name="m0_gate_later">بعداً</string>
+    <string name="m0_gate_later_hint">هر زمان از همین صفحه یا تنظیمات سیستم می‌توانید آن را فعال کنید.</string>
+    <string name="m0_gate_denied_hint">نقش اعطا نشد. می‌توانید هر زمان دوباره تلاش کنید.</string>
+    <string name="m0_gate_revoked_title">نقش پیامک پیش‌فرض از دست رفت</string>
+    <string name="m0_gate_revoked_body">پاکت دیگر برنامه پیامک پیش‌فرض نیست. خواندن، نوشتن و ارسال متوقف شده است؛ هیچ عملیات غیرمجاز روی مخزن سیستم انجام نمی‌شود.</string>
+    <string name="m0_gate_footer">نسخه M0 — طبق مشخصات، پیش از اعطای نقش هیچ پرس‌وجویی روی مخزن پیامک انجام نمی‌شود.</string>
+    <string name="m0_unsupported_title">دستگاه از مخابرات پشتیبانی نمی‌کند</string>
+    <string name="m0_unsupported_body">این دستگاه قابلیت تلفنی ندارد. پاکت به گوشی اندرویدی دارای SMS نیاز دارد.</string>
+
+    <!-- M0 diagnostics -->
+    <string name="m0_diag_title">ابزار بررسی M0</string>
+    <string name="m0_diag_subtitle">نقش پیامک پیش‌فرض فعال است. این بررسی‌ها قرارداد واقعی مخابراتی اندروید را روی همین دستگاه اعتبارسنجی می‌کنند.</string>
+    <string name="m0_diag_role_card">نقش پیامک پیش‌فرض</string>
+    <string name="m0_diag_role_held">در اختیار پاکت است — با RoleManager راستی‌آزمایی شد</string>
+    <string name="m0_diag_perms_card">مجوزهای زمان اجرا</string>
+    <string name="m0_diag_perms_note">نقش پیامک پیش‌فرض مجموعه مجوزهای SMS/MMS را اعطا می‌کند. وجود مجوز در مانیفست به‌تنهایی کافی نیست (سند ۰۴ — بند ۵).</string>
+    <string name="m0_diag_request_notif">درخواست</string>
+    <string name="m0_diag_provider_card">بررسی مخزن پیامک</string>
+    <string name="m0_diag_provider_query">پرس‌وجو از مخزن</string>
+    <string name="m0_diag_provider_result">ردیف‌های پیامک: %1$d کل / %2$d ورودی</string>
+    <string name="m0_diag_provider_error">پرس‌وجو ناموفق: %1$s</string>
+    <string name="m0_diag_send_card">ارسال پیامک آزمایشی</string>
+    <string name="m0_diag_send_destination">شماره مقصد</string>
+    <string name="m0_diag_send_body">متن پیام</string>
+    <string name="m0_diag_send_cta">ارسال پیامک آزمایشی</string>
+    <string name="m0_diag_send_disclaimer">«ارسال شد» یعنی رادیو پیام را پذیرفته است. «تحویل شد» فقط با رسیدن گزارش معتبر شبکه نمایش داده می‌شود.</string>
+    <string name="m0_diag_receive_card">گزارش دریافت (این پردازش)</string>
+    <string name="m0_diag_receive_empty">هنوز پیامی در این پردازش دریافت نشده. برای اعتبارسنجی مسیر دریافت، پیامی به این دستگاه بفرستید.</string>
+    <string name="m0_diag_receive_inserted">مخزن: درج شد</string>
+    <string name="m0_diag_receive_duplicate">مخزن: تکراری</string>
+    <string name="m0_diag_receive_failed">مخزن: ناموفق</string>
+    <string name="m0_diag_footer">صفحه بررسی M0 — صندوق ورودی واقعی در M2b می‌آید. داده نمایش‌داده‌شده هرگز از این دستگاه خارج نمی‌شود.</string>
+    <string name="granted">داده شد</string>
+    <string name="denied">رد شد</string>
+
+    <!-- M0 send events -->
+    <string name="send_event_sending">در حال ارسال…</string>
+    <string name="send_event_sent">ارسال شد (رادیو پذیرفت)</string>
+    <string name="send_event_delivered">تحویل شد (گزارش شبکه دریافت شد)</string>
+    <string name="send_event_failed">ناموفق: %1$s</string>
+
+    <!-- M0 SENDTO stub -->
+    <string name="m0_sendto_title">پیام جدید (نسخه آزمایشی M0)</string>
+    <string name="m0_sendto_target">به: %1$s</string>
+    <string name="m0_sendto_body">نویسنده پیام بخشی از مرحله M0 نیست. این صفحه فقط کارکرد قرارداد SENDTO را نشان می‌دهد.</string>
+
+    <!-- M0 notifications -->
+    <string name="m0_notif_channel_name">پیام‌های دریافتی (M0)</string>
+</resources>
