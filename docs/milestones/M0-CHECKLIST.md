@@ -8,12 +8,12 @@ signed checklist required by the last M0 criterion.
 
 | Field | Value |
 |---|---|
-| Model | (e.g. Samsung Galaxy A52s) |
-| Android version / API | (e.g. Android 14 / API 34) |
-| Build fingerprint | `adb shell getprop ro.build.fingerprint` |
-| 16KB page size enforced? | yes / no (Android 15+ emulator or device) |
-| SIM | active Iranian SIM, dual-SIM info |
-| APK | `app-0.1.0-m0` sideloaded, applicationId `com.pakat.app` |
+| Model | (pending — fill from device Settings / adb) |
+| Android version / API | (pending — status-bar UI indicates Android 13+; exact version defines the M0.7 16KB scope) |
+| Build fingerprint | (pending: `adb shell getprop ro.build.fingerprint`) |
+| 16KB page size enforced? | (pending — applies only if the device is Android 15+) |
+| SIM | dual-SIM device (two signal indicators), active Iranian SIM, 4.5G data |
+| APK | `pakat-0.1.0-m0-debug.apk` sideloaded (sha256 5ac18ac…7409), versionName `0.1.0-m0`, applicationId `com.pakat.app` |
 
 ## Exit criteria
 
@@ -46,7 +46,9 @@ numbers or OTPs (spec 04 §1).
 
 | Date | Criterion | Evidence (redacted) | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-11-29 | 5 (partial) | Redacted screenshot (kept out of the repo — contains a real MSISDN): diagnostics screen shows all six runtime permissions Granted; Telephony probe reads "SMS rows: 202 total / 197 inbox" | Role inferentially held — hard-restricted READ_SMS/RECEIVE_SMS plus provider read-back are only possible while the Default SMS role is held on a real device. RoleGate "Held" capture and picker flow still pending. Owner reports the app behaves correctly. |
+| 2026-11-29 | 7 (partial) | Test send to 0993••••286, body "test": first attempt failed via the sent PendingIntent with resultCode 32 ("Failed: code 32"); second attempt in flight ("Sending…") at capture | Sent-callback path verified (the failure arrived through the sent PI). resultCode 32 is outside SmsManager's documented RESULT_ERROR_* set — an OEM/radio-layer rejection, typically transient on Iranian operators. Sent(OK) and Delivered-from-report captures still needed (see #6). |
+| 2026-11-29 | 6 (pending) | Receive log empty at capture ("No SMS received yet in this process") | End-to-end receive evidence still required: with the diagnostics screen open, SMS the device from another phone and expect `provider: inserted` (see #5). |
 
 ## Sign-off
 
