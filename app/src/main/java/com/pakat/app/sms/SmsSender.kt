@@ -23,8 +23,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  - reports Sent when the radio accepts, and Delivered ONLY when a valid network
  *    delivery report arrives (product principle 12: send success is not delivery)
  *  - uses the device default subscription; the SIM picker lands with M2a
- *    (spec 01 §6.5: getSmsManagerForSubscriptionId on API 31+,
- *    createForSubscriptionId on API 30)
+ *    (spec 01 §6.5 errata 1.3.1: getSmsManagerForSubscriptionId on API 31+;
+ *    on API 30 there is no public per-subscription SmsManager, so the
+ *    deprecated getDefault() is used — M0 only ever sends from the default SIM)
  *
  * Out of scope for M0 (documented): outgoing Provider row + status machine (M1),
  * per-conversation SIM override (M2a), retry queue with logical message id (M1).
@@ -156,18 +157,17 @@ object SmsSender {
     }
 
     /**
-     * Default-subscription SmsManager per spec 01 §6.5:
-     * getSmsManagerForSubscriptionId (API 31+) / createForSubscriptionId (API 30).
+     * Default-subscription SmsManager per spec 01 §6.5 (errata 1.3.1):
+     * getSmsManagerForSubscriptionId on API 31+. On API 30 there is no public
+     * per-subscription factory — SmsManager.getDefault() (deprecated in API 31)
+     * covers the device default subscription, which is all M0 uses.
      */
     private fun defaultManager(): SmsManager {
         val subId = defaultSubscriptionId()
-        return if (subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                SmsManager.getSmsManagerForSubscriptionId(subId)
-            } else {
-                @Suppress("DEPRECATION")
-                SmsManager.createForSubscriptionId(subId)
-            }
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        ) {
+            SmsManager.getSmsManagerForSubscriptionId(subId)
         } else {
             @Suppress("DEPRECATION")
             SmsManager.getDefault()
