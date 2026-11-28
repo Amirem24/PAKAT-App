@@ -68,6 +68,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     val sendEvents = remember { mutableStateListOf<String>() }
     var sending by remember { mutableStateOf(false) }
     var providerStats by remember { mutableStateOf<TelephonyProbe.ProviderStats?>(null) }
+    var sendPath by remember { mutableStateOf<TelephonyProbe.SendPathProbe?>(null) }
     var notifRequested by remember { mutableStateOf(false) }
 
     val received by ReceivedSmsLog.entries.collectAsState()
@@ -200,6 +201,25 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
         // --- 4. Send test SMS ------------------------------------------------------
         item {
             DiagnosticsCard(title = stringResource(R.string.m0_diag_send_card)) {
+                Button(onClick = { sendPath = TelephonyProbe.sendPath(context) }) {
+                    Text(stringResource(R.string.m0_diag_sendpath_query))
+                }
+                sendPath?.let { probe ->
+                    val activeText = probe.activeSubscriptions
+                        .takeIf { it.isNotEmpty() }
+                        ?.joinToString(separator = "; ")
+                        ?: "—"
+                    Text(
+                        text = stringResource(
+                            R.string.m0_diag_sendpath_result,
+                            probe.defaultSmsPackage ?: "—",
+                            probe.defaultSmsSubscriptionId,
+                            activeText,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
                 OutlinedTextField(
                     value = destination,
                     onValueChange = { destination = it },

@@ -48,6 +48,9 @@ object SmsSender {
     private const val ACTION_DELIVERED = "com.pakat.app.m0.SMS_DELIVERED"
     private const val REQUEST_CODE_SENT = 2001
     private const val REQUEST_CODE_DELIVERED = 2002
+
+    /** Platform extra on failed sent PendingIntents: radio-specific error code. */
+    private const val EXTRA_ERROR_CODE = "errorCode"
     private const val RECEIVER_TIMEOUT_MS = 2 * 60 * 1000L
 
     /** Token for the receiver-timeout callback on the main handler. */
@@ -65,7 +68,26 @@ object SmsSender {
 
         val appContext = context.applicationContext
         val mainHandler = Handler(Looper.getMainLooper())
-        val smsManager = defaultManager()
+
+        // Resolve the send subscription BEFORE touching SmsManager. On a dual-SIM
+        // device with no default SMS subscription set ("always ask"), the old code
+        // silently fell back to SmsManager.getDefault(), whose sent PendingIntent
+        // then failed with RESULT_NO_DEFAULT_SMS_APP (32) — the message never
+        // reached the radio (M0 device session #1, 2026-11-29). Fail fast with an
+        // actionable reason instead of a cryptic numeric code.
+        val subscriptionId = resolveSmsSubscriptionId(appContext)
+        if (subscriptionId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            inFlight.set(false)
+            onEvent(
+                SendEvent.Failed(
+                    "no default SMS subscription — set a default SMS SIM in the system " +
+                        "SIM settings (dual-SIM 'always ask' has no default)",
+                ),
+            )
+            return
+        }
+
+        val smsManager = managerFor(subscriptionId)
         val parts = smsManager.divideMessage(body)
         if (parts.isEmpty()) {
             inFlight.set(false)
@@ -106,7 +128,14 @@ object SmsSender {
                             onEvent(SendEvent.Sent)
                         }
                         else -> {
-                            onEvent(SendEvent.Failed(failureReason(resultCode)))
+                            // For generic / RIL failures the platform may attach a
+                            // radio-specific "errorCode" extra — keep it for diagnosis.
+                            val suffix = if (intent.hasExtra(EXTRA_ERROR_CODE)) {
+                                " (radio errorCode ${intent.getIntExtra(EXTRA_ERROR_CODE, 0)})"
+                            } else {
+                                ""
+                            }
+                            onEvent(SendEvent.Failed(failureReason(resultCode) + suffix))
                             finish()
                         }
                     }
@@ -117,7 +146,10 @@ object SmsSender {
                             finish()
                         }
                         else -> {
-                            onEvent(SendEvent.Failed("delivery report: ${failureReason(resultCode)}"))
+                            // A delivery resultCode is a TP-Status value from the
+                            // status-report PDU, NOT an SmsManager RESULT_* code —
+                            // it must never be mapped through failureReason().
+                            onEvent(SendEvent.Failed("delivery report status: code $resultCode"))
                             finish()
                         }
                     }
@@ -157,35 +189,88 @@ object SmsSender {
     }
 
     /**
-     * Default-subscription SmsManager per spec 01 §6.5 (errata 1.3.1):
-     * getSmsManagerForSubscriptionId on API 31+. On API 30 there is no public
-     * per-subscription factory — SmsManager.getDefault() (deprecated in API 31)
-     * covers the device default subscription, which is all M0 uses.
+     * SmsManager for an already-resolved [subscriptionId] (spec 01 §6.5,
+     * errata 1.3.1): getSmsManagerForSubscriptionId on API 31+. On API 30 there
+     * is no public per-subscription factory — SmsManager.getDefault()
+     * (deprecated in API 31) covers the device default subscription, which is
+     * the subscription that was resolved, so the fallback stays consistent.
      */
-    private fun defaultManager(): SmsManager {
-        val subId = defaultSubscriptionId()
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
-        ) {
-            SmsManager.getSmsManagerForSubscriptionId(subId)
+    private fun managerFor(subscriptionId: Int): SmsManager =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
         } else {
             @Suppress("DEPRECATION")
             SmsManager.getDefault()
         }
-    }
 
-    private fun defaultSubscriptionId(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    /**
+     * Resolves the one subscription M0 may send from (spec 01 §6.5: the default
+     * SMS subscription). When the user never set a default, a single active
+     * subscription is unambiguous and is used; on a dual-SIM device with no
+     * default ("always ask") this stays INVALID and the caller fails fast —
+     * guessing a SIM would be worse than not sending.
+     */
+    private fun resolveSmsSubscriptionId(context: Context): Int {
+        val defaultId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             SmsManager.getDefaultSmsSubscriptionId()
         } else {
             SubscriptionManager.getDefaultSmsSubscriptionId()
         }
+        if (defaultId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) return defaultId
 
+        val active = runCatching {
+            context.getSystemService(SubscriptionManager::class.java)
+                ?.activeSubscriptionInfoList
+        }.getOrNull().orEmpty()
+        return if (active.size == 1) {
+            active.first().subscriptionId
+        } else {
+            SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        }
+    }
+
+    /**
+     * Human-readable names for the documented SmsManager RESULT_* sent-result
+     * codes. Every code the platform can deliver to the sent PendingIntent must
+     * land here — an unmapped raw "code N" was misread in M0 device session #1
+     * as an undocumented OEM/radio error, when 32 is in fact the documented
+     * RESULT_NO_DEFAULT_SMS_APP. (These constants are compile-time inlined, so
+     * referencing codes added after API 30 is safe on minSdk 30.)
+     */
     private fun failureReason(resultCode: Int): String = when (resultCode) {
         SmsManager.RESULT_ERROR_GENERIC_FAILURE -> "generic failure"
-        SmsManager.RESULT_ERROR_NO_SERVICE -> "no service"
-        SmsManager.RESULT_ERROR_NULL_PDU -> "null PDU"
         SmsManager.RESULT_ERROR_RADIO_OFF -> "radio off"
+        SmsManager.RESULT_ERROR_NULL_PDU -> "null PDU"
+        SmsManager.RESULT_ERROR_NO_SERVICE -> "no service"
+        SmsManager.RESULT_ERROR_LIMIT_EXCEEDED -> "limit exceeded"
+        SmsManager.RESULT_ERROR_FDN_CHECK_FAILURE -> "FDN check failure"
+        SmsManager.RESULT_ERROR_SHORT_CODE_NOT_ALLOWED -> "short code not allowed"
+        SmsManager.RESULT_ERROR_SHORT_CODE_NEVER_ALLOWED -> "short code never allowed"
+        SmsManager.RESULT_RADIO_NOT_AVAILABLE -> "radio not available"
+        SmsManager.RESULT_NETWORK_REJECT -> "network reject"
+        SmsManager.RESULT_INVALID_ARGUMENTS -> "invalid arguments"
+        SmsManager.RESULT_INVALID_STATE -> "invalid state"
+        SmsManager.RESULT_NO_MEMORY -> "no memory"
+        SmsManager.RESULT_INVALID_SMS_FORMAT -> "invalid SMS format"
+        SmsManager.RESULT_SYSTEM_ERROR -> "system error"
+        SmsManager.RESULT_MODEM_ERROR -> "modem error"
+        SmsManager.RESULT_NETWORK_ERROR -> "network error"
+        SmsManager.RESULT_ENCODING_ERROR -> "encoding error"
+        SmsManager.RESULT_INVALID_SMSC_ADDRESS -> "invalid SMSC address"
+        SmsManager.RESULT_OPERATION_NOT_ALLOWED -> "operation not allowed"
+        SmsManager.RESULT_INTERNAL_ERROR -> "internal error"
+        SmsManager.RESULT_NO_RESOURCES -> "no resources"
+        SmsManager.RESULT_CANCELLED -> "cancelled"
+        SmsManager.RESULT_REQUEST_NOT_SUPPORTED -> "request not supported"
+        SmsManager.RESULT_NO_BLUETOOTH_SERVICE -> "no Bluetooth service"
+        SmsManager.RESULT_INVALID_BLUETOOTH_ADDRESS -> "invalid Bluetooth address"
+        SmsManager.RESULT_BLUETOOTH_DISCONNECTED -> "Bluetooth disconnected"
+        SmsManager.RESULT_UNEXPECTED_EVENT_STOP_SENDING -> "unexpected event: sending stopped"
+        SmsManager.RESULT_SMS_BLOCKED_DURING_EMERGENCY -> "SMS blocked during emergency"
+        SmsManager.RESULT_SMS_SEND_RETRY_FAILED -> "SMS send retry failed"
+        SmsManager.RESULT_REMOTE_EXCEPTION -> "remote exception in telephony"
+        SmsManager.RESULT_NO_DEFAULT_SMS_APP ->
+            "no default SMS app / no default SMS subscription (RESULT_NO_DEFAULT_SMS_APP)"
         else -> "code $resultCode"
     }
 }
