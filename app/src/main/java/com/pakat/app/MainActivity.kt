@@ -1,0 +1,136 @@
+package com.pakat.app
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycle
+import com.pakat.app.role.SmsRoleManager
+import com.pakat.app.role.SmsRoleUiState
+import com.pakat.app.ui.AppRoot
+import com.pakat.app.ui.theme.PAKATTheme
+
+/**
+ * M0 host activity.
+ *
+ *  - Standard SplashScreen + edge-to-edge (spec 01 §3.1)
+ *  - Default SMS role gate with Granted / Denied / Later / Revoked states
+ *    (spec 01 §5.1, spec 04 M0 item 3)
+ *  - Re-checks the role on every resume and on ACTION_DEFAULT_SMS_PACKAGE_CHANGED
+ *  - Before the role is held, only the explainer screen is shown — no provider
+ *    query happens (spec 01 §5.1, spec 04 M0 item 2)
+ */
+class MainActivity : ComponentActivity() {
+
+    private val smsRole: SmsRoleManager by lazy { SmsRoleManager(this) }
+    private val telephonySupported: Boolean by lazy { SmsRoleManager.isTelephonySupported(this) }
+
+    private var roleUiState by mutableStateOf(SmsRoleUiState.UNKNOWN)
+
+    /** Set once the role has been observed as held — used to detect REVOKED afterwards. */
+    private var hasEverBeenHeld = false
+
+    private val requestRoleLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            refreshRoleState(fromPicker = true)
+        }
+
+    /** Spec 01 §5.1: react to the system default-SMS-package-changed broadcast. */
+    private val defaultSmsChangedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            refreshRoleState(fromPicker = false)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onResume(owner: LifecycleOwner) {
+                // Settings round-trips, revocation and transfers are all covered by this.
+                refreshRoleState(fromPicker = false)
+            }
+        })
+
+        // Protected system broadcast (only the system can send it), hence exported
+        // registration is safe (spec 01 §5.1).
+        ContextCompat.registerReceiver(
+            this,
+            defaultSmsChangedReceiver,
+            IntentFilter(ACTION_DEFAULT_SMS_PACKAGE_CHANGED),
+            ContextCompat.RECEIVER_EXPORTED,
+        )
+
+        setContent {
+            PAKATTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
+                    AppRoot(
+                        state = roleUiState,
+                        telephonySupported = telephonySupported,
+                        onRequestRole = {
+                            smsRole.createRequestRoleIntent()?.let(requestRoleLauncher::launch)
+                        },
+                        onLater = {
+                            if (roleUiState == SmsRoleUiState.NOT_HELD ||
+                                roleUiState == SmsRoleUiState.UNKNOWN
+                            ) {
+                                roleUiState = SmsRoleUiState.LATER
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(defaultSmsChangedReceiver) }
+        super.onDestroy()
+    }
+
+    private fun refreshRoleState(fromPicker: Boolean) {
+        val held = smsRole.isSmsRoleHeld
+        roleUiState = when {
+            held -> {
+                hasEverBeenHeld = true
+                SmsRoleUiState.HELD
+            }
+            // Role was held before and is now lost/transferred (spec 01 §5.1).
+            hasEverBeenHeld -> SmsRoleUiState.REVOKED
+            // Picker returned without granting.
+            fromPicker -> SmsRoleUiState.DENIED
+            roleUiState == SmsRoleUiState.UNKNOWN -> SmsRoleUiState.NOT_HELD
+            else -> roleUiState // keep LATER / DENIED / NOT_HELD
+        }
+    }
+
+    private companion object {
+        /**
+         * TelephonyIntents.ACTION_DEFAULT_SMS_PACKAGE_CHANGED — the constant lives in a
+         * non-public API surface, so the literal is pinned here intentionally.
+         */
+        const val ACTION_DEFAULT_SMS_PACKAGE_CHANGED =
+            "android.app.action.ACTION_DEFAULT_SMS_PACKAGE_CHANGED"
+    }
+}
