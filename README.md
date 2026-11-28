@@ -32,8 +32,12 @@ Full milestone plan with exit criteria: [`docs/specs/04-IMPLEMENTATION-PLAN.md`]
 - Diagnostics screen (post-role): runtime permission checks, provider read probe,
   real SMS send with sent/delivered callbacks, receive log fed by the receiver.
 - Receive path: fail-open provider insert with conservative duplicate check, basic notification.
-- Send path: default-subscription `SmsManager` (`getSmsManagerForSubscriptionId` on API 31+,
-  `createForSubscriptionId` on API 30), UCS-2 multipart via `divideMessage`;
+- Send path: the SMS subscription is resolved explicitly first (the default SMS
+  subscription, else the single active subscription; dual-SIM with no default set
+  fails fast with an actionable reason instead of a cryptic
+  `RESULT_NO_DEFAULT_SMS_APP`), then sent via `SmsManager`
+  (`getSmsManagerForSubscriptionId` on API 31+, `getDefault()` on API 30),
+  UCS-2 multipart via `divideMessage`;
   Delivered is reported only from a valid network delivery report (product principle 12).
 - Platform compliance: edge-to-edge + `WindowInsets`, predictive back flag, standard
   SplashScreen, 16KB-page-size-clean (no native libs in M0).
@@ -43,16 +47,14 @@ Full milestone plan with exit criteria: [`docs/specs/04-IMPLEMENTATION-PLAN.md`]
 Requirements: JDK 17, Android SDK with platform 37.
 
 ```bash
-# One-time: generate the Gradle wrapper locally (wrapper jar is not committed)
-gradle wrapper --gradle-version 8.14
-
 ./gradlew :app:assembleDebug
 ```
 
-CI builds with a pinned Gradle instead of the wrapper (see `.github/workflows/ci.yml`).
+The Gradle wrapper (8.14, distribution SHA-256 pinned) is committed, and CI builds
+with the same `./gradlew` (see `.github/workflows/ci.yml`).
 
 **Toolchain pins** (AGP / Kotlin / Compose BOM in `gradle/libs.versions.toml`) are the
-M0 scaffold baseline and are verified on the first CI run — see ADR-0003.
+M0 scaffold baseline, verified by the first green CI run — see ADR-0003.
 
 ## Repository rules (enforced)
 
