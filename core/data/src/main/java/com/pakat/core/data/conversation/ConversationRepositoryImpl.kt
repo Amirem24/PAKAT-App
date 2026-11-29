@@ -34,4 +34,11 @@ class ConversationRepositoryImpl(
             )
         }
     }
+
+    override suspend fun isMutedForAddress(address: String): Boolean =
+        listConversations().firstOrNull { conversation ->
+            conversation.summary.addresses.any {
+                com.pakat.core.domain.model.AddressMatch.matches(it, address)
+            }
+        }?.muted ?: false
 }

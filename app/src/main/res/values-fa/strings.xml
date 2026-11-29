@@ -89,4 +89,16 @@
     <string name="composer_send_failed">ارسال ناموفق بود: %1$s</string>
     <string name="thread_mms_placeholder">[پیام چندرسانه‌ای]</string>
     <string name="composer_group_note">ارسال گروهی با قدم MMS می‌آید — فعلاً ارسال در این گفتگو ممکن نیست.</string>
+    <string name="action_pin">پین</string>
+    <string name="action_unpin">برداشتن پین</string>
+    <string name="action_archive">بایگانی</string>
+    <string name="action_unarchive">خروج از بایگانی</string>
+    <string name="action_mute">بی‌صدا</string>
+    <string name="action_unmute">باصدا</string>
+    <string name="action_close">بستن</string>
+    <string name="archive_title">بایگانی</string>
+    <string name="archive_empty">گفتگوی بایگانی‌شده‌ای نیست</string>
+    <string name="label_pinned">پین‌شده</string>
+    <string name="label_muted">بی‌صدا</string>
+    <string name="selected_count">%1$d انتخاب شده</string>
 </resources>

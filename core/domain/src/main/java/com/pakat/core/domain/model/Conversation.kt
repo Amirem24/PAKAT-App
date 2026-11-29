@@ -53,6 +53,25 @@ data class ThreadMessage(
     val subscriptionId: Int?,
 )
 
+/**
+ * Tolerant address matching for notification-time lookups: the Provider
+ * stores senders in whatever format the network delivered (+98912…,
+ * 0912…, 98912…), while conversation addresses come from canonical
+ * resolution. Compare digits only; for numbers of 10+ digits the last
+ * 10 digits decide (national significant number), shorter codes must
+ * match exactly.
+ */
+object AddressMatch {
+
+    fun matches(a: String, b: String): Boolean {
+        val da = a.filter(Char::isDigit)
+        val db = b.filter(Char::isDigit)
+        if (da.isEmpty() || db.isEmpty()) return a.trim() == b.trim()
+        if (da.length >= 10 && db.length >= 10) return da.takeLast(10) == db.takeLast(10)
+        return da == db
+    }
+}
+
 /** Pure list shaping for the inbox layouts (§7.1) — unit-tested. */
 object ConversationOrdering {
 

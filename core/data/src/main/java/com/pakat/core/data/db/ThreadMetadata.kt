@@ -38,4 +38,13 @@ interface ThreadMetadataDao {
 
     @Query("UPDATE thread_metadata SET simSubscriptionId = :subscriptionId WHERE threadId = :threadId")
     suspend fun updateSim(threadId: Long, subscriptionId: Int?)
+
+    @Query("UPDATE thread_metadata SET pinned = :pinned WHERE threadId = :threadId")
+    suspend fun updatePinned(threadId: Long, pinned: Boolean)
+
+    @Query("UPDATE thread_metadata SET archived = :archived WHERE threadId = :threadId")
+    suspend fun updateArchived(threadId: Long, archived: Boolean)
+
+    @Query("UPDATE thread_metadata SET muted = :muted WHERE threadId = :threadId")
+    suspend fun updateMuted(threadId: Long, muted: Boolean)
 }

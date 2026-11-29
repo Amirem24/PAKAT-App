@@ -11,4 +11,11 @@ import com.pakat.core.domain.model.Conversation
 interface ConversationRepository {
 
     suspend fun listConversations(): List<Conversation>
+
+    /**
+     * Whether the conversation this address belongs to is muted — the
+     * notification gate for §7.1 mute. Address matching is tolerant of
+     * format differences (+98… vs 09…); unknown addresses are unmuted.
+     */
+    suspend fun isMutedForAddress(address: String): Boolean
 }
