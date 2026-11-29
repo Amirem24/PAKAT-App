@@ -15,6 +15,8 @@ import com.pakat.app.role.SmsRoleUiState
 import com.pakat.core.domain.repository.ConversationOrganisationRepository
 import com.pakat.core.domain.repository.ConversationRepository
 import com.pakat.core.domain.repository.DraftRepository
+import com.pakat.core.domain.repository.FolderRepository
+import com.pakat.core.domain.repository.InboxPreferencesRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
 
@@ -34,6 +36,8 @@ fun AppRoot(
     organisationRepository: ConversationOrganisationRepository,
     draftRepository: DraftRepository,
     simPreferencesRepository: SimPreferencesRepository,
+    folderRepository: FolderRepository,
+    inboxPreferencesRepository: InboxPreferencesRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -45,6 +49,8 @@ fun AppRoot(
             organisationRepository = organisationRepository,
             draftRepository = draftRepository,
             simPreferencesRepository = simPreferencesRepository,
+            folderRepository = folderRepository,
+            inboxPreferencesRepository = inboxPreferencesRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -67,6 +73,8 @@ private fun HomeRoot(
     organisationRepository: ConversationOrganisationRepository,
     draftRepository: DraftRepository,
     simPreferencesRepository: SimPreferencesRepository,
+    folderRepository: FolderRepository,
+    inboxPreferencesRepository: InboxPreferencesRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -78,6 +86,8 @@ private fun HomeRoot(
         HomeDestination.List -> ConversationListScreen(
             conversationRepository = conversationRepository,
             organisationRepository = organisationRepository,
+            folderRepository = folderRepository,
+            inboxPreferencesRepository = inboxPreferencesRepository,
             onOpenThread = { destination = HomeDestination.Thread(it) },
             onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
         )
