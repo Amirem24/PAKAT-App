@@ -36,11 +36,12 @@ interface AppSettingsDao {
  * discipline when the full §4.4 model lands.
  */
 @Database(
-    entities = [AppSettingsEntity::class, MessageMetadataEntity::class],
-    version = 2,
+    entities = [AppSettingsEntity::class, MessageMetadataEntity::class, SimLabelEntity::class],
+    version = 3,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {
     abstract fun appSettingsDao(): AppSettingsDao
     abstract fun messageMetadataDao(): MessageMetadataDao
+    abstract fun simLabelDao(): SimLabelDao
 }

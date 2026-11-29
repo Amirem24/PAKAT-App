@@ -4,6 +4,7 @@ import com.pakat.core.domain.model.IncomingSms
 import com.pakat.core.domain.model.InsertOutcome
 import com.pakat.core.domain.model.ProviderMessage
 import com.pakat.core.domain.model.ProviderStats
+import com.pakat.core.domain.model.SimInfo
 
 /**
  * The single owner of all Telephony Provider access (spec 01 §4.3:
@@ -41,4 +42,11 @@ interface TelephonyRepository {
      * of rows updated.
      */
     suspend fun markConversationRead(sender: String): Int
+
+    /**
+     * Active SIM subscriptions (telephony state, not Provider content — no
+     * role needed beyond READ_PHONE_STATE). Empty when telephony is absent
+     * or permission is denied; never throws (spec 01 §6.5 foundation).
+     */
+    suspend fun activeSubscriptions(): List<SimInfo>
 }

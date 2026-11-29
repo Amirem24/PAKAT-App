@@ -31,3 +31,12 @@ data class ProviderMessage(
     val timestampMillis: Long,
     val subscriptionId: Int?,
 )
+
+/** One active SIM subscription (spec 01 §6.5 multi-SIM foundation). */
+data class SimInfo(
+    val subscriptionId: Int,
+    val slotIndex: Int,
+    val displayName: String,
+    val carrierName: String,
+    val isDefaultSms: Boolean,
+)
