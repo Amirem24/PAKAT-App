@@ -34,6 +34,14 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
+      # Performance baseline signals (spec 04 M1 item 10; docs/perf/BASELINE.md).
+      # Printed into the job log because artifact uploads are quota-blocked.
+      - name: Record performance baseline signals
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          echo "PERF_APK_SIZE_BYTES=$(stat -c%s "$APK")"
+          ls -la "$APK"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
