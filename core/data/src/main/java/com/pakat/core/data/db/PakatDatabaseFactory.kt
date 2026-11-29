@@ -32,9 +32,23 @@ object PakatDatabaseFactory {
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+                MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
             )
             .build()
+
+    /** v8 → v9: adds the §4.4 `reactions` table (additive only). */
+    val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `reactions` (" +
+                    "`providerId` INTEGER NOT NULL, " +
+                    "`transportType` TEXT NOT NULL, " +
+                    "`emoji` TEXT NOT NULL, " +
+                    "`updatedAtMillis` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`providerId`, `transportType`))",
+            )
+        }
+    }
 
     /** v7 → v8: adds the §4.4/§7.4 `trash_snapshots` + messages tables (additive only). */
     val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {

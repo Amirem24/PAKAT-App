@@ -74,5 +74,12 @@ object DataModule {
     ): com.pakat.core.domain.repository.TrashRepository =
         com.pakat.core.data.conversation.TrashRepositoryImpl(session, telephonyRepository)
 
+    @Provides
+    @Singleton
+    fun reactionRepository(
+        session: DbSession,
+    ): com.pakat.core.domain.repository.ReactionRepository =
+        com.pakat.core.data.conversation.ReactionRepositoryImpl(session)
+
     // DbSession and MetadataReconciler bind via their @Inject constructors.
 }
