@@ -52,5 +52,19 @@ object DataModule {
     ): com.pakat.core.domain.repository.ConversationOrganisationRepository =
         com.pakat.core.data.conversation.ConversationOrganisationRepositoryImpl(session)
 
+    @Provides
+    @Singleton
+    fun folderRepository(
+        session: DbSession,
+    ): com.pakat.core.domain.repository.FolderRepository =
+        com.pakat.core.data.conversation.FolderRepositoryImpl(session)
+
+    @Provides
+    @Singleton
+    fun inboxPreferencesRepository(
+        session: DbSession,
+    ): com.pakat.core.domain.repository.InboxPreferencesRepository =
+        com.pakat.core.data.conversation.InboxPreferencesRepositoryImpl(session)
+
     // DbSession and MetadataReconciler bind via their @Inject constructors.
 }

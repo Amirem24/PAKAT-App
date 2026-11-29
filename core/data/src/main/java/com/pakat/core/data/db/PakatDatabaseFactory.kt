@@ -30,8 +30,30 @@ object PakatDatabaseFactory {
     fun create(context: Context, passphrase: ByteArray, name: String = DATABASE_NAME): PakatDatabase =
         Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(
+                MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
+                MIGRATION_5_6, MIGRATION_6_7,
+            )
             .build()
+
+    /** v6 → v7: adds the §4.4 `folders` + `folder_memberships` tables (additive only). */
+    val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `folders` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, " +
+                    "`kind` TEXT NOT NULL, " +
+                    "`ruleText` TEXT)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `folder_memberships` (" +
+                    "`folderId` INTEGER NOT NULL, " +
+                    "`threadId` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`folderId`, `threadId`))",
+            )
+        }
+    }
 
     /** v5 → v6: adds the §4.4/§9 `drafts` table (additive only). */
     val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {

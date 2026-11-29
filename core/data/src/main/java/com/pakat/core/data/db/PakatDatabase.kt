@@ -43,8 +43,10 @@ interface AppSettingsDao {
         ThreadMetadataEntity::class,
         BlockedSenderRecordEntity::class,
         DraftEntity::class,
+        FolderEntity::class,
+        FolderMembershipEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {
@@ -54,4 +56,5 @@ abstract class PakatDatabase : RoomDatabase() {
     abstract fun threadMetadataDao(): ThreadMetadataDao
     abstract fun blockedSenderRecordDao(): BlockedSenderRecordDao
     abstract fun draftDao(): DraftDao
+    abstract fun folderDao(): FolderDao
 }
