@@ -9,6 +9,7 @@ import com.pakat.core.domain.model.IncomingSms
 import com.pakat.core.domain.model.InsertOutcome
 import com.pakat.core.domain.model.ProviderMessage
 import com.pakat.core.domain.model.ProviderStats
+import com.pakat.core.domain.model.SimInfo
 import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.telephony.provider.ProviderAccessAudit
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,6 +30,7 @@ class TelephonyRepositoryImpl @Inject constructor(
     @ApplicationContext context: Context,
 ) : TelephonyRepository {
 
+    private val appContext: Context = context.applicationContext
     private val resolver: ContentResolver = context.contentResolver
 
     override suspend fun insertReceivedSms(sms: IncomingSms): InsertOutcome =
@@ -149,6 +151,26 @@ class TelephonyRepositoryImpl @Inject constructor(
                     arrayOf(sender, "0"),
                 )
             }.getOrDefault(0)
+        }
+
+    override suspend fun activeSubscriptions(): List<SimInfo> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val manager = appContext.getSystemService(
+                    android.telephony.SubscriptionManager::class.java,
+                ) ?: return@runCatching emptyList()
+                val defaultSmsId =
+                    android.telephony.SubscriptionManager.getDefaultSmsSubscriptionId()
+                manager.activeSubscriptionInfoList.orEmpty().map { info ->
+                    SimInfo(
+                        subscriptionId = info.subscriptionId,
+                        slotIndex = info.simSlotIndex,
+                        displayName = info.displayName?.toString().orEmpty(),
+                        carrierName = info.carrierName?.toString().orEmpty(),
+                        isDefaultSms = info.subscriptionId == defaultSmsId,
+                    )
+                }.sortedBy { it.slotIndex }
+            }.getOrDefault(emptyList())
         }
 
     private fun count(uri: android.net.Uri): Int =

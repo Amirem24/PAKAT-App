@@ -24,8 +24,20 @@ object PakatDatabaseFactory {
     fun create(context: Context, passphrase: ByteArray, name: String = DATABASE_NAME): PakatDatabase =
         Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
+
+    /** v2 → v3: adds the §4.4 `sim_labels` table (additive only). */
+    val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `sim_labels` (" +
+                    "`subscriptionId` INTEGER NOT NULL, " +
+                    "`label` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`subscriptionId`))",
+            )
+        }
+    }
 
     /** v1 → v2: adds the §4.4 `message_metadata` table (additive only). */
     val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
