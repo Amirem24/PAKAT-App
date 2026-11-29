@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import com.pakat.app.provider.ProviderAccessAudit
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,11 +27,18 @@ class PreRoleGateTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    companion object {
+        /** Revoked before the activity launches — see PostRoleDiagnosticsTest. */
+        @JvmStatic
+        @BeforeClass
+        fun ensureRoleNotHeld() {
+            RoleShell.revokeSmsRole()
+        }
+    }
+
     @Before
-    fun ensureRoleNotHeld() {
-        RoleShell.revokeSmsRole()
+    fun resetAudit() {
         ProviderAccessAudit.resetForTest()
-        composeRule.activityRule.scenario.recreate()
         composeRule.waitForIdle()
     }
 

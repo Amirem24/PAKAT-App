@@ -5,9 +5,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pakat.app.provider.ProviderAccessAudit
-import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,17 +26,30 @@ class PostRoleDiagnosticsTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    @Before
-    fun grantRole() {
-        RoleShell.grantSmsRole()
-        ProviderAccessAudit.resetForTest()
-        composeRule.activityRule.scenario.recreate()
-        composeRule.waitForIdle()
+    companion object {
+        /**
+         * Granted before the compose rule launches the activity: changing the
+         * SMS role holder restarts the holder's process (new role permissions),
+         * which kills an already-running activity and crashes the test run —
+         * seen on the first CI run of this suite.
+         */
+        @JvmStatic
+        @BeforeClass
+        fun grantRole() {
+            RoleShell.grantSmsRole()
+        }
+
+        @JvmStatic
+        @AfterClass
+        fun releaseRole() {
+            RoleShell.revokeSmsRole()
+        }
     }
 
-    @After
-    fun releaseRole() {
-        RoleShell.revokeSmsRole()
+    @Before
+    fun resetAudit() {
+        ProviderAccessAudit.resetForTest()
+        composeRule.waitForIdle()
     }
 
     @Test
