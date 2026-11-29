@@ -4,7 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.pakat.app.provider.ProviderAccessAudit
+import com.pakat.core.telephony.provider.ProviderAccessAudit
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.BeforeClass

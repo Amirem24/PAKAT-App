@@ -1,0 +1,24 @@
+package com.pakat.core.domain.model
+
+/**
+ * One received SMS handed to the Telephony Provider layer for insertion
+ * (spec 01 §6.1). [subscriptionId] is null when the delivering broadcast did
+ * not carry one.
+ */
+data class IncomingSms(
+    val sender: String,
+    val body: String,
+    val timestampMillis: Long,
+    val subscriptionId: Int?,
+)
+
+/** Outcome of a Provider insert attempt (spec 01 §6.1 delivery rules). */
+enum class InsertOutcome { INSERTED, DUPLICATE, FAILED }
+
+/** Read-capability snapshot of the Telephony Provider (diagnostics + reconciliation). */
+data class ProviderStats(
+    val queryOk: Boolean,
+    val totalSms: Int,
+    val inboxSms: Int,
+    val error: String? = null,
+)

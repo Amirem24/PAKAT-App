@@ -1,0 +1,113 @@
+package com.pakat.core.telephony.data
+
+import android.content.ContentResolver
+import android.content.ContentValues
+import android.content.Context
+import android.provider.BaseColumns
+import android.provider.Telephony
+import com.pakat.core.domain.model.IncomingSms
+import com.pakat.core.domain.model.InsertOutcome
+import com.pakat.core.domain.model.ProviderStats
+import com.pakat.core.domain.repository.TelephonyRepository
+import com.pakat.core.telephony.provider.ProviderAccessAudit
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * ContentResolver-backed [TelephonyRepository]. All Provider operations run
+ * on [Dispatchers.IO] (spec 01 §4.3: no long work on the main thread) and
+ * record into [ProviderAccessAudit] exactly once at entry — the M0
+ * zero-access-before-role proof (criterion 4) counts these.
+ */
+@Singleton
+class TelephonyRepositoryImpl @Inject constructor(
+    @ApplicationContext context: Context,
+) : TelephonyRepository {
+
+    private val resolver: ContentResolver = context.contentResolver
+
+    override suspend fun insertReceivedSms(sms: IncomingSms): InsertOutcome =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.insertReceivedSms")
+            if (isLikelyDuplicate(sms)) {
+                return@withContext InsertOutcome.DUPLICATE
+            }
+            val values = ContentValues().apply {
+                put(Telephony.Sms.ADDRESS, sms.sender)
+                put(Telephony.Sms.BODY, sms.body)
+                put(Telephony.Sms.DATE, sms.timestampMillis)
+                put(Telephony.Sms.READ, 0)
+                put(Telephony.Sms.SEEN, 0)
+                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
+                sms.subscriptionId?.let { put(Telephony.Sms.SUBSCRIPTION_ID, it) }
+            }
+            val uri = runCatching {
+                resolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
+            }.getOrNull()
+            if (uri != null) InsertOutcome.INSERTED else InsertOutcome.FAILED
+        }
+
+    override suspend fun providerStats(): ProviderStats = withContext(Dispatchers.IO) {
+        try {
+            ProviderAccessAudit.record("TelephonyRepository.providerStats")
+            ProviderStats(
+                queryOk = true,
+                totalSms = count(Telephony.Sms.CONTENT_URI),
+                inboxSms = count(Telephony.Sms.Inbox.CONTENT_URI),
+            )
+        } catch (t: Throwable) {
+            ProviderStats(
+                queryOk = false,
+                totalSms = -1,
+                inboxSms = -1,
+                error = t.message ?: t.javaClass.simpleName,
+            )
+        }
+    }
+
+    /**
+     * Conservative duplicate detection over the most recent Provider rows
+     * (spec 01 §6.1.3): same sender + body within a short window. On any
+     * ambiguity the row is treated as NOT a duplicate — an uncertain match
+     * must never suppress a new message. Independent of Room by design.
+     */
+    private fun isLikelyDuplicate(sms: IncomingSms): Boolean {
+        val selection = "${Telephony.Sms.ADDRESS}=? AND ${Telephony.Sms.TYPE}=?"
+        val selectionArgs = arrayOf(sms.sender, Telephony.Sms.MESSAGE_TYPE_INBOX.toString())
+        val cursor = resolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            PROJECTION_BODY_AND_DATE,
+            selection,
+            selectionArgs,
+            "${Telephony.Sms.DATE} DESC",
+        ) ?: return false
+
+        cursor.use {
+            var checked = 0
+            while (it.moveToNext() && checked < RECENT_ROW_SCAN_LIMIT) {
+                checked++
+                val rowBody = it.getString(0) ?: continue
+                val rowDate = it.getLong(1)
+                if (rowBody == sms.body &&
+                    abs(rowDate - sms.timestampMillis) <= DUPLICATE_WINDOW_MS
+                ) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    private fun count(uri: android.net.Uri): Int =
+        resolver.query(uri, arrayOf(BaseColumns._ID), null, null, null)?.use { it.count } ?: -1
+
+    private companion object {
+        const val RECENT_ROW_SCAN_LIMIT = 25
+        const val DUPLICATE_WINDOW_MS = 10_000L
+        val PROJECTION_BODY_AND_DATE = arrayOf(Telephony.Sms.BODY, Telephony.Sms.DATE)
+    }
+}

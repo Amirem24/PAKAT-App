@@ -38,10 +38,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.pakat.app.R
-import com.pakat.app.provider.TelephonyProbe
-import com.pakat.app.sms.SmsSender
-import com.pakat.app.telephony.InsertStatus
-import com.pakat.app.telephony.ReceivedSmsLog
+import com.pakat.core.domain.model.ProviderStats
+import com.pakat.core.telephony.provider.TelephonyProbe
+import com.pakat.core.telephony.sms.SmsSender
+import com.pakat.core.domain.model.InsertOutcome
+import com.pakat.core.telephony.telephony.ReceivedSmsLog
 import java.text.DateFormat
 import java.util.Date
 
@@ -68,7 +69,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     var messageBody by rememberSaveable { mutableStateOf("") }
     val sendEvents = remember { mutableStateListOf<String>() }
     var sending by remember { mutableStateOf(false) }
-    var providerStats by remember { mutableStateOf<TelephonyProbe.ProviderStats?>(null) }
+    var providerStats by remember { mutableStateOf<ProviderStats?>(null) }
     var sendPath by remember { mutableStateOf<TelephonyProbe.SendPathProbe?>(null) }
     var selectedSubId by remember { mutableStateOf<Int?>(null) }
     var notifRequested by remember { mutableStateOf(false) }
@@ -333,12 +334,12 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                             )
                             Text(
                                 text = when (entry.providerInserted) {
-                                    InsertStatus.INSERTED -> stringResource(R.string.m0_diag_receive_inserted)
-                                    InsertStatus.DUPLICATE -> stringResource(R.string.m0_diag_receive_duplicate)
-                                    InsertStatus.FAILED -> stringResource(R.string.m0_diag_receive_failed)
+                                    InsertOutcome.INSERTED -> stringResource(R.string.m0_diag_receive_inserted)
+                                    InsertOutcome.DUPLICATE -> stringResource(R.string.m0_diag_receive_duplicate)
+                                    InsertOutcome.FAILED -> stringResource(R.string.m0_diag_receive_failed)
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (entry.providerInserted == InsertStatus.FAILED) {
+                                color = if (entry.providerInserted == InsertOutcome.FAILED) {
                                     MaterialTheme.colorScheme.error
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant

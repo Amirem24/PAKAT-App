@@ -1,4 +1,4 @@
-package com.pakat.app.provider
+package com.pakat.core.telephony.provider
 
 import java.util.concurrent.atomic.AtomicInteger
 

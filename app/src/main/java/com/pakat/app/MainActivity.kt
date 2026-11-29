@@ -20,7 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import com.pakat.app.role.SmsRoleManager
+import com.pakat.core.telephony.role.SmsRoleManager
 import com.pakat.app.role.SmsRoleUiState
 import com.pakat.app.ui.AppRoot
 import com.pakat.app.ui.theme.PAKATTheme

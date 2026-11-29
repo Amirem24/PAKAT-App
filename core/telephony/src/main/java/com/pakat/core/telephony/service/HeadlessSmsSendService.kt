@@ -1,4 +1,4 @@
-package com.pakat.app.service
+package com.pakat.core.telephony.service
 
 import android.app.Service
 import android.content.Intent

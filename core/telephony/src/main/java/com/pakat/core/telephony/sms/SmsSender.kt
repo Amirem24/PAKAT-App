@@ -1,4 +1,4 @@
-package com.pakat.app.sms
+package com.pakat.core.telephony.sms
 
 import android.app.Activity
 import android.app.PendingIntent
