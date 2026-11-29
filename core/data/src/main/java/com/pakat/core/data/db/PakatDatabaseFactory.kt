@@ -24,8 +24,21 @@ object PakatDatabaseFactory {
     fun create(context: Context, passphrase: ByteArray, name: String = DATABASE_NAME): PakatDatabase =
         Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .build()
+
+    /** v4 → v5: adds the §7.5 `blocked_senders` reason/date records (additive only). */
+    val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `blocked_senders` (" +
+                    "`number` TEXT NOT NULL, " +
+                    "`reason` TEXT, " +
+                    "`blockedAtMillis` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`number`))",
+            )
+        }
+    }
 
     /** v3 → v4: adds the §4.4 `thread_metadata` table (additive only). */
     val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {

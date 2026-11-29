@@ -27,5 +27,10 @@ object DataModule {
     fun simPreferencesRepository(session: DbSession): com.pakat.core.domain.repository.SimPreferencesRepository =
         com.pakat.core.data.sim.SimPreferencesRepositoryImpl(session)
 
+    @Provides
+    @Singleton
+    fun blockRecordStore(session: DbSession): com.pakat.core.domain.block.BlockRecordStore =
+        com.pakat.core.data.block.BlockRecordStoreImpl(session)
+
     // DbSession and MetadataReconciler bind via their @Inject constructors.
 }
