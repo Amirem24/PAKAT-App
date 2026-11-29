@@ -2,6 +2,7 @@ package com.pakat.core.domain.repository
 
 import com.pakat.core.domain.model.IncomingSms
 import com.pakat.core.domain.model.InsertOutcome
+import com.pakat.core.domain.model.ProviderMessage
 import com.pakat.core.domain.model.ProviderStats
 
 /**
@@ -25,4 +26,12 @@ interface TelephonyRepository {
 
     /** Capability/count snapshot; failures are reported inside the result. */
     suspend fun providerStats(): ProviderStats
+
+    /**
+     * The most recent inbox messages, newest first — the reconciliation scan
+     * source (spec 01 §6.1: Provider scan at startup and after DB recovery).
+     * Bounded by [limit]; Provider ids are returned exactly as read, never
+     * synthesized (§4.4 rules).
+     */
+    suspend fun listRecentMessages(limit: Int): List<ProviderMessage>
 }

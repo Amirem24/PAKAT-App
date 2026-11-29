@@ -24,7 +24,27 @@ object PakatDatabaseFactory {
     fun create(context: Context, passphrase: ByteArray, name: String = DATABASE_NAME): PakatDatabase =
         Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
+            .addMigrations(MIGRATION_1_2)
             .build()
+
+    /** v1 → v2: adds the §4.4 `message_metadata` table (additive only). */
+    val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `message_metadata` (" +
+                    "`providerId` INTEGER NOT NULL, " +
+                    "`transportType` TEXT NOT NULL, " +
+                    "`aiCategory` TEXT, " +
+                    "`labelsCsv` TEXT, " +
+                    "`quarantined` INTEGER NOT NULL, " +
+                    "`pinned` INTEGER NOT NULL, " +
+                    "`note` TEXT, " +
+                    "`analyzedAtMillis` INTEGER, " +
+                    "`discoveredAtMillis` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`providerId`, `transportType`))",
+            )
+        }
+    }
 
     /**
      * Opens the DB, verifies integrity, and records the outcome in [monitor].

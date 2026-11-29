@@ -21,4 +21,6 @@ object DataModule {
     @Provides
     @Singleton
     fun dbHealthMonitor(): DbHealthMonitor = DbHealthMonitor()
+
+    // DbSession and MetadataReconciler bind via their @Inject constructors.
 }

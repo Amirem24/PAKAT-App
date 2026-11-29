@@ -22,3 +22,12 @@ data class ProviderStats(
     val inboxSms: Int,
     val error: String? = null,
 )
+
+/** One live message row read back from the Telephony Provider (source of truth). */
+data class ProviderMessage(
+    val providerId: Long,
+    val sender: String,
+    val body: String,
+    val timestampMillis: Long,
+    val subscriptionId: Int?,
+)
