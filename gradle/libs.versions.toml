@@ -22,6 +22,10 @@ ksp = "2.2.20-2.0.4"
 # Room 2.8.5 (latest stable) + SQLCipher 4.20.0 (16 KB-aligned since 4.6.1;
 # Risk R3) with the androidx.sqlite version its README pairs (2.7.0).
 room = "2.8.5"
+# Fossify's maintained fork of the Klinker android-smsmms library (Apache-2.0):
+# MMS download/PDU/Provider mechanics, the same artifact Fossify Messages
+# ships. Resolved via JitPack (see settings.gradle.kts). M2a MMS spike.
+mmslib = "1.0.1"
 sqlcipher = "4.20.0"
 androidxSqlite = "2.7.0"
 coroutines = "1.10.2"
@@ -45,6 +49,7 @@ androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiaut
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+fossify-mmslib = { group = "org.fossify", name = "mmslib", version.ref = "mmslib" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }

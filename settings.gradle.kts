@@ -17,6 +17,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // org.fossify:mmslib (the MMS library Fossify Messages ships) is
+        // published through JitPack from FossifyOrg/mmslib — the same
+        // repository Fossify's own build uses. M2a MMS spike decision.
+        maven { url = uri("https://www.jitpack.io") }
     }
 }
 
