@@ -37,18 +37,26 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
+      # Slim candidate (owner's size directive): minified release, per-ABI.
+      - name: Build release APK (minified)
+        run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
+
       # 16 KB page-size compatibility of every bundled native library
       # (spec 01 §3.1, Risk R3 — SQLCipher). Fails the build on misalignment.
       - name: Check 16 KB alignment of native libraries
-        run: python3 ci/check-16kb.py app/build/outputs/apk/debug/app-debug.apk
+        run: python3 ci/check-16kb.py app/build/outputs/apk/debug/app-universal-debug.apk
 
       # Performance baseline signals (spec 04 M1 item 10; docs/perf/BASELINE.md).
       # Printed into the job log because artifact uploads are quota-blocked.
       - name: Record performance baseline signals
         run: |
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          APK=app/build/outputs/apk/debug/app-universal-debug.apk
           echo "PERF_APK_SIZE_BYTES=$(stat -c%s "$APK")"
           ls -la "$APK"
+          SLIM=$(ls app/build/outputs/apk/release/*arm64-v8a*.apk | head -1)
+          echo "PERF_SLIM_APK=$SLIM"
+          echo "PERF_SLIM_APK_SIZE_BYTES=$(stat -c%s "$SLIM")"
+          ls -la app/build/outputs/apk/release/
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -75,15 +83,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk pakat-0.1.0-m0-debug.apk
+          cp app/build/outputs/apk/debug/app-universal-debug.apk pakat-0.1.0-m0-debug.apk
+          cp "$(ls app/build/outputs/apk/release/*arm64-v8a*.apk | head -1)" pakat-0.1.0-m0-release-arm64.apk
           if ! gh release view m0-dev > /dev/null 2>&1; then
             gh release create m0-dev --prerelease \
               --title "M0 dev build (rolling)" \
               --notes "Rolling M0 debug APK for device gates. Replaced on every push to main."
           fi
           gh release edit m0-dev \
-            --notes "Rolling M0 debug APK for device gates. Replaced on every push to main. This asset: commit ${GITHUB_SHA}."
+            --notes "Rolling dev APKs for device gates. Replaced on every push to main. This asset: commit ${GITHUB_SHA}."
           gh release upload m0-dev pakat-0.1.0-m0-debug.apk --clobber
+          gh release upload m0-dev pakat-0.1.0-m0-release-arm64.apk --clobber
 
   instrumented:
     name: Instrumented tests (API 30 emulator)
