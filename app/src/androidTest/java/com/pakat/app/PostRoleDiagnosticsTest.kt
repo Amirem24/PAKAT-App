@@ -5,7 +5,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pakat.app.provider.ProviderAccessAudit
-import org.junit.AfterClass
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -39,11 +38,12 @@ class PostRoleDiagnosticsTest {
             RoleShell.grantSmsRole()
         }
 
-        @JvmStatic
-        @AfterClass
-        fun releaseRole() {
-            RoleShell.revokeSmsRole()
-        }
+        // No @AfterClass revoke on purpose: revoking the role strips the
+        // role-granted permissions, and Android kills the holder's process on
+        // permission revocation — with the activity still alive in that
+        // process, UTP reports the whole run as "Process crashed" even though
+        // the test itself passed (CI runs 1-3). The CI emulator is ephemeral
+        // (force-avd-creation), so leaving the role granted costs nothing.
     }
 
     @Before
