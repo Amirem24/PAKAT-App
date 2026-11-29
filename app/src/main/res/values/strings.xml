@@ -76,4 +76,17 @@
     <string name="notif_you">You</string>
     <string name="notif_summary_title">%1$d conversations with unread messages</string>
     <string name="notif_summary_text">Messages</string>
+
+    <!-- M2b conversation UI -->
+    <string name="conv_title">Messages</string>
+    <string name="conv_empty">No conversations yet</string>
+    <string name="conv_diagnostics">Diagnostics</string>
+    <string name="common_back">Back</string>
+    <string name="composer_hint">Message</string>
+    <string name="composer_send">Send</string>
+    <string name="composer_sim_gone">The SIM saved for this conversation is no longer available. Pick a SIM below to send — the app never switches SIMs silently.</string>
+    <string name="composer_no_sim">No SIM is available for sending</string>
+    <string name="composer_send_failed">Send failed: %1$s</string>
+    <string name="thread_mms_placeholder">[MMS]</string>
+    <string name="composer_group_note">Group sending arrives with the MMS step — sending is unavailable in this conversation for now.</string>
 </resources>

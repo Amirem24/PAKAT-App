@@ -56,4 +56,22 @@ interface TelephonyRepository {
      * (spec 01 §7.1). Empty on any Provider failure; never throws.
      */
     suspend fun listConversations(): List<com.pakat.core.domain.model.ConversationSummary>
+
+    /**
+     * The messages of one thread (SMS + MMS rows from the unified
+     * mms-sms conversations view), oldest first, bounded by [limit].
+     * Empty on any Provider failure; never throws.
+     */
+    suspend fun listThreadMessages(
+        threadId: Long,
+        limit: Int,
+    ): List<com.pakat.core.domain.model.ThreadMessage>
+
+    /**
+     * Records a successfully sent SMS in the Provider's sent box — the
+     * platform does not do this for the default SMS app, so without it
+     * the conversation would never show the user's own messages.
+     * Returns whether the row was written.
+     */
+    suspend fun insertSentSms(address: String, body: String, subscriptionId: Int?): Boolean
 }
