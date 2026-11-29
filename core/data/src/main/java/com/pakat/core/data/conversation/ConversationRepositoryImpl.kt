@@ -4,6 +4,8 @@ import com.pakat.core.data.db.DbSession
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.repository.ConversationRepository
 import com.pakat.core.domain.repository.TelephonyRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
  * [ConversationRepository]: Provider conversation summaries merged with
@@ -17,14 +19,14 @@ class ConversationRepositoryImpl(
 ) : ConversationRepository {
 
     override suspend fun listConversations(): List<Conversation> =
-        kotlinx.coroutines.coroutineScope {
+        coroutineScope {
             // The Provider scan and the DB open + overlay read are
             // independent; running them one after another made the cold
             // list wait for both in series (owner report, 2026-11-29).
-            val summariesDeferred = kotlinx.coroutines.async {
+            val summariesDeferred = async {
                 telephonyRepository.listConversations()
             }
-            val overlaysDeferred = kotlinx.coroutines.async {
+            val overlaysDeferred = async {
                 session.awaitDatabase()?.threadMetadataDao()?.getAll()
                     ?.associateBy { it.threadId }
                     .orEmpty()
