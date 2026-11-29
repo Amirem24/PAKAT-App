@@ -62,4 +62,13 @@
 
     <!-- M0 notifications -->
     <string name="m0_notif_channel_name">Incoming messages (M0)</string>
+    <!-- M1 conversation notifications (spec 01 §11) -->
+    <string name="notif_channel_messages">Messages</string>
+    <string name="notif_channel_promotions">Promotions (silent)</string>
+    <string name="notif_channel_service">Service</string>
+    <string name="notif_action_mark_read">Mark as read</string>
+    <string name="notif_action_reply">Reply</string>
+    <string name="notif_you">You</string>
+    <string name="notif_summary_title">%1$d conversations with unread messages</string>
+    <string name="notif_summary_text">Messages</string>
 </resources>

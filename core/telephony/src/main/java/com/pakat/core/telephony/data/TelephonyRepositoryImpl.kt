@@ -134,6 +134,23 @@ class TelephonyRepositoryImpl @Inject constructor(
             messages
         }
 
+    override suspend fun markConversationRead(sender: String): Int =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.markConversationRead")
+            val values = ContentValues().apply {
+                put(Telephony.Sms.READ, 1)
+                put(Telephony.Sms.SEEN, 1)
+            }
+            runCatching {
+                resolver.update(
+                    Telephony.Sms.Inbox.CONTENT_URI,
+                    values,
+                    "${Telephony.Sms.ADDRESS}=? AND ${Telephony.Sms.READ}=?",
+                    arrayOf(sender, "0"),
+                )
+            }.getOrDefault(0)
+        }
+
     private fun count(uri: android.net.Uri): Int =
         resolver.query(uri, arrayOf(BaseColumns._ID), null, null, null)?.use { it.count } ?: -1
 
