@@ -25,11 +25,23 @@ import kotlinx.coroutines.sync.withLock
  *   effects.
  */
 @Singleton
-class DbSession @Inject constructor(
+open class DbSession @Inject constructor(
     @ApplicationContext private val context: Context,
     private val keyManager: DatabaseKeyManager,
     private val monitor: DbHealthMonitor,
 ) {
+
+    /** Test seam: the failure matrix drives sessions against a throwaway DB. */
+    constructor(
+        context: Context,
+        keyManager: DatabaseKeyManager,
+        monitor: DbHealthMonitor,
+        databaseName: String,
+    ) : this(context, keyManager, monitor) {
+        this.databaseName = databaseName
+    }
+
+    private var databaseName: String = PakatDatabaseFactory.DATABASE_NAME
 
     val health: StateFlow<DbHealth> = monitor.health
 
@@ -37,14 +49,14 @@ class DbSession @Inject constructor(
     @Volatile private var database: PakatDatabase? = null
 
     /** Opens + verifies the DB once; returns the resulting health state. */
-    suspend fun ensureOpen(): DbHealth {
+    open suspend fun ensureOpen(): DbHealth {
         if (health.value == DbHealth.HEALTHY && database != null) return DbHealth.HEALTHY
         return openMutex.withLock {
             if (health.value == DbHealth.HEALTHY && database != null) {
                 return DbHealth.HEALTHY
             }
             database = try {
-                PakatDatabaseFactory.openVerified(context, keyManager, monitor)
+                PakatDatabaseFactory.openVerified(context, keyManager, monitor, databaseName)
             } catch (t: Throwable) {
                 null // openVerified already recorded the mapped health state
             }

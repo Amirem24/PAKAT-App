@@ -18,6 +18,11 @@ POST=$?
   -Pandroid.testInstrumentationRunnerArguments.class=com.pakat.app.EncryptedDbSpikeTest
 SPIKE=$?
 
+# Runs last: its key-loss case destroys the Keystore wrapping key.
+./gradlew :app:connectedDebugAndroidTest --no-daemon \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.pakat.app.DbFailureMatrixTest
+MATRIX=$?
+
 echo "===== TEST XML RESULTS ====="
 find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; || true
 echo "===== LOGCAT: FATAL EXCEPTION ====="
@@ -31,6 +36,6 @@ echo "===== PERF: COLD START (informational, CI emulator) ====="
 adb shell am force-stop com.pakat.app || true
 adb shell am start -W -n com.pakat.app/.MainActivity 2>&1 | head -15 || true
 
-if [ "$PRE" -ne 0 ] || [ "$POST" -ne 0 ] || [ "$SPIKE" -ne 0 ]; then
+if [ "$PRE" -ne 0 ] || [ "$POST" -ne 0 ] || [ "$SPIKE" -ne 0 ] || [ "$MATRIX" -ne 0 ]; then
   exit 1
 fi
