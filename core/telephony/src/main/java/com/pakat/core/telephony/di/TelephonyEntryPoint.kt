@@ -17,4 +17,5 @@ interface TelephonyEntryPoint {
     fun telephonyRepository(): TelephonyRepository
     fun incomingSmsNotifier(): IncomingSmsNotifier
     fun smsRoleManager(): com.pakat.core.telephony.role.SmsRoleManager
+    fun systemBlockService(): com.pakat.core.domain.block.SystemBlockService
 }

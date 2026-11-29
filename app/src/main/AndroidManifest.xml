@@ -75,9 +75,16 @@
             </intent-filter>
         </receiver>
 
-        <!-- Spec 01 §5.2 / §6.3 — WAP_PUSH_DELIVER receiver (M0 stub; full MMS pipeline in M2a). -->
+        <!-- Spec 01 §5.2 / §6.3 — MMS pipeline (mmslib, the Fossify-shipped
+             library; M2a spike decision). The library's PushReceiver takes
+             WAP_PUSH_DELIVER, its TransactionService downloads and inserts
+             into the Provider, and PAKAT's MmsReceiver is the library's
+             MMS_RECEIVED policy callback (block screening + notification).
+             Same declaration shape as Fossify Messages. -->
+        <service android:name="com.android.mms.transaction.TransactionService" />
+
         <receiver
-            android:name="com.pakat.core.telephony.telephony.MmsReceiver"
+            android:name="com.android.mms.transaction.PushReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_WAP_PUSH">
             <intent-filter>
@@ -85,6 +92,11 @@
                 <data android:mimeType="application/vnd.wap.mms-message" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name="com.pakat.core.telephony.telephony.MmsReceiver"
+            android:exported="true"
+            android:taskAffinity="com.klinker.android.messaging.MMS_RECEIVED" />
 
         <!-- Spec 01 §5.2 — quick-reply service for the Default SMS contract (M0 stub; full in M2c). -->
         <service

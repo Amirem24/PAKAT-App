@@ -34,6 +34,11 @@ dependencies {
     // is expressed in :core:domain types.
     api(project(":core:domain"))
 
+    // api: MmsReceiver's public supertype (MmsReceivedReceiver) comes from
+    // mmslib; the MMS mechanics (download, PDU parse, Provider insert) are
+    // the library's, per the M2a spike decision.
+    api(libs.fossify.mmslib)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
 
