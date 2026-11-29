@@ -27,18 +27,11 @@ object PakatDatabaseFactory {
         System.loadLibrary("sqlcipher")
     }
 
-    fun create(
-        context: Context,
-        passphrase: ByteArray,
-        name: String = DATABASE_NAME,
-        callback: androidx.room.RoomDatabase.Callback? = null,
-    ): PakatDatabase {
-        val builder = Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
+    fun create(context: Context, passphrase: ByteArray, name: String = DATABASE_NAME): PakatDatabase =
+        Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
-        if (callback != null) builder.addCallback(callback)
-        return builder.build()
-    }
+            .build()
 
     /** v5 → v6: adds the §4.4/§9 `drafts` table (additive only). */
     val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
@@ -129,26 +122,8 @@ object PakatDatabaseFactory {
         name: String = DATABASE_NAME,
     ): PakatDatabase {
         val fileExisted = context.getDatabasePath(name).exists()
-        val createdOrMigrated = java.util.concurrent.atomic.AtomicBoolean(false)
         val db = try {
-            create(
-                context,
-                keyManager.obtainKey(),
-                name,
-                callback = object : androidx.room.RoomDatabase.Callback() {
-                    override fun onCreate(connection: androidx.sqlite.db.SupportSQLiteDatabase) {
-                        createdOrMigrated.set(true)
-                    }
-
-                    override fun onMigrate(
-                        connection: androidx.sqlite.db.SupportSQLiteDatabase,
-                        oldVersion: Int,
-                        newVersion: Int,
-                    ) {
-                        createdOrMigrated.set(true)
-                    }
-                },
-            )
+            create(context, keyManager.obtainKey(), name)
         } catch (e: Exception) {
             monitor.onOpenFailed(e)
             throw e
@@ -157,7 +132,13 @@ object PakatDatabaseFactory {
             // Force the open + schema creation/migration (the probe query
             // is also the every-open key/header verification).
             db.appSettingsDao().get(HEALTH_PROBE_KEY)
-            if (!fileExisted || createdOrMigrated.get()) {
+            // The full integrity check runs when the file is new or its
+            // schema version moved since the last verified open (tracked
+            // in a plain marker — the DB itself cannot be read pre-open).
+            val prefs = context.getSharedPreferences(VERIFY_PREFS, Context.MODE_PRIVATE)
+            val markerKey = VERIFIED_VERSION_PREFIX + name
+            val currentVersion = db.openHelper.writableDatabase.version
+            if (!fileExisted || prefs.getInt(markerKey, -1) != currentVersion) {
                 val cursor = db.openHelper.writableDatabase
                     .query("PRAGMA cipher_integrity_check")
                 cursor.use {
@@ -166,6 +147,7 @@ object PakatDatabaseFactory {
                         throw IllegalStateException("cipher_integrity_check reported errors")
                     }
                 }
+                prefs.edit().putInt(markerKey, currentVersion).apply()
             }
             monitor.onOpenSucceeded()
             return db
@@ -175,6 +157,9 @@ object PakatDatabaseFactory {
             throw e
         }
     }
+
+    private const val VERIFY_PREFS = "pakat_db_verify"
+    private const val VERIFIED_VERSION_PREFIX = "verified_version_"
 
     private const val HEALTH_PROBE_KEY = "__health_probe__"
 }
