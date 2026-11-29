@@ -8,10 +8,10 @@ signed checklist required by the last M0 criterion.
 
 | Field | Value |
 |---|---|
-| Model | (pending — fill from device Settings / adb) |
-| Android version / API | (pending — status-bar UI indicates Android 13+; exact version defines the M0.7 16KB scope) |
-| Build fingerprint | (pending: `adb shell getprop ro.build.fingerprint`) |
-| 16KB page size enforced? | (pending — applies only if the device is Android 15+) |
+| Model | Device name «sea» (About phone, captured 2026-11-29) — the ROM presents as Redmi Note 12S (sea) |
+| Android version / API | Android 16 (API 36), HyperOS 3.0.303.0 — OS build `3.0.303.0.WPGMIXM.C10`, Android build `BP2A.250605.031.A3`, security update 2026-09-01 (About phone, captured 2026-11-29) |
+| Build fingerprint | (not shown on the About screen — still pending `adb shell getprop ro.build.fingerprint`; build ID `BP2A.250605.031.A3` recorded above) |
+| 16KB page size enforced? | Device runs Android 16, so the question applies; page size not yet read from the device (`adb shell getconf PAGESIZE`). The APK side is verified 16 KB-ready (see criterion 3 evidence); the device-side run stays best-effort per ADR-0004. |
 | SIM | dual-SIM device (two signal indicators), active Iranian SIM, 4.5G data |
 | APK | `pakat-0.1.0-m0-debug.apk` sideloaded (sha256 5ac18ac…7409), versionName `0.1.0-m0`, applicationId `com.pakat.app` |
 
