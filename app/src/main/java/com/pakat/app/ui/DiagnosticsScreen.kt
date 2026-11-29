@@ -364,6 +364,14 @@ fun DiagnosticsScreen(
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                             )
+                            entry.detail?.let { detail ->
+                                Text(
+                                    text = detail,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
