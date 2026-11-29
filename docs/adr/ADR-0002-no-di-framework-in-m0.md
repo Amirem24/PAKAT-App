@@ -1,6 +1,6 @@
 # ADR-0002: No DI framework in M0; Hilt vs Koin deferred to M1
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0005
 - **Date:** 2026-11-28
 - **Milestone:** M0 → M1
 - **Related spec sections:** spec 01 §3 (stack table: "Hilt یا Koin؛ انتخاب نهایی در ADR پیاده‌سازی"); spec 04 M1 scope item 1
