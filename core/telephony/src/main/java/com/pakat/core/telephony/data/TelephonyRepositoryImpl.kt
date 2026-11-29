@@ -160,6 +160,57 @@ class TelephonyRepositoryImpl @Inject constructor(
             }.getOrDefault(0)
         }
 
+    override suspend fun listConversations(): List<com.pakat.core.domain.model.ConversationSummary> =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.listConversations")
+            runCatching {
+                val addressCache = mutableMapOf<Long, String>()
+                val summaries = mutableListOf<com.pakat.core.domain.model.ConversationSummary>()
+                resolver.query(
+                    Telephony.Threads.CONTENT_URI,
+                    arrayOf(
+                        Telephony.Threads._ID,
+                        Telephony.Threads.DATE,
+                        Telephony.Threads.MESSAGE_COUNT,
+                        Telephony.Threads.RECIPIENT_IDS,
+                        Telephony.Threads.SNIPPET,
+                        Telephony.Threads.READ,
+                    ),
+                    null, null,
+                    "${Telephony.Threads.DATE} DESC",
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val recipientIds = cursor.getString(3)
+                            ?.split(' ')
+                            ?.mapNotNull { it.toLongOrNull() }
+                            .orEmpty()
+                        summaries += com.pakat.core.domain.model.ConversationSummary(
+                            threadId = cursor.getLong(0),
+                            addresses = recipientIds.mapNotNull { id ->
+                                addressCache.getOrPut(id) { canonicalAddress(id).orEmpty() }
+                                    .takeIf { it.isNotBlank() }
+                            },
+                            snippet = cursor.getString(4).orEmpty(),
+                            timestampMillis = cursor.getLong(1),
+                            messageCount = cursor.getInt(2),
+                            // Threads.READ is 1 only when everything is read.
+                            hasUnread = cursor.getInt(5) == 0,
+                        )
+                    }
+                }
+                summaries
+            }.getOrDefault(emptyList())
+        }
+
+    /** One canonical-address lookup (`content://mms-sms/canonical-addresses/<id>`). */
+    private fun canonicalAddress(recipientId: Long): String? = runCatching {
+        resolver.query(
+            android.net.Uri.parse("content://mms-sms/canonical-addresses/$recipientId"),
+            arrayOf("address"),
+            null, null, null,
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull()
+
     override suspend fun activeSubscriptions(): List<SimInfo> =
         withContext(Dispatchers.IO) {
             runCatching {
