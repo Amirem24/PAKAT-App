@@ -32,6 +32,11 @@ jobs:
         run: |
           mkdir -p ~/.android
           echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+      - name: Diagnose signing (temporary)
+        run: |
+          ls -la ~/.android/ || true
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>&1 | grep -E "SHA256|Alias|keystore" | head -4 || true
+          md5sum ~/.android/debug.keystore || true
       - name: Set up Gradle (caching only)
         uses: gradle/actions/setup-gradle@v4
 
