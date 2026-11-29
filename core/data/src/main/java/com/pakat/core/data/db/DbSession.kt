@@ -76,6 +76,20 @@ open class DbSession @Inject constructor(
     fun databaseOrNull(): PakatDatabase? =
         if (health.value == DbHealth.HEALTHY) database else null
 
+    /**
+     * [ensureOpen] + [databaseOrNull], for callers that need the DB if it
+     * can be opened at all. `databaseOrNull` alone races the cold start:
+     * before the first open completes it returns null, and callers read
+     * "empty" state that is really "not open yet" — seen on device as the
+     * conversation list briefly losing its pin/archive overlays on every
+     * cold start, then snapping back once the DB was warm. Idempotent;
+     * once HEALTHY this is a fast path.
+     */
+    suspend fun awaitDatabase(): PakatDatabase? {
+        ensureOpen()
+        return databaseOrNull()
+    }
+
     /** Fail-closed gate for destructive operations (spec 01 §4.1.1). */
     fun requireHealthyForDestructive(): Boolean = health.value == DbHealth.HEALTHY
 }

@@ -15,13 +15,13 @@ class DraftRepositoryImpl(
 ) : DraftRepository {
 
     override suspend fun draftForThread(threadId: Long): Draft? =
-        session.databaseOrNull()?.draftDao()?.getByThread(threadId)?.toDomain()
+        session.awaitDatabase()?.draftDao()?.getByThread(threadId)?.toDomain()
 
     override suspend fun drafts(): List<Draft> =
-        session.databaseOrNull()?.draftDao()?.getAll()?.map { it.toDomain() } ?: emptyList()
+        session.awaitDatabase()?.draftDao()?.getAll()?.map { it.toDomain() } ?: emptyList()
 
     override suspend fun saveDraft(draft: Draft): Boolean {
-        val dao = session.databaseOrNull()?.draftDao() ?: return false
+        val dao = session.awaitDatabase()?.draftDao() ?: return false
         // One draft per thread: replace the thread's row atomically-ish by
         // deleting first, then inserting the fresh copy.
         draft.threadId?.let { dao.deleteByThread(it) }
@@ -31,7 +31,7 @@ class DraftRepositoryImpl(
     }
 
     override suspend fun deleteDraft(id: Long): Boolean {
-        val dao = session.databaseOrNull()?.draftDao() ?: return false
+        val dao = session.awaitDatabase()?.draftDao() ?: return false
         dao.deleteById(id)
         return true
     }
