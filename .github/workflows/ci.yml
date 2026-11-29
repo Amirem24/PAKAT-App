@@ -26,6 +26,12 @@ jobs:
       # The wrapper is committed (M0.1): CI builds exactly what local builds
       # run. The 8.14 distribution is pinned by distributionSha256Sum in
       # gradle-wrapper.properties; setup-gradle is kept for build caching.
+      - name: Restore the fixed debug keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.PAKAT_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
       - name: Set up Gradle (caching only)
         uses: gradle/actions/setup-gradle@v4
 
@@ -117,6 +123,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Restore the fixed debug keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.PAKAT_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
       - name: Set up Gradle (caching only)
         uses: gradle/actions/setup-gradle@v4
 
@@ -162,6 +174,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Restore the fixed debug keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.PAKAT_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
       - name: Set up Gradle (caching only)
         uses: gradle/actions/setup-gradle@v4
 
