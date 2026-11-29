@@ -26,12 +26,13 @@ jobs:
       # The wrapper is committed (M0.1): CI builds exactly what local builds
       # run. The 8.14 distribution is pinned by distributionSha256Sum in
       # gradle-wrapper.properties; setup-gradle is kept for build caching.
-      - name: Restore the fixed debug keystore
+      - name: Restore the fixed signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.PAKAT_DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
-          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          mkdir -p "$RUNNER_TEMP/pakat-signing"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/pakat-signing/pakat-debug.keystore"
+          echo "PAKAT_SIGNING_STORE_FILE=$RUNNER_TEMP/pakat-signing/pakat-debug.keystore" >> "$GITHUB_ENV"
       - name: Set up Gradle (caching only)
         uses: gradle/actions/setup-gradle@v4
 
@@ -49,6 +50,13 @@ jobs:
 
       # 16 KB page-size compatibility of every bundled native library
       # (spec 01 §3.1, Risk R3 — SQLCipher). Fails the build on misalignment.
+      - name: Print APK signer fingerprint
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*arm64*.apk | head -1)
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          SIGNER=$("$APKSIGNER" verify --print-certs "$APK" | grep "SHA-256 digest" | head -1)
+          echo "APK signer: $SIGNER"
+          echo "Expected fixed dev key: B1:7F:22:C4:97:E5:B9:96:40:93:24:4D:C4:8F:03:5B:F8:FF:D1:1D:59:9F:C0:C2:57:49:75:26:04:52:A0:00 (colons/case aside)"
       - name: Check 16 KB alignment of native libraries
         run: python3 ci/check-16kb.py app/build/outputs/apk/debug/app-universal-debug.apk
 
@@ -123,12 +131,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Restore the fixed debug keystore
+      - name: Restore the fixed signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.PAKAT_DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
-          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          mkdir -p "$RUNNER_TEMP/pakat-signing"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/pakat-signing/pakat-debug.keystore"
+          echo "PAKAT_SIGNING_STORE_FILE=$RUNNER_TEMP/pakat-signing/pakat-debug.keystore" >> "$GITHUB_ENV"
       - name: Set up Gradle (caching only)
         uses: gradle/actions/setup-gradle@v4
 
@@ -174,12 +183,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Restore the fixed debug keystore
+      - name: Restore the fixed signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.PAKAT_DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
-          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          mkdir -p "$RUNNER_TEMP/pakat-signing"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/pakat-signing/pakat-debug.keystore"
+          echo "PAKAT_SIGNING_STORE_FILE=$RUNNER_TEMP/pakat-signing/pakat-debug.keystore" >> "$GITHUB_ENV"
       - name: Set up Gradle (caching only)
         uses: gradle/actions/setup-gradle@v4
 
