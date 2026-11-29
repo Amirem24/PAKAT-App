@@ -49,4 +49,11 @@ interface TelephonyRepository {
      * or permission is denied; never throws (spec 01 §6.5 foundation).
      */
     suspend fun activeSubscriptions(): List<SimInfo>
+
+    /**
+     * All Provider conversations (Threads rows with canonical recipient
+     * addresses resolved), newest first — the inbox list source
+     * (spec 01 §7.1). Empty on any Provider failure; never throws.
+     */
+    suspend fun listConversations(): List<com.pakat.core.domain.model.ConversationSummary>
 }

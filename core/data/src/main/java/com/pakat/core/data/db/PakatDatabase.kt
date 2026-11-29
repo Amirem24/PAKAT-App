@@ -42,8 +42,9 @@ interface AppSettingsDao {
         SimLabelEntity::class,
         ThreadMetadataEntity::class,
         BlockedSenderRecordEntity::class,
+        DraftEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {
@@ -52,4 +53,5 @@ abstract class PakatDatabase : RoomDatabase() {
     abstract fun simLabelDao(): SimLabelDao
     abstract fun threadMetadataDao(): ThreadMetadataDao
     abstract fun blockedSenderRecordDao(): BlockedSenderRecordDao
+    abstract fun draftDao(): DraftDao
 }

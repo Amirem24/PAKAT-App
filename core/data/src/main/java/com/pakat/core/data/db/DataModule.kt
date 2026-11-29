@@ -32,5 +32,18 @@ object DataModule {
     fun blockRecordStore(session: DbSession): com.pakat.core.domain.block.BlockRecordStore =
         com.pakat.core.data.block.BlockRecordStoreImpl(session)
 
+    @Provides
+    @Singleton
+    fun draftRepository(session: DbSession): com.pakat.core.domain.repository.DraftRepository =
+        com.pakat.core.data.draft.DraftRepositoryImpl(session)
+
+    @Provides
+    @Singleton
+    fun conversationRepository(
+        telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
+        session: DbSession,
+    ): com.pakat.core.domain.repository.ConversationRepository =
+        com.pakat.core.data.conversation.ConversationRepositoryImpl(telephonyRepository, session)
+
     // DbSession and MetadataReconciler bind via their @Inject constructors.
 }

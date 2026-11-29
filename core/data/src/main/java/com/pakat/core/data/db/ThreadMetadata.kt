@@ -30,6 +30,9 @@ interface ThreadMetadataDao {
     @Query("SELECT * FROM thread_metadata WHERE threadId = :threadId")
     suspend fun get(threadId: Long): ThreadMetadataEntity?
 
+    @Query("SELECT * FROM thread_metadata")
+    suspend fun getAll(): List<ThreadMetadataEntity>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(entity: ThreadMetadataEntity)
 

@@ -1,0 +1,14 @@
+package com.pakat.core.domain.repository
+
+import com.pakat.core.domain.model.Conversation
+
+/**
+ * Conversations as the UI consumes them: Provider threads merged with
+ * the PAKAT-local ThreadMetadata overlay (spec 01 §7.1). Reads are
+ * fail-soft — an unhealthy DB yields conversations with default
+ * overlays, never an error.
+ */
+interface ConversationRepository {
+
+    suspend fun listConversations(): List<Conversation>
+}
