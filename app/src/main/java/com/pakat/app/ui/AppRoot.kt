@@ -2,6 +2,7 @@ package com.pakat.app.ui
 
 import androidx.compose.runtime.Composable
 import com.pakat.app.role.SmsRoleUiState
+import com.pakat.core.domain.repository.TelephonyRepository
 
 /**
  * M0 root switch:
@@ -13,12 +14,13 @@ import com.pakat.app.role.SmsRoleUiState
 fun AppRoot(
     state: SmsRoleUiState,
     telephonySupported: Boolean,
+    telephonyRepository: TelephonyRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
     when {
         !telephonySupported -> UnsupportedDeviceScreen()
-        state == SmsRoleUiState.HELD -> DiagnosticsScreen()
+        state == SmsRoleUiState.HELD -> DiagnosticsScreen(telephonyRepository = telephonyRepository)
         else -> RoleGateScreen(
             state = state,
             onRequestRole = onRequestRole,

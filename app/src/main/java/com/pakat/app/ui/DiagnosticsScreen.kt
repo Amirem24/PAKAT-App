@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +63,10 @@ import java.util.Date
  * is where provider access moves behind repositories.
  */
 @Composable
-fun DiagnosticsScreen(modifier: Modifier = Modifier) {
+fun DiagnosticsScreen(
+    telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
 
     var destination by rememberSaveable { mutableStateOf("") }
@@ -75,6 +79,21 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     var notifRequested by remember { mutableStateOf(false) }
 
     val received by ReceivedSmsLog.entries.collectAsState()
+
+    // Provider-backed inbox: the Provider is the source of truth, so this
+    // list survives process death and reboot — unlike the process log below,
+    // which by design only shows what arrived while this process lives.
+    var providerInbox by remember {
+        mutableStateOf<List<com.pakat.core.domain.model.ProviderMessage>?>(null)
+    }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun refreshInbox() {
+        scope.launch {
+            providerInbox = runCatching { telephonyRepository.listRecentMessages(10) }
+                .getOrElse { emptyList() }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(received.size) { refreshInbox() }
 
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -344,6 +363,51 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- 6. Recent messages, read back from the Provider -------------------
+        item {
+            DiagnosticsCard(title = stringResource(R.string.m0_diag_inbox_card)) {
+                Text(
+                    text = stringResource(R.string.m0_diag_inbox_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = { refreshInbox() }) {
+                    Text(stringResource(R.string.m0_diag_inbox_refresh))
+                }
+                val inbox = providerInbox
+                if (inbox == null) {
+                    Text(
+                        text = stringResource(R.string.m0_diag_inbox_loading),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else if (inbox.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.m0_diag_inbox_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    val formatter = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM)
+                    inbox.forEach { message ->
+                        Column(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = "${formatter.format(Date(message.timestampMillis))} — ${message.sender}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Text(
+                                text = message.body,
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     }

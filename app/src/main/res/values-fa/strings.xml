@@ -40,6 +40,11 @@
     <string name="m0_diag_send_body">متن پیام</string>
     <string name="m0_diag_send_cta">ارسال پیامک آزمایشی</string>
     <string name="m0_diag_send_disclaimer">«ارسال شد» یعنی رادیو پیام را پذیرفته است. «تحویل شد» فقط با رسیدن گزارش معتبر شبکه نمایش داده می‌شود.</string>
+    <string name="m0_diag_inbox_card">پیام‌های اخیر (از Provider)</string>
+    <string name="m0_diag_inbox_note">از Telephony Provider خوانده می‌شود — مرجع اصلی داده. این فهرست بعد از بسته‌شدن اپ و ری‌استارت هم می‌ماند؛ گزارش پردازش بالا نمی‌ماند.</string>
+    <string name="m0_diag_inbox_refresh">بازخوانی</string>
+    <string name="m0_diag_inbox_loading">در حال بارگذاری…</string>
+    <string name="m0_diag_inbox_empty">هنوز پیامی در اینباکس Provider نیست.</string>
     <string name="m0_diag_receive_card">گزارش دریافت (این پردازش)</string>
     <string name="m0_diag_receive_empty">هنوز پیامی در این پردازش دریافت نشده. برای اعتبارسنجی مسیر دریافت، پیامی به این دستگاه بفرستید.</string>
     <string name="m0_diag_receive_inserted">مخزن: درج شد</string>

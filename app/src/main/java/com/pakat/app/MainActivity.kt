@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var reconciliationCoordinator: com.pakat.app.work.ReconciliationCoordinator
 
+    @Inject
+    lateinit var telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository
+
     private val telephonySupported: Boolean by lazy { SmsRoleManager.isTelephonySupported(this) }
 
     private var roleUiState by mutableStateOf(SmsRoleUiState.UNKNOWN)
@@ -95,6 +98,7 @@ class MainActivity : ComponentActivity() {
                     AppRoot(
                         state = roleUiState,
                         telephonySupported = telephonySupported,
+                        telephonyRepository = telephonyRepository,
                         onRequestRole = {
                             smsRole.createRequestRoleIntent()?.let(requestRoleLauncher::launch)
                         },
