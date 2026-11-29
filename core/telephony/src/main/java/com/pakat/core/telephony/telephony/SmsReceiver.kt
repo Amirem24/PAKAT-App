@@ -5,10 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
+import com.pakat.core.domain.model.IncomingSms
 import com.pakat.core.domain.model.InsertOutcome
 import com.pakat.core.telephony.di.TelephonyEntryPoint
-import com.pakat.core.telephony.sms.MultipartAssembler
-import com.pakat.core.telephony.sms.SmsPart
 import com.pakat.core.telephony.sms.UdhParser
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
@@ -31,9 +30,17 @@ import kotlinx.coroutines.launch
  * failure never loses the SMS and never crashes the receive path; the
  * in-memory diagnostics log records every outcome.
  *
- * Multipart: PDUs are validated and reassembled by [MultipartAssembler]
- * against their UDH (§6.1.2). Still out of scope here: the DB-unhealthy
- * receive path (M1 item 6) and AI/Room/FTS/quarantine writes (M3a).
+ * Multipart: one SMS_DELIVER broadcast carries exactly one logical
+ * message — the platform's InboundSmsHandler tracks concatenated segments
+ * and dispatches them together — so the parts are joined in broadcast
+ * order into a single message. This is the pattern every mainstream
+ * open-source SMS app uses (QKSMS `ReceiveSms`, Fossify Messages
+ * `SmsReceiver`); no UDH parsing is involved. It replaces the stricter
+ * §6.1.2 UDH-validated assembly by the owner's explicit direction
+ * (2026-11-29) after that approach split a real carrier multipart into
+ * separate Provider rows on device. Still out of scope here: the
+ * DB-unhealthy receive path (M1 item 6) and AI/Room/FTS/quarantine
+ * writes (M3a).
  */
 class SmsReceiver : BroadcastReceiver() {
 
@@ -70,31 +77,21 @@ class SmsReceiver : BroadcastReceiver() {
             }
             .takeIf { it != "[]" } ?: "none"
 
-        // Minimal PDU validation (§6.1.1): parts without an originating
-        // address are unusable and skipped; UDH fields drive reassembly.
-        val parts = messages.mapNotNull { message ->
-            val partSender = message.displayOriginatingAddress ?: run {
-                Log.w(TAG, "SMS_DELIVER part without originating address — skipped")
-                return@mapNotNull null
-            }
-            // getUserDataHeader() is a hidden API — the UDH concatenation
-            // fields are parsed from the raw user-data bytes instead.
-            val concat = UdhParser.parseConcat(message.userData)
-            SmsPart(
-                sender = partSender,
-                body = message.displayMessageBody ?: "",
-                timestampMillis = message.timestampMillis,
-                subscriptionId = subscriptionId,
-                concatRef = concat?.refNumber,
-                totalParts = concat?.totalParts,
-                sequenceNumber = concat?.sequenceNumber,
-            )
+        // One broadcast = one message (see class doc): join the parts in
+        // broadcast order. A broadcast without an originating address is
+        // unusable (§6.1.1).
+        val sender = messages.first().displayOriginatingAddress ?: run {
+            Log.w(TAG, "SMS_DELIVER without originating address — ignored")
+            return
         }
-        if (parts.isEmpty()) return
-
-        // UDH multipart reassembly (§6.1.2): provably complete groups merge;
-        // anything ambiguous stays as independent messages.
-        val incoming = MultipartAssembler.assemble(parts)
+        val incoming = listOf(
+            IncomingSms(
+                sender = sender,
+                body = messages.joinToString(separator = "") { it.displayMessageBody ?: "" },
+                timestampMillis = messages.maxOf { it.timestampMillis },
+                subscriptionId = subscriptionId,
+            ),
+        )
         val broadcastDetail =
             "pdus=${messages.size} · udhi=$udhiBits · concat=$concatSummary · out=${incoming.size}"
         Log.i(TAG, "SMS_DELIVER $broadcastDetail")

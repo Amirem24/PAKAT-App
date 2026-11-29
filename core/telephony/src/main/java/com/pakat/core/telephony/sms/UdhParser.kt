@@ -15,10 +15,13 @@ data class ConcatInfo(
  *
  * Deliberately strict: the header-length byte must fit the data, the IEI
  * walk must consume the header exactly, and the concatenation values must
- * be sane — otherwise the bytes are treated as "no UDH". A false positive
- * is additionally harmless downstream: [MultipartAssembler] only merges a
- * complete, consistent group, so a single message misread as "part 1 of N"
- * simply stays an independent message.
+ * be sane — otherwise the bytes are treated as "no UDH".
+ *
+ * Diagnostics only since 2026-11-29: message assembly no longer depends
+ * on this parser (the receiver joins each broadcast's parts directly,
+ * the mainstream-app pattern); the parse result is still recorded in the
+ * receive log next to the raw-PDU UDHI bits so a misbehaving stack stays
+ * visible.
  */
 object UdhParser {
 
