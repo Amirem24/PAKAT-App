@@ -18,4 +18,11 @@ interface ConversationRepository {
      * format differences (+98… vs 09…); unknown addresses are unmuted.
      */
     suspend fun isMutedForAddress(address: String): Boolean
+
+    /**
+     * Number of messages currently flagged quarantined — the counter the
+     * Classic inbox shows next to its quarantine entry (§7.1). 0 when
+     * the DB is unhealthy (the entry simply hides).
+     */
+    suspend fun quarantinedMessageCount(): Int
 }

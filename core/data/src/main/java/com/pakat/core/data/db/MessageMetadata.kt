@@ -53,4 +53,8 @@ interface MessageMetadataDao {
 
     @Query("SELECT COUNT(*) FROM message_metadata")
     suspend fun count(): Int
+
+    /** Quarantined-message counter for the Classic inbox (§7.1). */
+    @Query("SELECT COUNT(*) FROM message_metadata WHERE quarantined = 1")
+    suspend fun countQuarantined(): Int
 }

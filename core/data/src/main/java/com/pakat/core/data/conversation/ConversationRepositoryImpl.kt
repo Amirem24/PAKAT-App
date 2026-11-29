@@ -47,6 +47,11 @@ class ConversationRepositoryImpl(
             }
         }
 
+    override suspend fun quarantinedMessageCount(): Int =
+        runCatching {
+            session.awaitDatabase()?.messageMetadataDao()?.countQuarantined() ?: 0
+        }.getOrDefault(0)
+
     override suspend fun isMutedForAddress(address: String): Boolean =
         listConversations().firstOrNull { conversation ->
             conversation.summary.addresses.any {
