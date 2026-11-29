@@ -5,9 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
-import com.pakat.core.domain.model.IncomingSms
 import com.pakat.core.domain.model.InsertOutcome
 import com.pakat.core.telephony.di.TelephonyEntryPoint
+import com.pakat.core.telephony.sms.MultipartAssembler
+import com.pakat.core.telephony.sms.SmsPart
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,9 +30,9 @@ import kotlinx.coroutines.launch
  * failure never loses the SMS and never crashes the receive path; the
  * in-memory diagnostics log records every outcome.
  *
- * Still out of scope here: UDH multipart reassembly across broadcasts and
- * the DB-unhealthy receive path (M1 items 5/6), AI/Room/FTS/quarantine
- * writes (M3a).
+ * Multipart: PDUs are validated and reassembled by [MultipartAssembler]
+ * against their UDH (§6.1.2). Still out of scope here: the DB-unhealthy
+ * receive path (M1 item 6) and AI/Room/FTS/quarantine writes (M3a).
  */
 class SmsReceiver : BroadcastReceiver() {
 
@@ -44,14 +45,32 @@ class SmsReceiver : BroadcastReceiver() {
             return
         }
 
-        val sender = messages.first().displayOriginatingAddress ?: run {
-            Log.w(TAG, "SMS_DELIVER without originating address — ignored")
-            return
-        }
-        val body = messages.joinToString(separator = "") { it.displayMessageBody ?: "" }
-        val timestamp = messages.maxOf { it.timestampMillis }
         val subscriptionId = intent.getIntExtra(EXTRA_SUBSCRIPTION_ID, INVALID_SUBSCRIPTION_ID)
             .takeIf { it != INVALID_SUBSCRIPTION_ID }
+
+        // Minimal PDU validation (§6.1.1): parts without an originating
+        // address are unusable and skipped; UDH fields drive reassembly.
+        val parts = messages.mapNotNull { message ->
+            val partSender = message.displayOriginatingAddress ?: run {
+                Log.w(TAG, "SMS_DELIVER part without originating address — skipped")
+                return@mapNotNull null
+            }
+            val concat = message.userDataHeader?.concatRef
+            SmsPart(
+                sender = partSender,
+                body = message.displayMessageBody ?: "",
+                timestampMillis = message.timestampMillis,
+                subscriptionId = subscriptionId,
+                concatRef = concat?.refNumber,
+                totalParts = concat?.totalParts,
+                sequenceNumber = concat?.sequenceNumber,
+            )
+        }
+        if (parts.isEmpty()) return
+
+        // UDH multipart reassembly (§6.1.2): provably complete groups merge;
+        // anything ambiguous stays as independent messages.
+        val incoming = MultipartAssembler.assemble(parts)
 
         val entryPoint = EntryPointAccessors.fromApplication(
             context.applicationContext,
@@ -61,29 +80,29 @@ class SmsReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         receiveScope.launch {
             try {
-                // Provider insert first (fail-open): a failure is reported as
-                // FAILED, never thrown into the receive path (spec 01 §6.1).
-                val outcome = runCatching {
-                    entryPoint.telephonyRepository().insertReceivedSms(
-                        IncomingSms(sender, body, timestamp, subscriptionId),
+                for (sms in incoming) {
+                    // Provider insert first (fail-open): a failure is reported
+                    // as FAILED, never thrown into the receive path (§6.1).
+                    val outcome = runCatching {
+                        entryPoint.telephonyRepository().insertReceivedSms(sms)
+                    }.onFailure { throwable ->
+                        // Masked logging only — no message body or number (§15).
+                        Log.w(TAG, "Provider insert failed (receipt stays fail-open)", throwable)
+                    }.getOrDefault(InsertOutcome.FAILED)
+
+                    ReceivedSmsLog.record(
+                        ReceivedSms(
+                            sender = sms.sender,
+                            body = sms.body,
+                            timestamp = sms.timestampMillis,
+                            subscriptionId = sms.subscriptionId ?: INVALID_SUBSCRIPTION_ID,
+                            providerInserted = outcome,
+                        ),
                     )
-                }.onFailure { throwable ->
-                    // Masked logging only — no message body or number (spec 01 §15).
-                    Log.w(TAG, "Provider insert failed (receipt stays fail-open)", throwable)
-                }.getOrDefault(InsertOutcome.FAILED)
 
-                ReceivedSmsLog.record(
-                    ReceivedSms(
-                        sender = sender,
-                        body = body,
-                        timestamp = timestamp,
-                        subscriptionId = subscriptionId ?: INVALID_SUBSCRIPTION_ID,
-                        providerInserted = outcome,
-                    ),
-                )
-
-                entryPoint.incomingSmsNotifier()
-                    .notifyIncomingSms(sender, body, timestamp)
+                    entryPoint.incomingSmsNotifier()
+                        .notifyIncomingSms(sms.sender, sms.body, sms.timestampMillis)
+                }
             } finally {
                 pendingResult.finish()
             }
