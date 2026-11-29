@@ -26,10 +26,29 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Per-ABI splits (owner's size directive, 2026-11-29): the universal
+    // APK stays the canonical dev asset, and the arm64 split is the slim
+    // candidate for real devices — it drops the x86_64/armeabi SQLCipher
+    // copies a phone never loads.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
+    }
+
     buildTypes {
         release {
-            // No minification in M0; release hardening arrives with the release workflow (M4, spec 01 §14.5).
-            isMinifyEnabled = false
+            // Minified + resource-shrunk: the size lever that matters (the
+            // debug build ships unshrunk dex for every library). Signed
+            // with the debug key on the dev channel only, so it upgrades
+            // in place over existing installs; the real release key
+            // strategy stays an M4 decision.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
