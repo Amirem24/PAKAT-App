@@ -53,6 +53,9 @@ class MainActivity : ComponentActivity() {
     lateinit var conversationRepository: com.pakat.core.domain.repository.ConversationRepository
 
     @Inject
+    lateinit var organisationRepository: com.pakat.core.domain.repository.ConversationOrganisationRepository
+
+    @Inject
     lateinit var draftRepository: com.pakat.core.domain.repository.DraftRepository
 
     @Inject
@@ -109,6 +112,7 @@ class MainActivity : ComponentActivity() {
                         telephonySupported = telephonySupported,
                         telephonyRepository = telephonyRepository,
                         conversationRepository = conversationRepository,
+                        organisationRepository = organisationRepository,
                         draftRepository = draftRepository,
                         simPreferencesRepository = simPreferencesRepository,
                         onRequestRole = {

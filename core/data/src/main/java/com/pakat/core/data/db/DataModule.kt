@@ -45,5 +45,12 @@ object DataModule {
     ): com.pakat.core.domain.repository.ConversationRepository =
         com.pakat.core.data.conversation.ConversationRepositoryImpl(telephonyRepository, session)
 
+    @Provides
+    @Singleton
+    fun conversationOrganisationRepository(
+        session: DbSession,
+    ): com.pakat.core.domain.repository.ConversationOrganisationRepository =
+        com.pakat.core.data.conversation.ConversationOrganisationRepositoryImpl(session)
+
     // DbSession and MetadataReconciler bind via their @Inject constructors.
 }

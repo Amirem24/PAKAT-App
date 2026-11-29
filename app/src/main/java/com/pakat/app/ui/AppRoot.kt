@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.pakat.app.R
 import com.pakat.app.role.SmsRoleUiState
+import com.pakat.core.domain.repository.ConversationOrganisationRepository
 import com.pakat.core.domain.repository.ConversationRepository
 import com.pakat.core.domain.repository.DraftRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
@@ -30,6 +31,7 @@ fun AppRoot(
     telephonySupported: Boolean,
     telephonyRepository: TelephonyRepository,
     conversationRepository: ConversationRepository,
+    organisationRepository: ConversationOrganisationRepository,
     draftRepository: DraftRepository,
     simPreferencesRepository: SimPreferencesRepository,
     onRequestRole: () -> Unit,
@@ -40,6 +42,7 @@ fun AppRoot(
         state == SmsRoleUiState.HELD -> HomeRoot(
             telephonyRepository = telephonyRepository,
             conversationRepository = conversationRepository,
+            organisationRepository = organisationRepository,
             draftRepository = draftRepository,
             simPreferencesRepository = simPreferencesRepository,
         )
@@ -61,6 +64,7 @@ private sealed interface HomeDestination {
 private fun HomeRoot(
     telephonyRepository: TelephonyRepository,
     conversationRepository: ConversationRepository,
+    organisationRepository: ConversationOrganisationRepository,
     draftRepository: DraftRepository,
     simPreferencesRepository: SimPreferencesRepository,
 ) {
@@ -73,6 +77,7 @@ private fun HomeRoot(
     when (val current = destination) {
         HomeDestination.List -> ConversationListScreen(
             conversationRepository = conversationRepository,
+            organisationRepository = organisationRepository,
             onOpenThread = { destination = HomeDestination.Thread(it) },
             onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
         )

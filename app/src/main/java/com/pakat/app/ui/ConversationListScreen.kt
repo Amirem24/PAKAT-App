@@ -1,7 +1,8 @@
 package com.pakat.app.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,17 +32,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.pakat.app.R
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.model.ConversationOrdering
+import com.pakat.core.domain.repository.ConversationOrganisationRepository
 import com.pakat.core.domain.repository.ConversationRepository
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -50,29 +52,34 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The Classic inbox (§7.1): Provider conversations with the
- * ThreadMetadata overlay applied — pinned first, newest first, archived
- * excluded. Reloads whenever the screen resumes, so messages that
- * arrived while the app was elsewhere show up.
+ * The Classic inbox (§7.1) with §7.2 organisation: Provider conversations
+ * with the ThreadMetadata overlay applied — pinned first, newest first,
+ * archived excluded (the Archive view shows those instead). Long-press
+ * enters selection mode with bulk Pin / Archive / Mute actions; the
+ * writes go through [ConversationOrganisationRepository] and the list
+ * reloads from the merged state, so what shows is what persisted.
+ * Reloads whenever the screen resumes.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ConversationListScreen(
     conversationRepository: ConversationRepository,
+    organisationRepository: ConversationOrganisationRepository,
     onOpenThread: (Long) -> Unit,
     onOpenDiagnostics: () -> Unit,
 ) {
-    var conversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
+    var allConversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
+    var showArchived by remember { mutableStateOf(false) }
+    var selection by remember { mutableStateOf<Set<Long>>(emptySet()) }
     val scope = rememberCoroutineScope()
 
     suspend fun reload() {
-        conversations = ConversationOrdering.inbox(conversationRepository.listConversations())
+        allConversations = conversationRepository.listConversations()
         loaded = true
     }
 
     LaunchedEffect(Unit) { reload() }
-    // The host activity is the lifecycle owner (no lifecycle-compose dep).
     val lifecycleOwner = LocalContext.current as LifecycleOwner
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -82,35 +89,125 @@ fun ConversationListScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val displayed = if (showArchived) {
+        ConversationOrdering.archived(allConversations)
+    } else {
+        ConversationOrdering.inbox(allConversations)
+    }
+    val selectedConversations = displayed.filter { it.threadId in selection }
+    val allSelectedPinned = selectedConversations.isNotEmpty() && selectedConversations.all { it.pinned }
+    val allSelectedMuted = selectedConversations.isNotEmpty() && selectedConversations.all { it.muted }
+
+    fun applyBulk(write: suspend (Long) -> Boolean) {
+        val targets = selection.toList()
+        selection = emptySet()
+        scope.launch {
+            targets.forEach { write(it) }
+            reload()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.conv_title)) },
+                title = {
+                    Text(
+                        when {
+                            selection.isNotEmpty() ->
+                                stringResource(R.string.selected_count, selection.size)
+                            showArchived -> stringResource(R.string.archive_title)
+                            else -> stringResource(R.string.conv_title)
+                        },
+                    )
+                },
                 actions = {
-                    TextButton(onClick = onOpenDiagnostics) {
-                        Text(stringResource(R.string.conv_diagnostics))
+                    if (selection.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                applyBulk { id -> organisationRepository.setPinned(id, !allSelectedPinned) }
+                            },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (allSelectedPinned) R.string.action_unpin else R.string.action_pin,
+                                ),
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                applyBulk { id -> organisationRepository.setMuted(id, !allSelectedMuted) }
+                            },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (allSelectedMuted) R.string.action_unmute else R.string.action_mute,
+                                ),
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                applyBulk { id -> organisationRepository.setArchived(id, !showArchived) }
+                            },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (showArchived) R.string.action_unarchive else R.string.action_archive,
+                                ),
+                            )
+                        }
+                        TextButton(onClick = { selection = emptySet() }) {
+                            Text(stringResource(R.string.action_close))
+                        }
+                    } else {
+                        TextButton(
+                            onClick = {
+                                showArchived = !showArchived
+                                selection = emptySet()
+                            },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (showArchived) R.string.conv_title else R.string.archive_title,
+                                ),
+                            )
+                        }
+                        TextButton(onClick = onOpenDiagnostics) {
+                            Text(stringResource(R.string.conv_diagnostics))
+                        }
                     }
                 },
             )
         },
     ) { padding ->
-        if (loaded && conversations.isEmpty()) {
+        if (loaded && displayed.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(R.string.conv_empty),
+                    text = stringResource(
+                        if (showArchived) R.string.archive_empty else R.string.conv_empty,
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-                items(conversations, key = { it.threadId }) { conversation ->
+                items(displayed, key = { it.threadId }) { conversation ->
                     ConversationRow(
                         conversation = conversation,
-                        onClick = { onOpenThread(conversation.threadId) },
+                        selected = conversation.threadId in selection,
+                        onClick = {
+                            if (selection.isNotEmpty()) {
+                                selection = selection.toggle(conversation.threadId)
+                            } else {
+                                onOpenThread(conversation.threadId)
+                            }
+                        },
+                        onLongClick = {
+                            selection = selection + conversation.threadId
+                        },
                     )
                 }
             }
@@ -118,13 +215,25 @@ fun ConversationListScreen(
     }
 }
 
+private fun Set<Long>.toggle(id: Long): Set<Long> = if (id in this) this - id else this + id
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ConversationRow(conversation: Conversation, onClick: () -> Unit) {
+private fun ConversationRow(
+    conversation: Conversation,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val summary = conversation.summary
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.surface,
+            )
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -152,6 +261,20 @@ private fun ConversationRow(conversation: Conversation, onClick: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (conversation.pinned) {
+                Text(
+                    text = stringResource(R.string.label_pinned),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (conversation.muted) {
+                Text(
+                    text = stringResource(R.string.label_muted),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (summary.hasUnread) {
                 Box(
                     modifier = Modifier

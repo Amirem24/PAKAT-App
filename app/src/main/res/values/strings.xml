@@ -89,4 +89,16 @@
     <string name="composer_send_failed">Send failed: %1$s</string>
     <string name="thread_mms_placeholder">[MMS]</string>
     <string name="composer_group_note">Group sending arrives with the MMS step — sending is unavailable in this conversation for now.</string>
+    <string name="action_pin">Pin</string>
+    <string name="action_unpin">Unpin</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Unarchive</string>
+    <string name="action_mute">Mute</string>
+    <string name="action_unmute">Unmute</string>
+    <string name="action_close">Close</string>
+    <string name="archive_title">Archive</string>
+    <string name="archive_empty">No archived conversations</string>
+    <string name="label_pinned">Pinned</string>
+    <string name="label_muted">Muted</string>
+    <string name="selected_count">%1$d selected</string>
 </resources>
