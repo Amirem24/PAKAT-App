@@ -22,3 +22,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "PAKAT"
 include(":app")
+include(":core:domain")
+include(":core:data")
+include(":core:telephony")

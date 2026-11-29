@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -52,6 +54,15 @@ kotlin {
 }
 
 dependencies {
+    // M1 module skeleton (spec 01 §4.2, spec 04 M1 item 1).
+    implementation(project(":core:domain"))
+    implementation(project(":core:data"))
+    implementation(project(":core:telephony"))
+
+    // DI (ADR-0005): Hilt via KSP.
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
