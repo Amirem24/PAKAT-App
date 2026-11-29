@@ -50,6 +50,9 @@ class DbFailureMatrixTest {
     private val repository by lazy { TelephonyRepositoryImpl(context) }
 
     companion object {
+        const val MATRIX_DB = "pakat-matrix-test.db"
+        const val SENDER = "+989120000001"
+
         /**
          * Each CI class run reinstalls the app, which clears the role holder
          * granted by PostRoleDiagnosticsTest's run — grant it for this run.
@@ -166,10 +169,5 @@ class DbFailureMatrixTest {
 
         val result = MetadataReconciler(repository, session).reconcile()
         assertEquals(ReconcileResult.SkippedUnhealthy(DbHealth.KEY_UNAVAILABLE), result)
-    }
-
-    private companion object {
-        const val MATRIX_DB = "pakat-matrix-test.db"
-        const val SENDER = "+989120000001"
     }
 }
