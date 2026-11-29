@@ -22,10 +22,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  *  - divides the message with SmsManager.divideMessage (UCS-2 segmentation for Persian)
  *  - reports Sent when the radio accepts, and Delivered ONLY when a valid network
  *    delivery report arrives (product principle 12: send success is not delivery)
- *  - uses the device default subscription; the SIM picker lands with M2a
- *    (spec 01 §6.5 errata 1.3.1: getSmsManagerForSubscriptionId on API 31+;
- *    on API 30 there is no public per-subscription SmsManager, so the
- *    deprecated getDefault() is used — M0 only ever sends from the default SIM)
+ *  - sends from an explicit subscription: the caller's SIM choice when given,
+ *    otherwise the device default SMS subscription (spec 01 §6.5 errata 1.3.1:
+ *    getSmsManagerForSubscriptionId on API 31+; on API 30 there is no public
+ *    per-subscription SmsManager, so the deprecated getDefault() is used).
+ *    The product SIM picker lands with M2a; the diagnostics screen's minimal
+ *    picker exists because a dual-SIM device with no default SIM set cannot
+ *    send at all without an in-app choice (device session #2, 2026-11-29)
  *
  * Out of scope for M0 (documented): outgoing Provider row + status machine (M1),
  * per-conversation SIM override (M2a), retry queue with logical message id (M1).
@@ -59,8 +62,27 @@ object SmsSender {
     /** Guards the single-flight contract described above. */
     private val inFlight = AtomicBoolean(false)
 
-    /** Sends [body] to [destination] on the default subscription. Events arrive on the main thread. */
-    fun send(context: Context, destination: String, body: String, onEvent: (SendEvent) -> Unit) {
+    /**
+     * Sends [body] to [destination]. Events arrive on the main thread.
+     *
+     * [subscriptionId] is the SIM the user picked in the UI; when null, the
+     * subscription is resolved (default SMS subscription, else the single
+     * active one). An SMS app must never depend on a system-wide default SIM:
+     * inside SmsManager, a persisted send whose subscription cannot be
+     * resolved fails with RESULT_NO_DEFAULT_SMS_APP (32) before reaching the
+     * radio (AOSP SmsManager.resolveSubscriptionForOperation), so on a
+     * dual-SIM device with "always ask" set, only an explicit in-app SIM
+     * choice can send at all. The product SIM picker lands with M2a
+     * (spec 01 §6.5); the M0 diagnostics screen carries a minimal one so the
+     * M0 send gate is testable on dual-SIM devices.
+     */
+    fun send(
+        context: Context,
+        destination: String,
+        body: String,
+        subscriptionId: Int? = null,
+        onEvent: (SendEvent) -> Unit,
+    ) {
         if (!inFlight.compareAndSet(false, true)) {
             onEvent(SendEvent.Failed("another send is already in flight"))
             return
@@ -69,25 +91,23 @@ object SmsSender {
         val appContext = context.applicationContext
         val mainHandler = Handler(Looper.getMainLooper())
 
-        // Resolve the send subscription BEFORE touching SmsManager. On a dual-SIM
-        // device with no default SMS subscription set ("always ask"), the old code
-        // silently fell back to SmsManager.getDefault(), whose sent PendingIntent
-        // then failed with RESULT_NO_DEFAULT_SMS_APP (32) — the message never
-        // reached the radio (M0 device session #1, 2026-11-29). Fail fast with an
-        // actionable reason instead of a cryptic numeric code.
-        val subscriptionId = resolveSmsSubscriptionId(appContext)
-        if (subscriptionId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+        // Resolve the send subscription BEFORE touching SmsManager (see above:
+        // an unresolved subscription is exactly what produced code 32 in M0
+        // device session #1 — the message never reached the radio).
+        val resolvedSubscriptionId = subscriptionId
+            ?.takeIf { it != SubscriptionManager.INVALID_SUBSCRIPTION_ID }
+            ?: resolveSmsSubscriptionId(appContext)
+        if (resolvedSubscriptionId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
             inFlight.set(false)
             onEvent(
                 SendEvent.Failed(
-                    "no default SMS subscription — set a default SMS SIM in the system " +
-                        "SIM settings (dual-SIM 'always ask' has no default)",
+                    "no SMS subscription selected — pick a SIM above " +
+                        "(this device has no default SMS SIM)",
                 ),
             )
             return
         }
-
-        val smsManager = managerFor(subscriptionId)
+        val smsManager = managerFor(resolvedSubscriptionId)
         val parts = smsManager.divideMessage(body)
         if (parts.isEmpty()) {
             inFlight.set(false)

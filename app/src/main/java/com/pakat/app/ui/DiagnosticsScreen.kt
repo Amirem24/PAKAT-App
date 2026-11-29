@@ -3,6 +3,7 @@ package com.pakat.app.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.telephony.SubscriptionManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +70,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     var sending by remember { mutableStateOf(false) }
     var providerStats by remember { mutableStateOf<TelephonyProbe.ProviderStats?>(null) }
     var sendPath by remember { mutableStateOf<TelephonyProbe.SendPathProbe?>(null) }
+    var selectedSubId by remember { mutableStateOf<Int?>(null) }
     var notifRequested by remember { mutableStateOf(false) }
 
     val received by ReceivedSmsLog.entries.collectAsState()
@@ -220,6 +222,33 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                         fontFamily = FontFamily.Monospace,
                     )
                 }
+                // Minimal SIM picker (M0 diagnostics only; the product picker is
+                // M2a). Without it a dual-SIM device with no default SMS SIM
+                // cannot send at all: SmsManager fails the send with
+                // RESULT_NO_DEFAULT_SMS_APP (32) when no subscription resolves,
+                // which is why real SMS apps always pick the SIM in-app.
+                val probe = sendPath
+                val effectiveSubId = selectedSubId
+                    ?: probe?.defaultSmsSubscriptionId
+                        ?.takeIf { it != SubscriptionManager.INVALID_SUBSCRIPTION_ID }
+                    ?: probe?.activeSubscriptionIds?.singleOrNull()?.second
+                if (probe != null && probe.activeSubscriptionIds.size > 1) {
+                    Text(
+                        text = stringResource(R.string.m0_diag_send_sim_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        probe.activeSubscriptionIds.forEach { (slot, subId) ->
+                            Button(onClick = { selectedSubId = subId }) {
+                                Text(
+                                    text = (if (effectiveSubId == subId) "✓ " else "") +
+                                        stringResource(R.string.m0_diag_send_sim, slot + 1, subId),
+                                )
+                            }
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = destination,
                     onValueChange = { destination = it },
@@ -238,7 +267,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                     onClick = {
                         sending = true
                         sendEvents.clear()
-                        SmsSender.send(context, destination, messageBody) { event ->
+                        SmsSender.send(context, destination, messageBody, subscriptionId = effectiveSubId) { event ->
                             val label = when (event) {
                                 SmsSender.SendEvent.Sending ->
                                     context.getString(R.string.send_event_sending)

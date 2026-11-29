@@ -32,10 +32,12 @@ Full milestone plan with exit criteria: [`docs/specs/04-IMPLEMENTATION-PLAN.md`]
 - Diagnostics screen (post-role): runtime permission checks, provider read probe,
   real SMS send with sent/delivered callbacks, receive log fed by the receiver.
 - Receive path: fail-open provider insert with conservative duplicate check, basic notification.
-- Send path: the SMS subscription is resolved explicitly first (the default SMS
-  subscription, else the single active subscription; dual-SIM with no default set
-  fails fast with an actionable reason instead of a cryptic
-  `RESULT_NO_DEFAULT_SMS_APP`), then sent via `SmsManager`
+- Send path: the SMS subscription is explicit — the sender's SIM choice when
+  given (the diagnostics screen carries a minimal picker; the product picker is
+  M2a), otherwise the default SMS subscription, else the single active
+  subscription. An SMS app must not depend on a system default SIM: inside
+  `SmsManager` an unresolved subscription fails the send with
+  `RESULT_NO_DEFAULT_SMS_APP` before it reaches the radio. Then sent via `SmsManager`
   (`getSmsManagerForSubscriptionId` on API 31+, `getDefault()` on API 30),
   UCS-2 multipart via `divideMessage`;
   Delivered is reported only from a valid network delivery report (product principle 12).

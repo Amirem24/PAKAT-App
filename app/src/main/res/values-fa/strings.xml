@@ -33,6 +33,8 @@
     <string name="m0_diag_provider_error">پرس‌وجو ناموفق: %1$s</string>
     <string name="m0_diag_send_card">ارسال پیامک آزمایشی</string>
     <string name="m0_diag_sendpath_query">بررسی مسیر ارسال</string>
+    <string name="m0_diag_send_sim_label">ارسال از سیم‌کارت (این دستگاه سیم پیش‌فرض پیامک ندارد — یکی را انتخاب کنید)</string>
+    <string name="m0_diag_send_sim">سیم %1$d · ساب %2$d</string>
     <string name="m0_diag_sendpath_result">پکیج پیش‌فرض پیامک: %1$s\nسابسکریپشن پیش‌فرض پیامک: %2$d\nسابسکریپشن‌های فعال: %3$s</string>
     <string name="m0_diag_send_destination">شماره مقصد</string>
     <string name="m0_diag_send_body">متن پیام</string>

@@ -33,6 +33,8 @@
     <string name="m0_diag_provider_error">Provider query failed: %1$s</string>
     <string name="m0_diag_send_card">Send test SMS</string>
     <string name="m0_diag_sendpath_query">Probe send path</string>
+    <string name="m0_diag_send_sim_label">Send from SIM (this device has no default SMS SIM — pick one)</string>
+    <string name="m0_diag_send_sim">SIM %1$d · sub %2$d</string>
     <string name="m0_diag_sendpath_result">Default SMS package: %1$s\nDefault SMS subscription: %2$d\nActive subscriptions: %3$s</string>
     <string name="m0_diag_send_destination">Destination number</string>
     <string name="m0_diag_send_body">Message text</string>

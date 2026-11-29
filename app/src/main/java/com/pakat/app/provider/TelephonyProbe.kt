@@ -45,6 +45,8 @@ object TelephonyProbe {
         val defaultSmsPackage: String?,
         val defaultSmsSubscriptionId: Int,
         val activeSubscriptions: List<String>,
+        /** (simSlotIndex, subscriptionId) pairs, in slot order — feeds the SIM picker. */
+        val activeSubscriptionIds: List<Pair<Int, Int>>,
     )
 
     fun sendPath(context: Context): SendPathProbe {
@@ -56,12 +58,20 @@ object TelephonyProbe {
         } else {
             SubscriptionManager.getDefaultSmsSubscriptionId()
         }
-        val active = runCatching {
+        val activeInfos = runCatching {
             context.getSystemService(SubscriptionManager::class.java)
                 ?.activeSubscriptionInfoList
-                ?.map { info -> "slot ${info.simSlotIndex}: sub ${info.subscriptionId}" }
         }.getOrNull().orEmpty()
-        return SendPathProbe(defaultPackage, defaultSubId, active)
+        return SendPathProbe(
+            defaultSmsPackage = defaultPackage,
+            defaultSmsSubscriptionId = defaultSubId,
+            activeSubscriptions = activeInfos.map { info ->
+                "slot ${info.simSlotIndex}: sub ${info.subscriptionId}"
+            },
+            activeSubscriptionIds = activeInfos.map { info ->
+                info.simSlotIndex to info.subscriptionId
+            },
+        )
     }
 
     private fun count(
