@@ -26,7 +26,7 @@ class ConversationOrganisationRepositoryImpl(
         threadId: Long,
         write: suspend (com.pakat.core.data.db.ThreadMetadataDao) -> Unit,
     ): Boolean {
-        val dao = session.databaseOrNull()?.threadMetadataDao() ?: return false
+        val dao = session.awaitDatabase()?.threadMetadataDao() ?: return false
         dao.insertIfAbsent(ThreadMetadataEntity(threadId = threadId))
         write(dao)
         return true

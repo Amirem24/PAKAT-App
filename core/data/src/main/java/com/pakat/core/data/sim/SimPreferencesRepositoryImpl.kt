@@ -16,20 +16,20 @@ class SimPreferencesRepositoryImpl(
 ) : SimPreferencesRepository {
 
     override suspend fun conversationSim(threadId: Long): Int? =
-        session.databaseOrNull()?.threadMetadataDao()?.get(threadId)?.simSubscriptionId
+        session.awaitDatabase()?.threadMetadataDao()?.get(threadId)?.simSubscriptionId
 
     override suspend fun setConversationSim(threadId: Long, subscriptionId: Int?): Boolean {
-        val dao = session.databaseOrNull()?.threadMetadataDao() ?: return false
+        val dao = session.awaitDatabase()?.threadMetadataDao() ?: return false
         dao.insertIfAbsent(ThreadMetadataEntity(threadId = threadId))
         dao.updateSim(threadId, subscriptionId)
         return true
     }
 
     override suspend fun appDefaultSim(): Int? =
-        session.databaseOrNull()?.appSettingsDao()?.get(KEY_DEFAULT_SIM)?.toIntOrNull()
+        session.awaitDatabase()?.appSettingsDao()?.get(KEY_DEFAULT_SIM)?.toIntOrNull()
 
     override suspend fun setAppDefaultSim(subscriptionId: Int?): Boolean {
-        val dao = session.databaseOrNull()?.appSettingsDao() ?: return false
+        val dao = session.awaitDatabase()?.appSettingsDao() ?: return false
         dao.put(
             com.pakat.core.data.db.AppSettingsEntity(
                 key = KEY_DEFAULT_SIM,
@@ -40,11 +40,11 @@ class SimPreferencesRepositoryImpl(
     }
 
     override suspend fun simLabel(subscriptionId: Int): String? =
-        session.databaseOrNull()?.simLabelDao()?.all()
+        session.awaitDatabase()?.simLabelDao()?.all()
             ?.firstOrNull { it.subscriptionId == subscriptionId }?.label
 
     override suspend fun setSimLabel(subscriptionId: Int, label: String?): Boolean {
-        val dao = session.databaseOrNull()?.simLabelDao() ?: return false
+        val dao = session.awaitDatabase()?.simLabelDao() ?: return false
         if (label.isNullOrBlank()) {
             dao.clear(subscriptionId)
         } else {

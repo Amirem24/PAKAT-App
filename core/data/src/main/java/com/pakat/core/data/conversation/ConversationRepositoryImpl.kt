@@ -18,7 +18,7 @@ class ConversationRepositoryImpl(
 
     override suspend fun listConversations(): List<Conversation> {
         val summaries = telephonyRepository.listConversations()
-        val overlays = session.databaseOrNull()?.threadMetadataDao()?.getAll()
+        val overlays = session.awaitDatabase()?.threadMetadataDao()?.getAll()
             ?.associateBy { it.threadId }
             .orEmpty()
         return summaries.map { summary ->

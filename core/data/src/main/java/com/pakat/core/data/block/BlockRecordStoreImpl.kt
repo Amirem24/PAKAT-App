@@ -17,17 +17,17 @@ class BlockRecordStoreImpl(
 ) : BlockRecordStore {
 
     override suspend fun records(): List<BlockRecord> =
-        session.databaseOrNull()?.blockedSenderRecordDao()?.all()?.map {
+        session.awaitDatabase()?.blockedSenderRecordDao()?.all()?.map {
             BlockRecord(it.number, it.reason, it.blockedAtMillis)
         } ?: emptyList()
 
     override suspend fun put(record: BlockRecord) {
-        session.databaseOrNull()?.blockedSenderRecordDao()?.put(
+        session.awaitDatabase()?.blockedSenderRecordDao()?.put(
             BlockedSenderRecordEntity(record.number, record.reason, record.blockedAtMillis),
         )
     }
 
     override suspend fun remove(number: String) {
-        session.databaseOrNull()?.blockedSenderRecordDao()?.remove(number)
+        session.awaitDatabase()?.blockedSenderRecordDao()?.remove(number)
     }
 }
