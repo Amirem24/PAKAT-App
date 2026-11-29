@@ -22,5 +22,10 @@ object DataModule {
     @Singleton
     fun dbHealthMonitor(): DbHealthMonitor = DbHealthMonitor()
 
+    @Provides
+    @Singleton
+    fun simPreferencesRepository(session: DbSession): com.pakat.core.domain.repository.SimPreferencesRepository =
+        com.pakat.core.data.sim.SimPreferencesRepositoryImpl(session)
+
     // DbSession and MetadataReconciler bind via their @Inject constructors.
 }
