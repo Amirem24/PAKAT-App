@@ -59,6 +59,7 @@ class BlockedNumbersGatewayImpl @Inject constructor(
 
     override suspend fun unblock(number: String): Boolean = withContext(Dispatchers.IO) {
         ProviderAccessAudit.record("BlockedNumbersGateway.unblock")
-        BlockedNumberContract.unblock(appContext, number)
+        // The platform API returns the number of rows removed, not a boolean.
+        BlockedNumberContract.unblock(appContext, number) > 0
     }
 }
