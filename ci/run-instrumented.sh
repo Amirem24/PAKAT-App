@@ -14,6 +14,10 @@ PRE=$?
   -Pandroid.testInstrumentationRunnerArguments.class=com.pakat.app.PostRoleDiagnosticsTest
 POST=$?
 
+./gradlew :app:connectedDebugAndroidTest --no-daemon \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.pakat.app.EncryptedDbSpikeTest
+SPIKE=$?
+
 echo "===== TEST XML RESULTS ====="
 find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; || true
 echo "===== LOGCAT: FATAL EXCEPTION ====="
@@ -25,8 +29,8 @@ adb logcat -d | grep -A 30 'FATAL EXCEPTION' | tail -150 || true
 # baseline arrives with Macrobenchmark later in M1.
 echo "===== PERF: COLD START (informational, CI emulator) ====="
 adb shell am force-stop com.pakat.app || true
-adb shell am start -W -n com.pakat.app/.MainActivity | grep -E 'Status|TotalTime|WaitTime' || true
+adb shell am start -W -n com.pakat.app/.MainActivity 2>&1 | head -15 || true
 
-if [ "$PRE" -ne 0 ] || [ "$POST" -ne 0 ]; then
+if [ "$PRE" -ne 0 ] || [ "$POST" -ne 0 ] || [ "$SPIKE" -ne 0 ]; then
   exit 1
 fi

@@ -18,6 +18,12 @@ uiautomator = "2.3.0"
 # KSP is locked to the Kotlin version (2.2.20 → 2.2.20-2.0.4). ADR-0005.
 hilt = "2.57.2"
 ksp = "2.2.20-2.0.4"
+# Room 2.8.5 (latest stable) + SQLCipher 4.20.0 (16 KB-aligned since 4.6.1;
+# Risk R3) with the androidx.sqlite version its README pairs (2.7.0).
+room = "2.8.5"
+sqlcipher = "4.20.0"
+androidxSqlite = "2.7.0"
+coroutines = "1.10.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -35,6 +41,12 @@ androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
+androidx-sqlite = { group = "androidx.sqlite", name = "sqlite", version.ref = "androidxSqlite" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

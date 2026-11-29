@@ -1,10 +1,11 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // :core:data — Room/SQLCipher, repositories, migrations, preferences
-// (spec 01 §4.2). M1 skeleton: the encrypted DB lands in the next M1 step.
+// (spec 01 §4.2). M1 spike: encrypted DB stack (spec 04 M1 item 3).
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -29,4 +30,20 @@ kotlin {
 
 dependencies {
     implementation(project(":core:domain"))
+
+    // Encrypted local DB (spec 01 §4.1.1): Room over SQLCipher; the passphrase
+    // is a random key wrapped by Android Keystore (DatabaseKeyManager).
+    // room-runtime is `api`: PakatDatabase's public supertype is RoomDatabase,
+    // so consumers (app, tests) need it on their compile classpath.
+    api(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.sqlcipher.android)
+    implementation(libs.androidx.sqlite)
+
+    implementation(libs.kotlinx.coroutines.android)
+
+    // DI bindings for this module (ADR-0005).
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
 }

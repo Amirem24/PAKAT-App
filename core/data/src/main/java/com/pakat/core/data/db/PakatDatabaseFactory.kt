@@ -1,0 +1,67 @@
+package com.pakat.core.data.db
+
+import android.content.Context
+import androidx.room.Room
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+
+/**
+ * Builds [PakatDatabase] over SQLCipher and verifies it into a health state.
+ *
+ * [openVerified] is the only sanctioned way to obtain a usable DB: it runs a
+ * real query plus SQLCipher's `cipher_integrity_check`, and only then marks
+ * the monitor [com.pakat.core.domain.DbHealth.HEALTHY]. Any failure is mapped
+ * onto the health state machine and rethrown — the DB layer stays fail-closed
+ * (spec 01 §4.1.1).
+ */
+object PakatDatabaseFactory {
+
+    const val DATABASE_NAME = "pakat.db"
+
+    init {
+        System.loadLibrary("sqlcipher")
+    }
+
+    fun create(context: Context, passphrase: ByteArray, name: String = DATABASE_NAME): PakatDatabase =
+        Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
+            .openHelperFactory(SupportOpenHelperFactory(passphrase))
+            .build()
+
+    /**
+     * Opens the DB, verifies integrity, and records the outcome in [monitor].
+     * Returns the verified DB on success; throws the original failure after
+     * recording the mapped health state.
+     */
+    suspend fun openVerified(
+        context: Context,
+        keyManager: DatabaseKeyManager,
+        monitor: DbHealthMonitor,
+        name: String = DATABASE_NAME,
+    ): PakatDatabase {
+        val db = try {
+            create(context, keyManager.obtainKey(), name)
+        } catch (e: Exception) {
+            monitor.onOpenFailed(e)
+            throw e
+        }
+        try {
+            // Force the open + schema creation, then verify ciphertext integrity.
+            db.appSettingsDao().get(HEALTH_PROBE_KEY)
+            val cursor = db.openHelper.writableDatabase
+                .query("PRAGMA cipher_integrity_check")
+            cursor.use {
+                if (it.moveToFirst()) {
+                    // Any row from cipher_integrity_check reports corruption.
+                    throw IllegalStateException("cipher_integrity_check reported errors")
+                }
+            }
+            monitor.onOpenSucceeded()
+            return db
+        } catch (e: Exception) {
+            runCatching { db.close() }
+            monitor.onOpenFailed(e)
+            throw e
+        }
+    }
+
+    private const val HEALTH_PROBE_KEY = "__health_probe__"
+}

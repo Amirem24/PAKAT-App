@@ -34,6 +34,11 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
 
+      # 16 KB page-size compatibility of every bundled native library
+      # (spec 01 §3.1, Risk R3 — SQLCipher). Fails the build on misalignment.
+      - name: Check 16 KB alignment of native libraries
+        run: python3 ci/check-16kb.py app/build/outputs/apk/debug/app-debug.apk
+
       # Performance baseline signals (spec 04 M1 item 10; docs/perf/BASELINE.md).
       # Printed into the job log because artifact uploads are quota-blocked.
       - name: Record performance baseline signals

@@ -1,0 +1,24 @@
+package com.pakat.core.data.db
+
+import android.content.Context
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+/** Hilt bindings for :core:data (ADR-0005). */
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+
+    @Provides
+    @Singleton
+    fun databaseKeyManager(@ApplicationContext context: Context): DatabaseKeyManager =
+        DatabaseKeyManager(context)
+
+    @Provides
+    @Singleton
+    fun dbHealthMonitor(): DbHealthMonitor = DbHealthMonitor()
+}
