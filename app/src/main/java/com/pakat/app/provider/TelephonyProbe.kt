@@ -24,6 +24,7 @@ object TelephonyProbe {
     )
 
     fun stats(context: Context): ProviderStats = try {
+        ProviderAccessAudit.record("TelephonyProbe.stats")
         val resolver = context.contentResolver
         ProviderStats(
             queryOk = true,

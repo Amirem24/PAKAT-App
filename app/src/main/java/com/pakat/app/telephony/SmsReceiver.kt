@@ -73,6 +73,7 @@ class SmsReceiver : BroadcastReceiver() {
         timestamp: Long,
         subscriptionId: Int,
     ): InsertStatus {
+        com.pakat.app.provider.ProviderAccessAudit.record("SmsReceiver.providerInsert")
         val resolver = context.contentResolver
         if (isLikelyDuplicate(resolver, sender, body, timestamp)) {
             return InsertStatus.DUPLICATE
