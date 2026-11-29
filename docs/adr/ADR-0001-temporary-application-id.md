@@ -1,6 +1,6 @@
 # ADR-0001: Temporary, swappable applicationId for M0
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0006
 - **Date:** 2026-11-28
 - **Milestone:** M0
 - **Related spec sections:** spec README open item 1; spec 04 M0 scope item 1

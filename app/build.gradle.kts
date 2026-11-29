@@ -11,8 +11,9 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // Temporary applicationId, swappable via gradle.properties (spec 04 M0 item 1; ADR-0001).
-        applicationId = providers.gradleProperty("pakat.applicationId").getOrElse("com.pakat.app")
+        // Final applicationId (ADR-0006): the M0 temporary value is permanent;
+        // the ADR-0001 gradle-property override is removed.
+        applicationId = "com.pakat.app"
         minSdk = 30
         targetSdk = 37
         versionCode = 1
