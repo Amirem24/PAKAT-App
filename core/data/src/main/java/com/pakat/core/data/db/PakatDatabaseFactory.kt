@@ -8,10 +8,16 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * Builds [PakatDatabase] over SQLCipher and verifies it into a health state.
  *
  * [openVerified] is the only sanctioned way to obtain a usable DB: it runs a
- * real query plus SQLCipher's `cipher_integrity_check`, and only then marks
- * the monitor [com.pakat.core.domain.DbHealth.HEALTHY]. Any failure is mapped
- * onto the health state machine and rethrown — the DB layer stays fail-closed
- * (spec 01 §4.1.1).
+ * real probe query on every open (a wrong key or a damaged header fails
+ * there), plus SQLCipher's full `cipher_integrity_check` when the file was
+ * just created or migrated — the two moments its content is new. The full
+ * check is O(file size) and ran on every cold start until 2026-11-30, when
+ * the owner reported the conversation list lagging on app open; steady-state
+ * corruption past the probe page still fails closed at read time (SQLCipher
+ * authenticates every page it reads). Only after verification is the
+ * monitor marked [com.pakat.core.domain.DbHealth.HEALTHY]; any failure is
+ * mapped onto the health state machine and rethrown — the DB layer stays
+ * fail-closed (spec 01 §4.1.1).
  */
 object PakatDatabaseFactory {
 
@@ -115,6 +121,7 @@ object PakatDatabaseFactory {
         monitor: DbHealthMonitor,
         name: String = DATABASE_NAME,
     ): PakatDatabase {
+        val fileExisted = context.getDatabasePath(name).exists()
         val db = try {
             create(context, keyManager.obtainKey(), name)
         } catch (e: Exception) {
@@ -122,15 +129,25 @@ object PakatDatabaseFactory {
             throw e
         }
         try {
-            // Force the open + schema creation, then verify ciphertext integrity.
+            // Force the open + schema creation/migration (the probe query
+            // is also the every-open key/header verification).
             db.appSettingsDao().get(HEALTH_PROBE_KEY)
-            val cursor = db.openHelper.writableDatabase
-                .query("PRAGMA cipher_integrity_check")
-            cursor.use {
-                if (it.moveToFirst()) {
-                    // Any row from cipher_integrity_check reports corruption.
-                    throw IllegalStateException("cipher_integrity_check reported errors")
+            // The full integrity check runs when the file is new or its
+            // schema version moved since the last verified open (tracked
+            // in a plain marker — the DB itself cannot be read pre-open).
+            val prefs = context.getSharedPreferences(VERIFY_PREFS, Context.MODE_PRIVATE)
+            val markerKey = VERIFIED_VERSION_PREFIX + name
+            val currentVersion = db.openHelper.writableDatabase.version
+            if (!fileExisted || prefs.getInt(markerKey, -1) != currentVersion) {
+                val cursor = db.openHelper.writableDatabase
+                    .query("PRAGMA cipher_integrity_check")
+                cursor.use {
+                    if (it.moveToFirst()) {
+                        // Any row from cipher_integrity_check reports corruption.
+                        throw IllegalStateException("cipher_integrity_check reported errors")
+                    }
                 }
+                prefs.edit().putInt(markerKey, currentVersion).apply()
             }
             monitor.onOpenSucceeded()
             return db
@@ -140,6 +157,9 @@ object PakatDatabaseFactory {
             throw e
         }
     }
+
+    private const val VERIFY_PREFS = "pakat_db_verify"
+    private const val VERIFIED_VERSION_PREFIX = "verified_version_"
 
     private const val HEALTH_PROBE_KEY = "__health_probe__"
 }
