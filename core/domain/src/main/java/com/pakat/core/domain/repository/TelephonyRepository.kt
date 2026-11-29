@@ -34,4 +34,11 @@ interface TelephonyRepository {
      * synthesized (§4.4 rules).
      */
     suspend fun listRecentMessages(limit: Int): List<ProviderMessage>
+
+    /**
+     * Marks every unread inbox row from [sender] as read+seen in the Provider
+     * (notification "mark as read" action, spec 01 §11.2). Returns the number
+     * of rows updated.
+     */
+    suspend fun markConversationRead(sender: String): Int
 }

@@ -100,5 +100,11 @@
                 <data android:scheme="mmsto" />
             </intent-filter>
         </service>
+
+        <!-- Conversation notification actions (spec 01 §11.2): mark-as-read
+             and RemoteInput quick reply. App-internal only. -->
+        <receiver
+            android:name=".notif.NotificationActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>
