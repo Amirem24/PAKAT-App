@@ -5,14 +5,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.content.getSystemService
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Thin wrapper around [RoleManager] for the Default SMS role (spec 01 §5.1).
  *
  * This class never touches the Telephony Provider. Provider access is only allowed
  * after the role is held (spec 01 §5.1: no query before the role is granted).
+ *
+ * Provided by Hilt (ADR-0005); the application context keeps the singleton free
+ * of any activity reference.
  */
-class SmsRoleManager(context: Context) {
+@Singleton
+class SmsRoleManager @Inject constructor(@ApplicationContext context: Context) {
 
     private val roleManager: RoleManager? = context.getSystemService()
 

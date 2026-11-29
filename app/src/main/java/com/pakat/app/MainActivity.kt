@@ -24,6 +24,8 @@ import com.pakat.app.role.SmsRoleManager
 import com.pakat.app.role.SmsRoleUiState
 import com.pakat.app.ui.AppRoot
 import com.pakat.app.ui.theme.PAKATTheme
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * M0 host activity.
@@ -35,9 +37,12 @@ import com.pakat.app.ui.theme.PAKATTheme
  *  - Before the role is held, only the explainer screen is shown — no provider
  *    query happens (spec 01 §5.1, spec 04 M0 item 2)
  */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val smsRole: SmsRoleManager by lazy { SmsRoleManager(this) }
+    @Inject
+    lateinit var smsRole: SmsRoleManager
+
     private val telephonySupported: Boolean by lazy { SmsRoleManager.isTelephonySupported(this) }
 
     private var roleUiState by mutableStateOf(SmsRoleUiState.UNKNOWN)
