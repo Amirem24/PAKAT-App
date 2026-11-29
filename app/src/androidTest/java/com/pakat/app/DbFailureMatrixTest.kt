@@ -49,6 +49,18 @@ class DbFailureMatrixTest {
 
     private val repository by lazy { TelephonyRepositoryImpl(context) }
 
+    companion object {
+        /**
+         * Each CI class run reinstalls the app, which clears the role holder
+         * granted by PostRoleDiagnosticsTest's run — grant it for this run.
+         */
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun grantRole() {
+            RoleShell.grantSmsRole()
+        }
+    }
+
     @Before
     fun cleanMatrixDb() {
         context.deleteDatabase(MATRIX_DB)
