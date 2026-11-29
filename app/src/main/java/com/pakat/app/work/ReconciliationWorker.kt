@@ -19,6 +19,14 @@ class ReconciliationWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // Defense in depth: if the role was revoked after this job was
+        // enqueued, the Provider must not be touched at all (spec 01 §5.1).
+        val telephonyEntryPoint = EntryPointAccessors.fromApplication(
+            applicationContext,
+            com.pakat.core.telephony.di.TelephonyEntryPoint::class.java,
+        )
+        if (!telephonyEntryPoint.smsRoleManager().isSmsRoleHeld) return Result.success()
+
         val entryPoint = EntryPointAccessors.fromApplication(
             applicationContext,
             DataEntryPoint::class.java,

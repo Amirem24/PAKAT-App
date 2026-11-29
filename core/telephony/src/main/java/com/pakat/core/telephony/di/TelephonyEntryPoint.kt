@@ -16,4 +16,5 @@ import dagger.hilt.components.SingletonComponent
 interface TelephonyEntryPoint {
     fun telephonyRepository(): TelephonyRepository
     fun incomingSmsNotifier(): IncomingSmsNotifier
+    fun smsRoleManager(): com.pakat.core.telephony.role.SmsRoleManager
 }
