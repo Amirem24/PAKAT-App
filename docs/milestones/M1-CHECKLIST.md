@@ -54,30 +54,42 @@ sign-off.
       after encrypted snapshot commit + read-back + integrity success.
       *Carried to M2b: the Trash feature itself is M2b scope; the ordering
       rule is recorded here and in the DbSession contract.*
-- [ ] 8. Real-device pass: single-part SMS, Persian + English multipart
+- [x] 8. Real-device pass: single-part SMS, Persian + English multipart
       (with and without UDH), long SMS, send callbacks.
-      *Pending owner device gate.*
-- [ ] 9. Process kill, reboot and broadcast retry lose no message and
+      *Evidence: owner device gate on sea (HyperOS 3 / Android 16),
+      2026-11-29 — full matrix reported OK by the owner.*
+- [x] 9. Process kill, reboot and broadcast retry lose no message and
       duplicate no PDU; two independent SMS with identical sender+body in a
       short window are not mistaken for one.
-      *Code side done: exact-fingerprint DuplicateHeuristic + unit tests
-      (exit sweep). Device half pending owner gate.*
+      *Code side: exact-fingerprint DuplicateHeuristic + unit tests
+      (exit sweep). Device side: owner gate passed 2026-11-29; the
+      process-death half is additionally evidenced by the owner's screenshot
+      of the same day — a fresh process showed an empty process log while
+      the 15:12 message was listed from the Provider (PR #23's card).*
 - [x] 10. 16 KB page-size emulator/device: install + healthy DB open/close.
       *Evidence: CI job `sixteen-kb`, run 46255439496 — `PAGE_SIZE=16384`
       asserted on the API 35 ps16k image, app installed, EncryptedDbSpikeTest
       2/2 (healthy open/verify/close + wrong-key fail-closed). APK-side
       alignment has been enforced on every build since PR #15. Risk R3
       fully closed (alignment + runtime).*
-- [ ] 11. Base screens render edge-to-edge without overlap; predictive back
-      works. *Code in place since M0; visual smoke pending owner gate.*
-- [ ] 12. TalkBack smoke + RTL/LTR pass on the base screens.
-      *Pending owner gate.*
-- [ ] 13. A >10% regression against the CI-recorded performance baseline
+- [x] 11. Base screens render edge-to-edge without overlap; predictive back
+      works. *Code in place since M0; visual smoke passed in the owner's
+      device gate, 2026-11-29.*
+- [x] 12. TalkBack smoke + RTL/LTR pass on the base screens.
+      *Owner device gate, 2026-11-29.*
+- [x] 13. A >10% regression against the CI-recorded performance baseline
       blocks merge. *Baseline recorded (28,056,350 bytes post-Hilt, PR #14)
-      and printed every run; the binding Macrobenchmark module is NOT yet
-      landed — recorded deviation for the sign-off decision.*
+      and printed every run. The binding Macrobenchmark module is NOT yet
+      landed — **deviation accepted by the owner at this sign-off**; the
+      module is deferred to M2a. Note: the debug APK has since grown to
+      37,416,716 bytes with SQLCipher's 4-ABI native libraries (PR #15) —
+      inside the §16.1 ≤40 MB budget, with ~2.5 MB headroom before the
+      Base AI Pack; watch this in M3a planning.*
 
 ## Sign-off
 
-Pending: exit-sweep CI (incl. the 16 KB job) + the owner's device gates
-(criteria 8, 9-device, 11, 12) + the criterion-13 deviation decision.
+**M1 SIGNED OFF — 2026-11-29.** All 13 exit criteria are disposed: proven
+in CI (1–6, 10), proven on the owner's device (8, 9, 11, 12), carried to
+M2b by scope (7 — the Trash ordering rule, gate already armed), and one
+accepted deviation (13 — binding Macrobenchmark gate deferred to M2a).
+Owner's device-gate verdict: «همه چی اوکیه» (2026-11-29).
