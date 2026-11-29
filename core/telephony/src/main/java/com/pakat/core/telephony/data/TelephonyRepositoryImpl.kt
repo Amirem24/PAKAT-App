@@ -33,11 +33,6 @@ class TelephonyRepositoryImpl @Inject constructor(
     private val appContext: Context = context.applicationContext
     private val resolver: ContentResolver = context.contentResolver
 
-    private companion object {
-        /** Rows scanned by the conversation-list fallback (newest first). */
-        const val MAX_FALLBACK_SCAN_ROWS = 3000
-    }
-
     override suspend fun insertReceivedSms(sms: IncomingSms): InsertOutcome =
         withContext(Dispatchers.IO) {
             ProviderAccessAudit.record("TelephonyRepository.insertReceivedSms")
@@ -383,6 +378,9 @@ class TelephonyRepositoryImpl @Inject constructor(
 
     private companion object {
         const val RECENT_ROW_SCAN_LIMIT = 25
+
+        /** Rows scanned by the conversation-list fallback (newest first). */
+        const val MAX_FALLBACK_SCAN_ROWS = 3000
         val PROJECTION_FINGERPRINT = arrayOf(
             Telephony.Sms.BODY,
             Telephony.Sms.DATE,
