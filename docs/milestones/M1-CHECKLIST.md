@@ -62,10 +62,12 @@ sign-off.
       short window are not mistaken for one.
       *Code side done: exact-fingerprint DuplicateHeuristic + unit tests
       (exit sweep). Device half pending owner gate.*
-- [ ] 10. 16 KB page-size emulator/device: install + healthy DB open/close.
-      *CI job `sixteen-kb` (API 35 ps16k image) added in the exit sweep —
-      result recorded below when green. APK-side alignment has been
-      enforced on every build since PR #15.*
+- [x] 10. 16 KB page-size emulator/device: install + healthy DB open/close.
+      *Evidence: CI job `sixteen-kb`, run 46255439496 — `PAGE_SIZE=16384`
+      asserted on the API 35 ps16k image, app installed, EncryptedDbSpikeTest
+      2/2 (healthy open/verify/close + wrong-key fail-closed). APK-side
+      alignment has been enforced on every build since PR #15. Risk R3
+      fully closed (alignment + runtime).*
 - [ ] 11. Base screens render edge-to-edge without overlap; predictive back
       works. *Code in place since M0; visual smoke pending owner gate.*
 - [ ] 12. TalkBack smoke + RTL/LTR pass on the base screens.
