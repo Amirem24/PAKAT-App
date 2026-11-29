@@ -44,7 +44,12 @@ object MultipartAssembler {
 
         val groups = candidates.groupBy { GroupKey(it.sender, it.subscriptionId, it.concatRef!!) }
         for ((_, group) in groups) {
-            assembled += assembleGroup(group) ?: group.map { it.toIncoming() }
+            val merged = assembleGroup(group)
+            if (merged != null) {
+                assembled.add(merged)
+            } else {
+                assembled.addAll(group.map { it.toIncoming() })
+            }
         }
         return assembled
     }

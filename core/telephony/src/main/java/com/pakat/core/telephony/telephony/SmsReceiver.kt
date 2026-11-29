@@ -9,6 +9,7 @@ import com.pakat.core.domain.model.InsertOutcome
 import com.pakat.core.telephony.di.TelephonyEntryPoint
 import com.pakat.core.telephony.sms.MultipartAssembler
 import com.pakat.core.telephony.sms.SmsPart
+import com.pakat.core.telephony.sms.UdhParser
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +56,9 @@ class SmsReceiver : BroadcastReceiver() {
                 Log.w(TAG, "SMS_DELIVER part without originating address — skipped")
                 return@mapNotNull null
             }
-            val concat = message.userDataHeader?.concatRef
+            // getUserDataHeader() is a hidden API — the UDH concatenation
+            // fields are parsed from the raw user-data bytes instead.
+            val concat = UdhParser.parseConcat(message.userData)
             SmsPart(
                 sender = partSender,
                 body = message.displayMessageBody ?: "",
