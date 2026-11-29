@@ -174,8 +174,29 @@ class TelephonyRepositoryImpl @Inject constructor(
             runCatching { deriveConversationsFromSms() }.getOrDefault(emptyList())
         }
 
+    /**
+     * The whole canonical-address book in ONE query (id → address), or an
+     * empty map when the stack will not serve the base URI — callers then
+     * fall back to the per-id lookups [queryThreads] always did. (Was:
+     * one provider query per recipient id, on every list load.)
+     */
+    private fun canonicalAddressBook(): Map<Long, String> = runCatching {
+        val book = mutableMapOf<Long, String>()
+        resolver.query(
+            android.net.Uri.parse("content://mms-sms/canonical-addresses"),
+            arrayOf("_id", "address"),
+            null, null, null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                cursor.getString(1)?.takeIf { it.isNotBlank() }
+                    ?.let { book[cursor.getLong(0)] = it }
+            }
+        }
+        book
+    }.getOrDefault(emptyMap())
+
     private fun queryThreads(): List<com.pakat.core.domain.model.ConversationSummary> {
-        val addressCache = mutableMapOf<Long, String>()
+        val addressCache = canonicalAddressBook().toMutableMap()
         val summaries = mutableListOf<com.pakat.core.domain.model.ConversationSummary>()
         resolver.query(
             Telephony.Threads.CONTENT_URI,

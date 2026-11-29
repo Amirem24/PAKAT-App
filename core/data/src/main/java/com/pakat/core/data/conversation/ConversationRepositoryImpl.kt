@@ -16,24 +16,34 @@ class ConversationRepositoryImpl(
     private val session: DbSession,
 ) : ConversationRepository {
 
-    override suspend fun listConversations(): List<Conversation> {
-        val summaries = telephonyRepository.listConversations()
-        val overlays = session.awaitDatabase()?.threadMetadataDao()?.getAll()
-            ?.associateBy { it.threadId }
-            .orEmpty()
-        return summaries.map { summary ->
-            val overlay = overlays[summary.threadId]
-            Conversation(
-                summary = summary,
-                pinned = overlay?.pinned ?: false,
-                archived = overlay?.archived ?: false,
-                muted = overlay?.muted ?: false,
-                folderId = overlay?.folderId,
-                customTitle = overlay?.customTitle,
-                simSubscriptionId = overlay?.simSubscriptionId,
-            )
+    override suspend fun listConversations(): List<Conversation> =
+        kotlinx.coroutines.coroutineScope {
+            // The Provider scan and the DB open + overlay read are
+            // independent; running them one after another made the cold
+            // list wait for both in series (owner report, 2026-11-29).
+            val summariesDeferred = kotlinx.coroutines.async {
+                telephonyRepository.listConversations()
+            }
+            val overlaysDeferred = kotlinx.coroutines.async {
+                session.awaitDatabase()?.threadMetadataDao()?.getAll()
+                    ?.associateBy { it.threadId }
+                    .orEmpty()
+            }
+            val summaries = summariesDeferred.await()
+            val overlays = overlaysDeferred.await()
+            summaries.map { summary ->
+                val overlay = overlays[summary.threadId]
+                Conversation(
+                    summary = summary,
+                    pinned = overlay?.pinned ?: false,
+                    archived = overlay?.archived ?: false,
+                    muted = overlay?.muted ?: false,
+                    folderId = overlay?.folderId,
+                    customTitle = overlay?.customTitle,
+                    simSubscriptionId = overlay?.simSubscriptionId,
+                )
+            }
         }
-    }
 
     override suspend fun isMutedForAddress(address: String): Boolean =
         listConversations().firstOrNull { conversation ->

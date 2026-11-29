@@ -8,10 +8,16 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * Builds [PakatDatabase] over SQLCipher and verifies it into a health state.
  *
  * [openVerified] is the only sanctioned way to obtain a usable DB: it runs a
- * real query plus SQLCipher's `cipher_integrity_check`, and only then marks
- * the monitor [com.pakat.core.domain.DbHealth.HEALTHY]. Any failure is mapped
- * onto the health state machine and rethrown — the DB layer stays fail-closed
- * (spec 01 §4.1.1).
+ * real probe query on every open (a wrong key or a damaged header fails
+ * there), plus SQLCipher's full `cipher_integrity_check` when the file was
+ * just created or migrated — the two moments its content is new. The full
+ * check is O(file size) and ran on every cold start until 2026-11-30, when
+ * the owner reported the conversation list lagging on app open; steady-state
+ * corruption past the probe page still fails closed at read time (SQLCipher
+ * authenticates every page it reads). Only after verification is the
+ * monitor marked [com.pakat.core.domain.DbHealth.HEALTHY]; any failure is
+ * mapped onto the health state machine and rethrown — the DB layer stays
+ * fail-closed (spec 01 §4.1.1).
  */
 object PakatDatabaseFactory {
 
@@ -21,11 +27,18 @@ object PakatDatabaseFactory {
         System.loadLibrary("sqlcipher")
     }
 
-    fun create(context: Context, passphrase: ByteArray, name: String = DATABASE_NAME): PakatDatabase =
-        Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
+    fun create(
+        context: Context,
+        passphrase: ByteArray,
+        name: String = DATABASE_NAME,
+        callback: androidx.room.RoomDatabase.Callback? = null,
+    ): PakatDatabase {
+        val builder = Room.databaseBuilder(context.applicationContext, PakatDatabase::class.java, name)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
-            .build()
+        if (callback != null) builder.addCallback(callback)
+        return builder.build()
+    }
 
     /** v5 → v6: adds the §4.4/§9 `drafts` table (additive only). */
     val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
@@ -115,21 +128,43 @@ object PakatDatabaseFactory {
         monitor: DbHealthMonitor,
         name: String = DATABASE_NAME,
     ): PakatDatabase {
+        val fileExisted = context.getDatabasePath(name).exists()
+        val createdOrMigrated = java.util.concurrent.atomic.AtomicBoolean(false)
         val db = try {
-            create(context, keyManager.obtainKey(), name)
+            create(
+                context,
+                keyManager.obtainKey(),
+                name,
+                callback = object : androidx.room.RoomDatabase.Callback() {
+                    override fun onCreate(connection: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        createdOrMigrated.set(true)
+                    }
+
+                    override fun onMigrate(
+                        connection: androidx.sqlite.db.SupportSQLiteDatabase,
+                        oldVersion: Int,
+                        newVersion: Int,
+                    ) {
+                        createdOrMigrated.set(true)
+                    }
+                },
+            )
         } catch (e: Exception) {
             monitor.onOpenFailed(e)
             throw e
         }
         try {
-            // Force the open + schema creation, then verify ciphertext integrity.
+            // Force the open + schema creation/migration (the probe query
+            // is also the every-open key/header verification).
             db.appSettingsDao().get(HEALTH_PROBE_KEY)
-            val cursor = db.openHelper.writableDatabase
-                .query("PRAGMA cipher_integrity_check")
-            cursor.use {
-                if (it.moveToFirst()) {
-                    // Any row from cipher_integrity_check reports corruption.
-                    throw IllegalStateException("cipher_integrity_check reported errors")
+            if (!fileExisted || createdOrMigrated.get()) {
+                val cursor = db.openHelper.writableDatabase
+                    .query("PRAGMA cipher_integrity_check")
+                cursor.use {
+                    if (it.moveToFirst()) {
+                        // Any row from cipher_integrity_check reports corruption.
+                        throw IllegalStateException("cipher_integrity_check reported errors")
+                    }
                 }
             }
             monitor.onOpenSucceeded()
