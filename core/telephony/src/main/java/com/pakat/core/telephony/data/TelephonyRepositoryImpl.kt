@@ -209,7 +209,7 @@ class TelephonyRepositoryImpl @Inject constructor(
                 )
             }
         }
-        summaries
+        return summaries
     }
 
     /** Conversation list derived from the sms table (see listConversations). */
