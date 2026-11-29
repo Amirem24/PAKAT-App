@@ -12,6 +12,8 @@ data class ReceivedSms(
     val timestamp: Long,
     val subscriptionId: Int,
     val providerInserted: com.pakat.core.domain.model.InsertOutcome,
+    /** Masked broadcast diagnostics (PDU count, UDHI bits, UDH parse) — no content. */
+    val detail: String? = null,
 )
 
 /**

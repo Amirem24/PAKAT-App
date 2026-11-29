@@ -49,6 +49,27 @@ class SmsReceiver : BroadcastReceiver() {
         val subscriptionId = intent.getIntExtra(EXTRA_SUBSCRIPTION_ID, INVALID_SUBSCRIPTION_ID)
             .takeIf { it != INVALID_SUBSCRIPTION_ID }
 
+        // Masked broadcast diagnostics: how the parts actually arrived —
+        // raw-PDU UDHI bits (ground truth from the PDU itself) versus what
+        // the UDH parser made of the stack's userData bytes. No content,
+        // no numbers (§15).
+        @Suppress("DEPRECATION")
+        val rawPdus: List<ByteArray> = (intent.extras?.get(EXTRA_PDUS) as? Array<*>)
+            ?.mapNotNull { it as? ByteArray } ?: emptyList()
+        val pduFormat = intent.getStringExtra(EXTRA_FORMAT)
+        val udhiBits = messages.indices.joinToString(separator = "") { index ->
+            when (com.pakat.core.telephony.sms.PduHeaderProbe.hasUserDataHeader(rawPdus.getOrNull(index), pduFormat)) {
+                true -> "1"
+                false -> "0"
+                null -> "?"
+            }
+        }
+        val concatSummary = messages.mapNotNull { UdhParser.parseConcat(it.userData) }
+            .joinToString(separator = ",", prefix = "[", postfix = "]") {
+                "#${it.refNumber}:${it.sequenceNumber}/${it.totalParts}"
+            }
+            .takeIf { it != "[]" } ?: "none"
+
         // Minimal PDU validation (§6.1.1): parts without an originating
         // address are unusable and skipped; UDH fields drive reassembly.
         val parts = messages.mapNotNull { message ->
@@ -74,6 +95,9 @@ class SmsReceiver : BroadcastReceiver() {
         // UDH multipart reassembly (§6.1.2): provably complete groups merge;
         // anything ambiguous stays as independent messages.
         val incoming = MultipartAssembler.assemble(parts)
+        val broadcastDetail =
+            "pdus=${messages.size} · udhi=$udhiBits · concat=$concatSummary · out=${incoming.size}"
+        Log.i(TAG, "SMS_DELIVER $broadcastDetail")
 
         val entryPoint = EntryPointAccessors.fromApplication(
             context.applicationContext,
@@ -100,6 +124,7 @@ class SmsReceiver : BroadcastReceiver() {
                             timestamp = sms.timestampMillis,
                             subscriptionId = sms.subscriptionId ?: INVALID_SUBSCRIPTION_ID,
                             providerInserted = outcome,
+                            detail = broadcastDetail,
                         ),
                     )
 
@@ -117,6 +142,8 @@ class SmsReceiver : BroadcastReceiver() {
 
         /** PhoneConstants.SUBSCRIPTION_KEY — the extra SMS_DELIVER carries the sub id in. */
         const val EXTRA_SUBSCRIPTION_ID = "subscription"
+        const val EXTRA_PDUS = "pdus"
+        const val EXTRA_FORMAT = "format"
         const val INVALID_SUBSCRIPTION_ID = -1
 
         /** Process-lifetime scope for receive work; jobs are short Provider IPC. */
