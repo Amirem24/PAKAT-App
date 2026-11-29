@@ -37,6 +37,22 @@ data class Conversation(
             ?: summary.addresses.joinToString(", ")
 }
 
+/**
+ * One message row inside a conversation, from the unified mms-sms
+ * thread view. [transport] is "sms" or "mms"; for MMS rows [body]
+ * carries the subject when the view exposes one (full part rendering
+ * is a later surface concern).
+ */
+data class ThreadMessage(
+    val id: Long,
+    val transport: String,
+    val address: String,
+    val body: String,
+    val timestampMillis: Long,
+    val outgoing: Boolean,
+    val subscriptionId: Int?,
+)
+
 /** Pure list shaping for the inbox layouts (§7.1) — unit-tested. */
 object ConversationOrdering {
 

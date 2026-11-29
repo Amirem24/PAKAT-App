@@ -1,13 +1,27 @@
 package com.pakat.app.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.pakat.app.R
 import com.pakat.app.role.SmsRoleUiState
+import com.pakat.core.domain.repository.ConversationRepository
+import com.pakat.core.domain.repository.DraftRepository
+import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
 
 /**
- * M0 root switch:
+ * Root switch:
  *  - no telephony feature  → unsupported-device screen
- *  - role HELD             → diagnostics screen (provider access allowed from here on)
+ *  - role HELD             → the home navigation (conversation list →
+ *                            conversation → composer; diagnostics one tap away)
  *  - anything else         → role gate screen (explainer only — no provider access)
  */
 @Composable
@@ -15,16 +29,66 @@ fun AppRoot(
     state: SmsRoleUiState,
     telephonySupported: Boolean,
     telephonyRepository: TelephonyRepository,
+    conversationRepository: ConversationRepository,
+    draftRepository: DraftRepository,
+    simPreferencesRepository: SimPreferencesRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
     when {
         !telephonySupported -> UnsupportedDeviceScreen()
-        state == SmsRoleUiState.HELD -> DiagnosticsScreen(telephonyRepository = telephonyRepository)
+        state == SmsRoleUiState.HELD -> HomeRoot(
+            telephonyRepository = telephonyRepository,
+            conversationRepository = conversationRepository,
+            draftRepository = draftRepository,
+            simPreferencesRepository = simPreferencesRepository,
+        )
         else -> RoleGateScreen(
             state = state,
             onRequestRole = onRequestRole,
             onLater = onLater,
         )
+    }
+}
+
+private sealed interface HomeDestination {
+    data object List : HomeDestination
+    data class Thread(val threadId: Long) : HomeDestination
+    data object Diagnostics : HomeDestination
+}
+
+@Composable
+private fun HomeRoot(
+    telephonyRepository: TelephonyRepository,
+    conversationRepository: ConversationRepository,
+    draftRepository: DraftRepository,
+    simPreferencesRepository: SimPreferencesRepository,
+) {
+    var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
+
+    BackHandler(enabled = destination != HomeDestination.List) {
+        destination = HomeDestination.List
+    }
+
+    when (val current = destination) {
+        HomeDestination.List -> ConversationListScreen(
+            conversationRepository = conversationRepository,
+            onOpenThread = { destination = HomeDestination.Thread(it) },
+            onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
+        )
+        is HomeDestination.Thread -> ConversationScreen(
+            threadId = current.threadId,
+            conversationRepository = conversationRepository,
+            telephonyRepository = telephonyRepository,
+            draftRepository = draftRepository,
+            simPreferencesRepository = simPreferencesRepository,
+            onBack = { destination = HomeDestination.List },
+        )
+        HomeDestination.Diagnostics -> Column {
+            TextButton(onClick = { destination = HomeDestination.List }) {
+                Text(stringResource(R.string.common_back))
+            }
+            DiagnosticsScreen(telephonyRepository = telephonyRepository)
+        }
     }
 }

@@ -202,6 +202,79 @@ class TelephonyRepositoryImpl @Inject constructor(
             }.getOrDefault(emptyList())
         }
 
+    override suspend fun listThreadMessages(
+        threadId: Long,
+        limit: Int,
+    ): List<com.pakat.core.domain.model.ThreadMessage> =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.listThreadMessages")
+            runCatching {
+                val messages = mutableListOf<com.pakat.core.domain.model.ThreadMessage>()
+                val threadUri = android.net.Uri.parse("content://mms-sms/conversations/$threadId")
+                resolver.query(
+                    threadUri,
+                    arrayOf(
+                        Telephony.Sms._ID,
+                        "transport_type",
+                        Telephony.Sms.ADDRESS,
+                        Telephony.Sms.BODY,
+                        Telephony.Sms.DATE,
+                        Telephony.Sms.TYPE,
+                        "sub_id",
+                        "sub", // MMS subject column in the unified view
+                        "msg_box",
+                    ),
+                    null, null,
+                    "${Telephony.Sms.DATE} DESC",
+                )?.use { cursor ->
+                    while (cursor.moveToNext() && messages.size < limit) {
+                        val transport = cursor.getString(1) ?: "sms"
+                        val isMms = transport == "mms"
+                        // The unified view carries SMS dates in millis and
+                        // MMS dates in seconds — normalise on transport.
+                        val rawDate = cursor.getLong(4)
+                        val typeOrBox = if (isMms) cursor.getInt(8) else cursor.getInt(5)
+                        messages += com.pakat.core.domain.model.ThreadMessage(
+                            id = cursor.getLong(0),
+                            transport = transport,
+                            address = cursor.getString(2).orEmpty(),
+                            body = if (isMms) {
+                                cursor.getString(7)?.takeIf { it.isNotBlank() } ?: ""
+                            } else {
+                                cursor.getString(3).orEmpty()
+                            },
+                            timestampMillis = if (isMms) rawDate * 1000L else rawDate,
+                            // SMS type 1 and MMS msg_box 1 both mean inbox.
+                            outgoing = typeOrBox != 1,
+                            subscriptionId = cursor.getInt(6).takeIf { it > 0 },
+                        )
+                    }
+                }
+                messages.reversed() // queried newest-first; UI wants oldest first
+            }.getOrDefault(emptyList())
+        }
+
+    override suspend fun insertSentSms(
+        address: String,
+        body: String,
+        subscriptionId: Int?,
+    ): Boolean = withContext(Dispatchers.IO) {
+        ProviderAccessAudit.record("TelephonyRepository.insertSentSms")
+        runCatching {
+            val values = ContentValues().apply {
+                put(Telephony.Sms.ADDRESS, address)
+                put(Telephony.Sms.BODY, body)
+                put(Telephony.Sms.DATE, System.currentTimeMillis())
+                put(Telephony.Sms.READ, 1)
+                put(Telephony.Sms.SEEN, 1)
+                put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
+                put(Telephony.Sms.STATUS, Telephony.Sms.STATUS_COMPLETE)
+                subscriptionId?.let { put(Telephony.Sms.SUBSCRIPTION_ID, it) }
+            }
+            resolver.insert(Telephony.Sms.Sent.CONTENT_URI, values) != null
+        }.getOrDefault(false)
+    }
+
     /** One canonical-address lookup (`content://mms-sms/canonical-addresses/<id>`). */
     private fun canonicalAddress(recipientId: Long): String? = runCatching {
         resolver.query(

@@ -76,4 +76,17 @@
     <string name="notif_you">شما</string>
     <string name="notif_summary_title">%1$d گفتگو با پیام خوانده‌نشده</string>
     <string name="notif_summary_text">پیام‌ها</string>
+
+    <!-- M2b conversation UI -->
+    <string name="conv_title">پیام‌ها</string>
+    <string name="conv_empty">هنوز گفتگویی نیست</string>
+    <string name="conv_diagnostics">عیب‌یابی</string>
+    <string name="common_back">بازگشت</string>
+    <string name="composer_hint">پیام</string>
+    <string name="composer_send">ارسال</string>
+    <string name="composer_sim_gone">سیم‌کارت ذخیره‌شده برای این گفتگو دیگر در دسترس نیست. برای ارسال یک سیم‌کارت انتخاب کنید — برنامه هرگز بی‌صدا سیم‌کارت را عوض نمی‌کند.</string>
+    <string name="composer_no_sim">سیم‌کارتی برای ارسال در دسترس نیست</string>
+    <string name="composer_send_failed">ارسال ناموفق بود: %1$s</string>
+    <string name="thread_mms_placeholder">[پیام چندرسانه‌ای]</string>
+    <string name="composer_group_note">ارسال گروهی با قدم MMS می‌آید — فعلاً ارسال در این گفتگو ممکن نیست.</string>
 </resources>
