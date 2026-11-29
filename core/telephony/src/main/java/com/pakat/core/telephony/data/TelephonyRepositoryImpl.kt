@@ -7,6 +7,7 @@ import android.provider.BaseColumns
 import android.provider.Telephony
 import com.pakat.core.domain.model.IncomingSms
 import com.pakat.core.domain.model.InsertOutcome
+import com.pakat.core.domain.model.ProviderMessage
 import com.pakat.core.domain.model.ProviderStats
 import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.telephony.provider.ProviderAccessAudit
@@ -101,6 +102,37 @@ class TelephonyRepositoryImpl @Inject constructor(
         }
         return false
     }
+
+    override suspend fun listRecentMessages(limit: Int): List<ProviderMessage> =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.listRecentMessages")
+            val projection = arrayOf(
+                BaseColumns._ID,
+                Telephony.Sms.ADDRESS,
+                Telephony.Sms.BODY,
+                Telephony.Sms.DATE,
+                Telephony.Sms.SUBSCRIPTION_ID,
+            )
+            val messages = mutableListOf<ProviderMessage>()
+            resolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                projection,
+                null,
+                null,
+                "${Telephony.Sms.DATE} DESC",
+            )?.use { cursor ->
+                while (cursor.moveToNext() && messages.size < limit) {
+                    messages += ProviderMessage(
+                        providerId = cursor.getLong(0),
+                        sender = cursor.getString(1) ?: "",
+                        body = cursor.getString(2) ?: "",
+                        timestampMillis = cursor.getLong(3),
+                        subscriptionId = if (cursor.isNull(4)) null else cursor.getInt(4),
+                    )
+                }
+            }
+            messages
+        }
 
     private fun count(uri: android.net.Uri): Int =
         resolver.query(uri, arrayOf(BaseColumns._ID), null, null, null)?.use { it.count } ?: -1

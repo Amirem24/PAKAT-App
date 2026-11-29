@@ -35,10 +35,18 @@ class DatabaseKeyManager(context: Context) {
     private val wrappedKeyFile: File
         get() = File(appContext.noBackupFilesDir, WRAPPED_KEY_FILE)
 
-    /** Returns the raw DB key, creating and wrapping it on first use. */
-    fun obtainKey(): ByteArray {
+    /**
+     * Returns the raw DB key, creating and wrapping it on first use.
+     *
+     * Serialized process-wide: multiple manager instances exist (the app
+     * session, diagnostics, tests), and two racing first-obtains would both
+     * try to generate the same Keystore alias — keystore2 rejects that with
+     * `InvalidKeyException: Keystore operation failed`. Under the lock the
+     * first caller creates, later callers read the blob it wrote.
+     */
+    fun obtainKey(): ByteArray = synchronized(OBTAIN_LOCK) {
         val file = wrappedKeyFile
-        return if (file.exists()) unwrap(file.readBytes()) else createAndWrap()
+        if (file.exists()) unwrap(file.readBytes()) else createAndWrap()
     }
 
     private fun createAndWrap(): ByteArray {
@@ -98,6 +106,8 @@ class DatabaseKeyManager(context: Context) {
     }
 
     companion object {
+        private val OBTAIN_LOCK = Any()
+
         const val WRAPPED_KEY_FILE = "pakat-db-key.v1"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val KEY_ALIAS = "pakat.db.wrap.v1"

@@ -43,6 +43,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var smsRole: SmsRoleManager
 
+    @Inject
+    lateinit var reconciliationCoordinator: com.pakat.app.work.ReconciliationCoordinator
+
     private val telephonySupported: Boolean by lazy { SmsRoleManager.isTelephonySupported(this) }
 
     private var roleUiState by mutableStateOf(SmsRoleUiState.UNKNOWN)
@@ -118,6 +121,9 @@ class MainActivity : ComponentActivity() {
         roleUiState = when {
             held -> {
                 hasEverBeenHeld = true
+                // Provider access is legal from this moment (spec 01 §5.1):
+                // kick the reconciliation pass + periodic backstop.
+                reconciliationCoordinator.onRoleGranted()
                 SmsRoleUiState.HELD
             }
             // Role was held before and is now lost/transferred (spec 01 §5.1).

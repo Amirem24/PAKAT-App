@@ -35,7 +35,12 @@ interface AppSettingsDao {
  * Schema export stays off for the spike; it is enabled with the migration
  * discipline when the full §4.4 model lands.
  */
-@Database(entities = [AppSettingsEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [AppSettingsEntity::class, MessageMetadataEntity::class],
+    version = 2,
+    exportSchema = false,
+)
 abstract class PakatDatabase : RoomDatabase() {
     abstract fun appSettingsDao(): AppSettingsDao
+    abstract fun messageMetadataDao(): MessageMetadataDao
 }
