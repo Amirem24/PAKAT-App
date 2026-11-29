@@ -39,16 +39,44 @@ android {
         }
     }
 
+    // Dev-channel signing: ONE fixed keystore for every CI build, so dev
+    // updates install in place. CI decodes the keystore from a repo
+    // secret and passes its path via PAKAT_SIGNING_STORE_FILE. The
+    // implicit debug-keystore location (~/.android/debug.keystore) was
+    // restored in CI and verified present — yet AGP did not sign with
+    // it (published APK signer ≠ the fixed key, measured 2026-11-30) —
+    // so the config is explicit here instead of relying on AGP's
+    // default resolution. Local builds without the env var keep the
+    // default debug key. The real release key strategy stays an M4
+    // decision.
+    val devStoreFile = System.getenv("PAKAT_SIGNING_STORE_FILE")
+    if (devStoreFile != null) {
+        signingConfigs {
+            create("pakatDev") {
+                storeFile = file(devStoreFile)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (devStoreFile != null) {
+                signingConfig = signingConfigs.getByName("pakatDev")
+            }
+        }
         release {
             // Minified + resource-shrunk: the size lever that matters (the
-            // debug build ships unshrunk dex for every library). Signed
-            // with the debug key on the dev channel only, so it upgrades
-            // in place over existing installs; the real release key
-            // strategy stays an M4 decision.
+            // debug build ships unshrunk dex for every library).
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (devStoreFile != null) {
+                signingConfigs.getByName("pakatDev")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
