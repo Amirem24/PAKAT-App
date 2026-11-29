@@ -131,4 +131,16 @@
     <string name="folder_empty">گفتگویی در این پوشه نیست</string>
     <string name="common_cancel">لغو</string>
     <string name="common_save">ذخیره</string>
+    <string name="trash_title">سطل زباله</string>
+    <string name="action_delete">حذف</string>
+    <string name="trash_empty">سطل زباله خالی است</string>
+    <string name="trash_confirm_title">انتقال به سطل زباله؟</string>
+    <string name="trash_confirm_body">گفتگو اول در سطل زباله ذخیره می‌شود، بعد از پیام‌ها حذف می‌شود. تا %1$d روز می‌توانید برش گردانید.</string>
+    <string name="trash_restore">بازیابی</string>
+    <string name="trash_delete_forever">حذف دائمی</string>
+    <string name="trash_delete_forever_confirm">این کار قابل برگشت نیست — نسخه ذخیره‌شده برای همیشه حذف می‌شود.</string>
+    <string name="trash_error_db">دیتابیس رمزنگاری‌شده سالم نیست، برای همین چیزی حذف نشد.</string>
+    <string name="trash_error_mms">گفتگوهای دارای MMS هنوز به سطل زباله نمی‌روند — پیوست‌هایشان را نمی‌شود امن ذخیره کرد.</string>
+    <string name="trash_error_generic">عملیات کامل نشد. چیزی از دست نرفت.</string>
+    <string name="trash_messages_count">%1$d پیام</string>
 </resources>

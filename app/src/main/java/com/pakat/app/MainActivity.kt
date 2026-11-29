@@ -67,6 +67,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var inboxPreferencesRepository: com.pakat.core.domain.repository.InboxPreferencesRepository
 
+    @Inject
+    lateinit var trashRepository: com.pakat.core.domain.repository.TrashRepository
+
     private val telephonySupported: Boolean by lazy { SmsRoleManager.isTelephonySupported(this) }
 
     private var roleUiState by mutableStateOf(SmsRoleUiState.UNKNOWN)
@@ -123,6 +126,7 @@ class MainActivity : ComponentActivity() {
                         simPreferencesRepository = simPreferencesRepository,
                         folderRepository = folderRepository,
                         inboxPreferencesRepository = inboxPreferencesRepository,
+                        trashRepository = trashRepository,
                         onRequestRole = {
                             smsRole.createRequestRoleIntent()?.let(requestRoleLauncher::launch)
                         },
