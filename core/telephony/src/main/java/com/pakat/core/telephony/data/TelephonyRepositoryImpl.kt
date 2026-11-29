@@ -344,6 +344,125 @@ class TelephonyRepositoryImpl @Inject constructor(
             }.getOrDefault(emptyList())
         }
 
+    override suspend fun listThreadForSnapshot(
+        threadId: Long,
+    ): List<com.pakat.core.domain.model.SnapshotMessage> =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.listThreadForSnapshot")
+            runCatching {
+                val messages = mutableListOf<com.pakat.core.domain.model.SnapshotMessage>()
+                val threadUri = android.net.Uri.parse("content://mms-sms/conversations/$threadId")
+                resolver.query(
+                    threadUri,
+                    arrayOf(
+                        Telephony.Sms._ID,
+                        "transport_type",
+                        Telephony.Sms.ADDRESS,
+                        Telephony.Sms.BODY,
+                        Telephony.Sms.DATE,
+                        Telephony.Sms.TYPE,
+                        "sub_id",
+                        "sub",
+                        "msg_box",
+                        Telephony.Sms.READ,
+                    ),
+                    null, null,
+                    "${Telephony.Sms.DATE} ASC",
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val transport = cursor.getString(1) ?: "sms"
+                        val isMms = transport == "mms"
+                        val rawDate = cursor.getLong(4)
+                        val typeOrBox = if (isMms) cursor.getInt(8) else cursor.getInt(5)
+                        messages += com.pakat.core.domain.model.SnapshotMessage(
+                            providerId = cursor.getLong(0),
+                            transport = transport,
+                            address = cursor.getString(2).orEmpty(),
+                            body = if (isMms) {
+                                cursor.getString(7)?.takeIf { it.isNotBlank() } ?: ""
+                            } else {
+                                cursor.getString(3).orEmpty()
+                            },
+                            timestampMillis = if (isMms) rawDate * 1000L else rawDate,
+                            read = cursor.getInt(9) != 0,
+                            outgoing = typeOrBox != 1,
+                            subscriptionId = cursor.getInt(6).takeIf { it > 0 },
+                        )
+                    }
+                }
+                messages
+            }.getOrDefault(emptyList())
+        }
+
+    override suspend fun deleteThread(threadId: Long): Boolean =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.deleteThread")
+            runCatching {
+                resolver.delete(
+                    Telephony.Sms.CONTENT_URI,
+                    "${Telephony.Sms.THREAD_ID}=?",
+                    arrayOf(threadId.toString()),
+                )
+                resolver.delete(
+                    android.net.Uri.parse("content://mms"),
+                    "thread_id=?",
+                    arrayOf(threadId.toString()),
+                )
+                true
+            }.getOrDefault(false)
+        }
+
+    override suspend fun insertRestoredSms(
+        message: com.pakat.core.domain.model.SnapshotMessage,
+    ): Boolean = withContext(Dispatchers.IO) {
+        ProviderAccessAudit.record("TelephonyRepository.insertRestoredSms")
+        runCatching {
+            val values = ContentValues().apply {
+                put(Telephony.Sms.ADDRESS, message.address)
+                put(Telephony.Sms.BODY, message.body)
+                put(Telephony.Sms.DATE, message.timestampMillis)
+                put(Telephony.Sms.READ, if (message.read) 1 else 0)
+                put(Telephony.Sms.SEEN, 1)
+                put(
+                    Telephony.Sms.TYPE,
+                    if (message.outgoing) {
+                        Telephony.Sms.MESSAGE_TYPE_SENT
+                    } else {
+                        Telephony.Sms.MESSAGE_TYPE_INBOX
+                    },
+                )
+                message.subscriptionId?.let { put(Telephony.Sms.SUBSCRIPTION_ID, it) }
+            }
+            val uri = if (message.outgoing) {
+                Telephony.Sms.Sent.CONTENT_URI
+            } else {
+                Telephony.Sms.Inbox.CONTENT_URI
+            }
+            resolver.insert(uri, values) != null
+        }.getOrDefault(false)
+    }
+
+    override suspend fun messageExists(
+        address: String,
+        body: String,
+        timestampMillis: Long,
+    ): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            resolver.query(
+                Telephony.Sms.CONTENT_URI,
+                arrayOf(Telephony.Sms.BODY),
+                "${Telephony.Sms.ADDRESS}=? AND ${Telephony.Sms.DATE}=?",
+                arrayOf(address, timestampMillis.toString()),
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(0).orEmpty() == body) return@withContext true
+                }
+                false
+            } ?: false
+        }.getOrDefault(false)
+    }
+
     override suspend fun insertSentSms(
         address: String,
         body: String,

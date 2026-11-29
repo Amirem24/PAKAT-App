@@ -32,9 +32,36 @@ object PakatDatabaseFactory {
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                MIGRATION_5_6, MIGRATION_6_7,
+                MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
             )
             .build()
+
+    /** v7 → v8: adds the §4.4/§7.4 `trash_snapshots` + messages tables (additive only). */
+    val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `trash_snapshots` (" +
+                    "`snapshotId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`threadId` INTEGER NOT NULL, " +
+                    "`addresses` TEXT NOT NULL, " +
+                    "`providerFingerprint` TEXT NOT NULL, " +
+                    "`trashedAtMillis` INTEGER NOT NULL)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `trash_snapshot_messages` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`snapshotId` INTEGER NOT NULL, " +
+                    "`providerId` INTEGER NOT NULL, " +
+                    "`transport` TEXT NOT NULL, " +
+                    "`address` TEXT NOT NULL, " +
+                    "`body` TEXT NOT NULL, " +
+                    "`timestampMillis` INTEGER NOT NULL, " +
+                    "`read` INTEGER NOT NULL, " +
+                    "`outgoing` INTEGER NOT NULL, " +
+                    "`subscriptionId` INTEGER)",
+            )
+        }
+    }
 
     /** v6 → v7: adds the §4.4 `folders` + `folder_memberships` tables (additive only). */
     val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {

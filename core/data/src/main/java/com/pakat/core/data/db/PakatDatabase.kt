@@ -45,8 +45,10 @@ interface AppSettingsDao {
         DraftEntity::class,
         FolderEntity::class,
         FolderMembershipEntity::class,
+        TrashSnapshotEntity::class,
+        TrashSnapshotMessageEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {
@@ -57,4 +59,5 @@ abstract class PakatDatabase : RoomDatabase() {
     abstract fun blockedSenderRecordDao(): BlockedSenderRecordDao
     abstract fun draftDao(): DraftDao
     abstract fun folderDao(): FolderDao
+    abstract fun trashDao(): TrashDao
 }

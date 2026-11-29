@@ -66,5 +66,13 @@ object DataModule {
     ): com.pakat.core.domain.repository.InboxPreferencesRepository =
         com.pakat.core.data.conversation.InboxPreferencesRepositoryImpl(session)
 
+    @Provides
+    @Singleton
+    fun trashRepository(
+        session: DbSession,
+        telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
+    ): com.pakat.core.domain.repository.TrashRepository =
+        com.pakat.core.data.conversation.TrashRepositoryImpl(session, telephonyRepository)
+
     // DbSession and MetadataReconciler bind via their @Inject constructors.
 }
