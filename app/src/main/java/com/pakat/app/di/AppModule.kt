@@ -14,4 +14,21 @@ abstract class AppModule {
 
     @Binds
     abstract fun incomingSmsNotifier(impl: AppIncomingSmsNotifier): IncomingSmsNotifier
+
+    companion object {
+
+        /** System Block spans :core:telephony (contract) and :core:data (records). */
+        @dagger.Provides
+        @javax.inject.Singleton
+        fun systemBlockService(
+            gateway: com.pakat.core.domain.block.BlockedNumbersGateway,
+            records: com.pakat.core.domain.block.BlockRecordStore,
+            smsRoleManager: com.pakat.core.telephony.role.SmsRoleManager,
+        ): com.pakat.core.domain.block.SystemBlockService =
+            com.pakat.core.domain.block.SystemBlockService(
+                gateway = gateway,
+                records = records,
+                roleHeld = { smsRoleManager.isSmsRoleHeld },
+            )
+    }
 }
