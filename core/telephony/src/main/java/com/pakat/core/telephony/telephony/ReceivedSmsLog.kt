@@ -1,20 +1,18 @@
-package com.pakat.app.telephony
+package com.pakat.core.telephony.telephony
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** One received SMS as observed by the M0 receive path. */
+/** One received SMS as observed by the receive path. */
 data class ReceivedSms(
     val sender: String,
     val body: String,
     val timestamp: Long,
     val subscriptionId: Int,
-    val providerInserted: com.pakat.app.telephony.InsertStatus,
+    val providerInserted: com.pakat.core.domain.model.InsertOutcome,
 )
-
-enum class InsertStatus { INSERTED, DUPLICATE, FAILED }
 
 /**
  * M0-only, process-lifetime receive log feeding the diagnostics screen.

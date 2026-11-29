@@ -1,4 +1,4 @@
-package com.pakat.app.telephony
+package com.pakat.core.telephony.telephony
 
 import android.content.BroadcastReceiver
 import android.content.Context

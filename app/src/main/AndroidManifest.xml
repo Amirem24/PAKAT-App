@@ -67,7 +67,7 @@
         <!-- Spec 01 §5.2 / §6.1 — SMS_DELIVER receiver, protected by the signature-level
              BROADCAST_SMS permission. Only the system may deliver to it. -->
         <receiver
-            android:name=".telephony.SmsReceiver"
+            android:name="com.pakat.core.telephony.telephony.SmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter>
@@ -77,7 +77,7 @@
 
         <!-- Spec 01 §5.2 / §6.3 — WAP_PUSH_DELIVER receiver (M0 stub; full MMS pipeline in M2a). -->
         <receiver
-            android:name=".telephony.MmsReceiver"
+            android:name="com.pakat.core.telephony.telephony.MmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_WAP_PUSH">
             <intent-filter>
@@ -88,7 +88,7 @@
 
         <!-- Spec 01 §5.2 — quick-reply service for the Default SMS contract (M0 stub; full in M2c). -->
         <service
-            android:name=".service.HeadlessSmsSendService"
+            android:name="com.pakat.core.telephony.service.HeadlessSmsSendService"
             android:exported="true"
             android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE">
             <intent-filter>

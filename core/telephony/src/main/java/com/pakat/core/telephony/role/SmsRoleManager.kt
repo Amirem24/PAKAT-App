@@ -1,4 +1,4 @@
-package com.pakat.app.role
+package com.pakat.core.telephony.role
 
 import android.app.role.RoleManager
 import android.content.Context
