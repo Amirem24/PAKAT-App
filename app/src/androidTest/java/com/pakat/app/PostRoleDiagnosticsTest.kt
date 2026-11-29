@@ -15,9 +15,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 
 /**
  * Companion to [PreRoleGateTest]: with the Default SMS role held, the
- * diagnostics screen is reachable and the provider probe really does touch
- * the Telephony Provider (the audit counter moves) — so the zero count in
- * the pre-role test is a property of the gate, not of a dead counter.
+ * diagnostics screen is reachable (since M2b it sits behind the
+ * conversation list's Diagnostics action) and the provider probe really
+ * does touch the Telephony Provider (the audit counter moves) — so the
+ * zero count in the pre-role test is a property of the gate, not of a
+ * dead counter.
  */
 @RunWith(AndroidJUnit4::class)
 class PostRoleDiagnosticsTest {
@@ -54,8 +56,15 @@ class PostRoleDiagnosticsTest {
 
     @Test
     fun diagnosticsReachable_andProbeTouchesProvider() {
+        // M2b home: the conversation list; diagnostics is one tap away.
+        composeRule.onNodeWithText("Diagnostics", substring = true)
+            .performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("M0 diagnostics", substring = true)
             .assertIsDisplayed()
+        // The conversation list already touched the Provider on the way
+        // here; reset so the assertion below measures the probe itself.
+        ProviderAccessAudit.resetForTest()
         composeRule.onNodeWithText("Query provider", substring = true)
             .performClick()
         composeRule.waitForIdle()
