@@ -110,7 +110,9 @@ class DatabaseKeyManager(context: Context) {
 
         const val WRAPPED_KEY_FILE = "pakat-db-key.v1"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        private const val KEY_ALIAS = "pakat.db.wrap.v1"
+
+        /** Public so the failure-matrix test can simulate real key loss. */
+        const val KEY_ALIAS = "pakat.db.wrap.v1"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val KEY_BYTES = 32
         private const val GCM_IV_BYTES = 12
