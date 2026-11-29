@@ -12,10 +12,10 @@ import com.pakat.core.domain.model.ProviderStats
 import com.pakat.core.domain.model.SimInfo
 import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.telephony.provider.ProviderAccessAudit
+import com.pakat.core.telephony.sms.DuplicateHeuristic
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -74,32 +74,39 @@ class TelephonyRepositoryImpl @Inject constructor(
 
     /**
      * Conservative duplicate detection over the most recent Provider rows
-     * (spec 01 §6.1.3): same sender + body within a short window. On any
-     * ambiguity the row is treated as NOT a duplicate — an uncertain match
-     * must never suppress a new message. Independent of Room by design.
+     * for this sender (spec 01 §6.1.3), decided by [DuplicateHeuristic]:
+     * exact sender + body + subscription + service-centre timestamp. On any
+     * ambiguity the row is NOT a duplicate — an uncertain match must never
+     * suppress a new message. Independent of Room by design.
      */
     private fun isLikelyDuplicate(sms: IncomingSms): Boolean {
         val selection = "${Telephony.Sms.ADDRESS}=? AND ${Telephony.Sms.TYPE}=?"
         val selectionArgs = arrayOf(sms.sender, Telephony.Sms.MESSAGE_TYPE_INBOX.toString())
         val cursor = resolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
-            PROJECTION_BODY_AND_DATE,
+            PROJECTION_FINGERPRINT,
             selection,
             selectionArgs,
             "${Telephony.Sms.DATE} DESC",
         ) ?: return false
 
+        val incoming = DuplicateHeuristic.RowFingerprint(
+            sender = sms.sender,
+            body = sms.body,
+            timestampMillis = sms.timestampMillis,
+            subscriptionId = sms.subscriptionId,
+        )
         cursor.use {
             var checked = 0
             while (it.moveToNext() && checked < RECENT_ROW_SCAN_LIMIT) {
                 checked++
-                val rowBody = it.getString(0) ?: continue
-                val rowDate = it.getLong(1)
-                if (rowBody == sms.body &&
-                    abs(rowDate - sms.timestampMillis) <= DUPLICATE_WINDOW_MS
-                ) {
-                    return true
-                }
+                val existing = DuplicateHeuristic.RowFingerprint(
+                    sender = sms.sender,
+                    body = it.getString(0) ?: continue,
+                    timestampMillis = it.getLong(1),
+                    subscriptionId = if (it.isNull(2)) null else it.getInt(2),
+                )
+                if (DuplicateHeuristic.isDuplicate(existing, incoming)) return true
             }
         }
         return false
@@ -178,7 +185,10 @@ class TelephonyRepositoryImpl @Inject constructor(
 
     private companion object {
         const val RECENT_ROW_SCAN_LIMIT = 25
-        const val DUPLICATE_WINDOW_MS = 10_000L
-        val PROJECTION_BODY_AND_DATE = arrayOf(Telephony.Sms.BODY, Telephony.Sms.DATE)
+        val PROJECTION_FINGERPRINT = arrayOf(
+            Telephony.Sms.BODY,
+            Telephony.Sms.DATE,
+            Telephony.Sms.SUBSCRIPTION_ID,
+        )
     }
 }

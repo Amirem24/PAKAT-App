@@ -103,6 +103,36 @@ class DbFailureMatrixTest {
             0,
             (second as ReconcileResult.Completed).registered,
         )
+
+        // §4.4 + M1 exit criterion: metadata stores NO message text — the
+        // marker body must not appear in the DB/WAL/SHM bytes on disk.
+        val db = session.databaseOrNull()!!
+        db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use {
+            it.moveToFirst()
+        }
+        db.close()
+        val dbFile = context.getDatabasePath(MATRIX_DB)
+        val markerBytes = marker.toByteArray(Charsets.UTF_8)
+        for (suffix in listOf("", "-wal", "-shm")) {
+            val f = java.io.File(dbFile.path + suffix)
+            if (f.exists()) {
+                assertFalse(
+                    "message text leaked into ${f.name}",
+                    containsSubarray(f.readBytes(), markerBytes),
+                )
+            }
+        }
+    }
+
+    private fun containsSubarray(haystack: ByteArray, needle: ByteArray): Boolean {
+        if (needle.isEmpty() || haystack.size < needle.size) return false
+        outer@ for (i in 0..haystack.size - needle.size) {
+            for (j in needle.indices) {
+                if (haystack[i + j] != needle[j]) continue@outer
+            }
+            return true
+        }
+        return false
     }
 
     @Test
