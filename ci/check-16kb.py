@@ -42,7 +42,8 @@ def pt_load_alignments(blob: bytes) -> list[int]:
                 (p_align,) = struct.unpack_from("<Q", blob, off + 48)
                 aligns.append(p_align)
     else:
-        (phoff,) = struct.unpack_from("<I", blob, 0x20)
+        # ELF32: e_phoff is at 0x1C (0x20 is e_shoff; ELF64 differs here).
+        (phoff,) = struct.unpack_from("<I", blob, 0x1C)
         (phentsize,) = struct.unpack_from("<H", blob, 0x2A)
         (phnum,) = struct.unpack_from("<H", blob, 0x2C)
         for i in range(phnum):

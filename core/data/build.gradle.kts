@@ -33,7 +33,9 @@ dependencies {
 
     // Encrypted local DB (spec 01 §4.1.1): Room over SQLCipher; the passphrase
     // is a random key wrapped by Android Keystore (DatabaseKeyManager).
-    implementation(libs.androidx.room.runtime)
+    // room-runtime is `api`: PakatDatabase's public supertype is RoomDatabase,
+    // so consumers (app, tests) need it on their compile classpath.
+    api(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.sqlcipher.android)
