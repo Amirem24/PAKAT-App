@@ -53,6 +53,13 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun senderReputationRepository(
+        session: DbSession,
+    ): com.pakat.core.domain.repository.SenderReputationRepository =
+        com.pakat.core.data.reputation.SenderReputationRepositoryImpl(session)
+
+    @Provides
+    @Singleton
     fun deviceContactsRepository(
         @ApplicationContext context: Context,
     ): com.pakat.core.domain.repository.DeviceContactsRepository =

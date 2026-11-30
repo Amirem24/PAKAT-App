@@ -51,8 +51,9 @@ interface AppSettingsDao {
         MessageFtsEntity::class,
         ContactProfileEntity::class,
         ScheduledMessageEntity::class,
+        SenderReputationEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {
@@ -68,4 +69,5 @@ abstract class PakatDatabase : RoomDatabase() {
     abstract fun messageFtsDao(): MessageFtsDao
     abstract fun contactProfileDao(): ContactProfileDao
     abstract fun scheduledMessageDao(): ScheduledMessageDao
+    abstract fun senderReputationDao(): SenderReputationDao
 }
