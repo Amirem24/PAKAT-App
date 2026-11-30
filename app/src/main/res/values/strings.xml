@@ -187,4 +187,7 @@
     <string name="scheduled_blocked_role">Waiting: PAKAT is not the default SMS app</string>
     <string name="scheduled_blocked_sim">Waiting: the chosen SIM is gone — cancel and schedule again</string>
     <string name="scheduled_failed">Scheduled send failed</string>
+    <string name="notif_action_copy_code">Copy code %1$s</string>
+    <string name="otp_copy_code">Copy code %1$s</string>
+    <string name="otp_copied">Code copied</string>
 </resources>

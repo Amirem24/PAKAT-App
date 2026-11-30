@@ -1,9 +1,14 @@
 package com.pakat.app.notif
 
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
+import android.widget.Toast
+import com.pakat.app.R
 import androidx.core.app.RemoteInput
 import com.pakat.core.telephony.di.TelephonyEntryPoint
 import com.pakat.core.telephony.sms.SmsSender
@@ -44,6 +49,21 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     } finally {
                         pending.finish()
                     }
+                }
+            }
+            Notifications.ACTION_COPY_CODE -> {
+                val code = intent.getStringExtra(Notifications.EXTRA_CODE) ?: return
+                val clipboard = appContext.getSystemService(ClipboardManager::class.java)
+                    ?: return
+                clipboard.setPrimaryClip(ClipData.newPlainText("otp", code))
+                // Android 13+ shows its own copy confirmation; older
+                // versions get a toast so the tap never feels dead.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    Toast.makeText(
+                        appContext,
+                        appContext.getString(R.string.otp_copied),
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
             }
             Notifications.ACTION_REPLY -> {

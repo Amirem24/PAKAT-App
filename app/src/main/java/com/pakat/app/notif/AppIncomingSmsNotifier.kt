@@ -50,6 +50,7 @@ class AppIncomingSmsNotifier @Inject constructor(
                 timestampMillis,
                 preference = preference,
                 lockScreenPrivacy = privacy,
+                otpCode = com.pakat.core.domain.model.OtpDetector.extractCode(body),
             )
         }
     }

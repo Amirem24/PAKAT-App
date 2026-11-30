@@ -187,4 +187,7 @@
     <string name="scheduled_blocked_role">در انتظار: پاکت برنامه پیش‌فرض پیامک نیست</string>
     <string name="scheduled_blocked_sim">در انتظار: سیم‌کارت انتخاب‌شده وجود ندارد — لغو کنید و دوباره زمان‌بندی کنید</string>
     <string name="scheduled_failed">ارسال زمان‌بندی‌شده ناموفق بود</string>
+    <string name="notif_action_copy_code">کپی کد %1$s</string>
+    <string name="otp_copy_code">کپی کد %1$s</string>
+    <string name="otp_copied">کد کپی شد</string>
 </resources>
