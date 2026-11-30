@@ -108,6 +108,7 @@ fun ConversationScreen(
     simPreferencesRepository: SimPreferencesRepository,
     reactionRepository: ReactionRepository,
     scheduledMessageRepository: ScheduledMessageRepository,
+    messageAnalysisRepository: com.pakat.core.data.aicore.MessageAnalysisRepository,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -131,6 +132,16 @@ fun ConversationScreen(
 
     var reactions by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
     var reactionTarget by remember { mutableStateOf<ThreadMessage?>(null) }
+
+    // M3a Advisory: stored verdicts + manual quarantine state per message.
+    var verdicts by remember {
+        mutableStateOf<Map<String, com.pakat.core.domain.model.MessageVerdict>>(emptyMap())
+    }
+    var quarantinedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var whyTarget by remember { mutableStateOf<ThreadMessage?>(null) }
+
+    fun verdictKey(message: ThreadMessage): String =
+        "${message.transport.uppercase()}:${message.id}"
 
     var scheduledItems by remember { mutableStateOf<List<ScheduledMessage>>(emptyList()) }
     var scheduleStep by remember { mutableStateOf(0) } // 0 closed, 1 date, 2 time
@@ -175,6 +186,11 @@ fun ConversationScreen(
             transport = "sms",
         )
         scheduledItems = scheduledMessageRepository.listForThread(threadId)
+        val (loadedVerdicts, loadedQuarantined) = messageAnalysisRepository.verdictsFor(
+            messages.map { it.id to it.transport.uppercase() },
+        )
+        verdicts = loadedVerdicts
+        quarantinedKeys = loadedQuarantined
     }
 
     /**
@@ -614,9 +630,10 @@ fun ConversationScreen(
                     MessageBubble(
                         message = message,
                         reaction = reactions[message.id],
-                        onLongPress = {
-                            if (message.transport == "sms") reactionTarget = message
-                        },
+                        verdict = verdicts[verdictKey(message)],
+                        quarantined = verdictKey(message) in quarantinedKeys,
+                        onWhyClick = { whyTarget = message },
+                        onLongPress = { reactionTarget = message },
                     )
                 }
             }
@@ -727,20 +744,86 @@ fun ConversationScreen(
             onDismissRequest = { reactionTarget = null },
             title = { Text(stringResource(R.string.reaction_picker_title)) },
             text = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TapbackVerb.entries.forEach { verb ->
-                        TextButton(
-                            onClick = {
-                                reactionTarget = null
-                                applyReaction(
-                                    message = target,
-                                    emoji = verb.emoji,
-                                    destination = if (isGroup) null else addresses.firstOrNull(),
-                                    subId = chosenSimId,
-                                )
-                            },
-                        ) {
-                            Text(verb.emoji, style = MaterialTheme.typography.titleLarge)
+                Column {
+                    if (target.transport == "sms") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TapbackVerb.entries.forEach { verb ->
+                                TextButton(
+                                    onClick = {
+                                        reactionTarget = null
+                                        applyReaction(
+                                            message = target,
+                                            emoji = verb.emoji,
+                                            destination = if (isGroup) {
+                                                null
+                                            } else {
+                                                addresses.firstOrNull()
+                                            },
+                                            subId = chosenSimId,
+                                        )
+                                    },
+                                ) {
+                                    Text(
+                                        verb.emoji,
+                                        style = MaterialTheme.typography.titleLarge,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    // M3a Advisory actions: manual quarantine (the only
+                    // quarantine in Advisory) + not-spam feedback.
+                    if (!target.outgoing) {
+                        val key = verdictKey(target)
+                        val targetVerdict = verdicts[key]
+                        if (key in quarantinedKeys) {
+                            TextButton(
+                                onClick = {
+                                    reactionTarget = null
+                                    scope.launch {
+                                        messageAnalysisRepository.setQuarantined(
+                                            target.id,
+                                            target.transport.uppercase(),
+                                            false,
+                                        )
+                                        reloadMessages()
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(R.string.action_unquarantine))
+                            }
+                        } else {
+                            TextButton(
+                                onClick = {
+                                    reactionTarget = null
+                                    scope.launch {
+                                        messageAnalysisRepository.setQuarantined(
+                                            target.id,
+                                            target.transport.uppercase(),
+                                            true,
+                                        )
+                                        reloadMessages()
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(R.string.action_quarantine))
+                            }
+                        }
+                        if (targetVerdict != null && targetVerdict.hasWarning) {
+                            TextButton(
+                                onClick = {
+                                    reactionTarget = null
+                                    scope.launch {
+                                        messageAnalysisRepository.recordNotSpam(
+                                            target.id,
+                                            target.transport.uppercase(),
+                                        )
+                                        reloadMessages()
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(R.string.action_not_spam))
+                            }
                         }
                     }
                 }
@@ -764,6 +847,43 @@ fun ConversationScreen(
             },
         )
     }
+
+    // M3a "why was this flagged?" (§8.6): renders the verdict's actual
+    // reason codes — evidence that fired, never an invented explanation.
+    whyTarget?.let { target ->
+        val verdict = verdicts[verdictKey(target)]
+        AlertDialog(
+            onDismissRequest = { whyTarget = null },
+            title = { Text(stringResource(R.string.why_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    verdict?.reasonCodes?.forEach { code ->
+                        val res = reasonCodeRes(code)
+                        Text(
+                            text = if (res != null) {
+                                "• " + stringResource(res)
+                            } else {
+                                "• $code"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (verdict?.protectedTransactional == true) {
+                        Text(
+                            text = stringResource(R.string.why_protected_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { whyTarget = null }) {
+                    Text(stringResource(R.string.common_ok))
+                }
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -771,6 +891,9 @@ fun ConversationScreen(
 private fun MessageBubble(
     message: ThreadMessage,
     reaction: String?,
+    verdict: com.pakat.core.domain.model.MessageVerdict? = null,
+    quarantined: Boolean = false,
+    onWhyClick: () -> Unit = {},
     onLongPress: () -> Unit,
 ) {
     val alignment = if (message.outgoing) Alignment.End else Alignment.Start
@@ -807,6 +930,50 @@ private fun MessageBubble(
                 Spacer(Modifier.width(6.dp))
                 Text(text = reaction, style = MaterialTheme.typography.bodyMedium)
             }
+        }
+        // M3a Advisory: category label, warning banner and quarantine
+        // state under incoming bubbles. Advisory only ever labels and
+        // warns — the message itself never moves on its own.
+        if (!message.outgoing && verdict != null) {
+            val labelRes = categoryLabelRes(verdict.category)
+            if (labelRes != null) {
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (
+                        verdict.category ==
+                        com.pakat.core.domain.model.MessageCategory.PHISHING ||
+                        verdict.category ==
+                        com.pakat.core.domain.model.MessageCategory.SCAM
+                    ) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+            if (verdict.hasWarning) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.warn_suspicious),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = onWhyClick) {
+                        Text(
+                            text = stringResource(R.string.why_action),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
+        if (quarantined) {
+            Text(
+                text = stringResource(R.string.quarantined_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
         // M2c step 6: an incoming SMS with a conservatively detected
         // one-time code gets a one-tap copy affordance under the bubble.

@@ -107,7 +107,6 @@
     <string name="mode_combined">ترکیبی</string>
     <string name="cat_personal">شخصی</string>
     <string name="cat_banking">بانکی و رمز یکبارمصرف</string>
-    <string name="cat_service">خدماتی</string>
     <string name="cat_promotions">تبلیغاتی</string>
     <string name="cat_spam">اسپم و قرنطینه</string>
     <string name="filter_all">همه</string>
@@ -129,6 +128,7 @@
     <string name="folder_add_to">افزودن به پوشه</string>
     <string name="folder_remove_from">حذف از پوشه</string>
     <string name="folder_empty">گفتگویی در این پوشه نیست</string>
+    <string name="common_ok">باشه</string>
     <string name="common_cancel">لغو</string>
     <string name="common_save">ذخیره</string>
     <string name="trash_title">سطل زباله</string>
@@ -190,4 +190,31 @@
     <string name="notif_action_copy_code">کپی کد %1$s</string>
     <string name="otp_copy_code">کپی کد %1$s</string>
     <string name="otp_copied">کد کپی شد</string>
+
+    <!-- M3a step 6: Advisory labels, warnings, why-page, manual quarantine. -->
+    <string name="cat_promotion">تبلیغاتی</string>
+    <string name="cat_scam">احتمال کلاهبرداری</string>
+    <string name="cat_phishing">احتمال فیشینگ</string>
+    <string name="cat_service">خدماتی</string>
+    <string name="warn_suspicious">پیام مشکوک</string>
+    <string name="why_action">چرا؟</string>
+    <string name="why_title">چرا این پیام علامت خورد؟</string>
+    <string name="why_protected_note">این پیام تراکنشی تشخیص داده شد. همیشه در اینباکس می‌ماند و هرگز خودکار قرنطینه نمی‌شود.</string>
+    <string name="action_quarantine">قرنطینه کردن این پیام</string>
+    <string name="action_unquarantine">خروج از قرنطینه</string>
+    <string name="action_not_spam">اسپم نیست</string>
+    <string name="quarantined_label">قرنطینه‌شده</string>
+    <string name="reason_SHORT_URL_DETECTED">لینک کوتاه‌شده</string>
+    <string name="reason_KNOWN_PHISHING_DOMAIN">دامنه فیشینگ شناخته‌شده</string>
+    <string name="reason_PROMOTIONAL_OPT_OUT_MARKER">نشانه لغو تبلیغات</string>
+    <string name="reason_BULK_SENDER_PATTERN">الگوی فرستنده انبوه</string>
+    <string name="reason_REPEATED_SENDER_BURST">ارسال پرتعداد تکراری از فرستنده</string>
+    <string name="reason_PRIZE_OR_URGENT_MONEY_LANGUAGE">عبارات جایزه / پول فوری</string>
+    <string name="reason_SENDER_REPUTATION_HIGH_RISK">سابقه پرریسک فرستنده</string>
+    <string name="reason_SUSPICIOUS_USSD_ACTION">درخواست شماره‌گیری کد USSD</string>
+    <string name="reason_SUSPICIOUS_CALL_REQUEST">درخواست تماس با یک شماره</string>
+    <string name="reason_OTP_SHARING_REQUEST">درخواست اعلام رمز یکبار مصرف</string>
+    <string name="reason_SENDER_ID_CONTENT_MISMATCH">نام فرستنده با محتوا نمی‌خواند</string>
+    <string name="reason_MODEL_HIGH_SPAM_PROBABILITY">احتمال بالای اسپم از نظر مدل</string>
+    <string name="reason_PROMOTIONAL_OFFER">پیشنهاد تبلیغاتی</string>
 </resources>

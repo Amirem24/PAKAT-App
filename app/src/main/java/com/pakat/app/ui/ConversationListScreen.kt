@@ -797,6 +797,24 @@ private fun ConversationRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // M3a Advisory badge: the thread's strongest stored verdict.
+            val verdictLabelRes = categoryLabelRes(conversation.verdictCategory)
+            if (verdictLabelRes != null) {
+                Text(
+                    text = stringResource(verdictLabelRes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (
+                        conversation.verdictCategory ==
+                        com.pakat.core.domain.model.MessageCategory.PHISHING ||
+                        conversation.verdictCategory ==
+                        com.pakat.core.domain.model.MessageCategory.SCAM
+                    ) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {

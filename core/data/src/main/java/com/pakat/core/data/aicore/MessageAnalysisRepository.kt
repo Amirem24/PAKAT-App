@@ -112,16 +112,49 @@ class MessageAnalysisRepository(
     ): MessageVerdict? {
         val db = dbSession.awaitDatabase() ?: return null
         val row = db.messageMetadataDao().get(providerId, transportType) ?: return null
+        return rowToVerdict(row)
+    }
+
+    /**
+     * Batch verdicts + quarantine flags for a set of messages, keyed
+     * `"TRANSPORT:providerId"` — the thread screen's join. Messages
+     * without a stored verdict are absent from the maps.
+     */
+    suspend fun verdictsFor(
+        keys: List<Pair<Long, String>>,
+    ): Pair<Map<String, MessageVerdict>, Set<String>> {
+        val db = dbSession.awaitDatabase() ?: return emptyMap<String, MessageVerdict>() to emptySet()
+        val dao = db.messageMetadataDao()
+        val verdicts = mutableMapOf<String, MessageVerdict>()
+        val quarantined = mutableSetOf<String>()
+        for ((transport, ids) in keys.groupBy({ it.second }, { it.first })) {
+            for (row in dao.getByIds(transport, ids)) {
+                val key = "$transport:${row.providerId}"
+                rowToVerdict(row)?.let { verdicts[key] = it }
+                if (row.quarantined) quarantined += key
+            }
+        }
+        return verdicts to quarantined
+    }
+
+    private fun rowToVerdict(row: MessageMetadataEntity): MessageVerdict? {
         if (row.analyzedAtMillis == null) return null
         val category = row.aiCategory?.let {
             runCatching { MessageCategory.valueOf(it) }.getOrNull()
         } ?: MessageCategory.UNKNOWN
-        val risk = row.riskScore ?: 0.0
-        val flags = row.labelsCsv?.split(',')
-            ?.mapNotNull {
-                runCatching { WarningFlag.valueOf(it.trim()) }.getOrNull()
-            }
-            ?.toSet() ?: emptySet()
+        // "Not spam" feedback (§8.6 loop): the verdict stays on record
+        // (category + reasons), but the warning is user-dismissed.
+        val dismissed = row.note == NOT_SPAM_NOTE
+        val risk = if (dismissed) 0.0 else row.riskScore ?: 0.0
+        val flags = if (dismissed) {
+            emptySet()
+        } else {
+            row.labelsCsv?.split(',')
+                ?.mapNotNull {
+                    runCatching { WarningFlag.valueOf(it.trim()) }.getOrNull()
+                }
+                ?.toSet() ?: emptySet()
+        }
         val reasonCodes = row.reasonCodesCsv?.split(',')
             ?.map { it.trim() }
             ?.filter { it.isNotEmpty() } ?: emptyList()
@@ -139,6 +172,27 @@ class MessageAnalysisRepository(
             protectedTransactional = row.protectedFlag,
             warningFlags = flags,
         )
+    }
+
+    /**
+     * Records the user's "not spam" feedback for one message: the
+     * warning is dismissed and the feedback is stored on the row.
+     * (Learning a personal offset from feedback is M3b §6; M3a only
+     * records it and honours the dismissal.)
+     */
+    suspend fun recordNotSpam(providerId: Long, transportType: String) {
+        val db = dbSession.awaitDatabase() ?: return
+        val dao = db.messageMetadataDao()
+        if (dao.get(providerId, transportType) == null) {
+            dao.insertIfAbsent(
+                MessageMetadataEntity(
+                    providerId = providerId,
+                    transportType = transportType,
+                    discoveredAtMillis = System.currentTimeMillis(),
+                ),
+            )
+        }
+        dao.updateNote(providerId, transportType, NOT_SPAM_NOTE)
     }
 
     suspend fun quarantinedThreadIds(): Set<Long> {
@@ -168,5 +222,6 @@ class MessageAnalysisRepository(
 
     companion object {
         const val DEFAULT_BATCH = 300
+        const val NOT_SPAM_NOTE = "not_spam"
     }
 }

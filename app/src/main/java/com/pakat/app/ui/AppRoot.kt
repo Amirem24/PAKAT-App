@@ -52,6 +52,7 @@ fun AppRoot(
     contactProfileRepository: ContactProfileRepository,
     notificationPreferencesRepository: NotificationPreferencesRepository,
     scheduledMessageRepository: ScheduledMessageRepository,
+    messageAnalysisRepository: com.pakat.core.data.aicore.MessageAnalysisRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -72,6 +73,7 @@ fun AppRoot(
             contactProfileRepository = contactProfileRepository,
             notificationPreferencesRepository = notificationPreferencesRepository,
             scheduledMessageRepository = scheduledMessageRepository,
+            messageAnalysisRepository = messageAnalysisRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -107,6 +109,7 @@ private fun HomeRoot(
     contactProfileRepository: ContactProfileRepository,
     notificationPreferencesRepository: NotificationPreferencesRepository,
     scheduledMessageRepository: ScheduledMessageRepository,
+    messageAnalysisRepository: com.pakat.core.data.aicore.MessageAnalysisRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -169,6 +172,7 @@ private fun HomeRoot(
             simPreferencesRepository = simPreferencesRepository,
             reactionRepository = reactionRepository,
             scheduledMessageRepository = scheduledMessageRepository,
+            messageAnalysisRepository = messageAnalysisRepository,
             onBack = { destination = HomeDestination.List },
         )
         HomeDestination.Diagnostics -> Column {
