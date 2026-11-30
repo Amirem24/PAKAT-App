@@ -450,7 +450,6 @@ fun ConversationScreen(
                         }
                     }
                 }
-            }
         },
     ) { padding ->
         LazyColumn(
