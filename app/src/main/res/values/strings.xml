@@ -178,4 +178,13 @@
     <string name="contacts_notify_default">Default</string>
     <string name="contacts_notify_silent">Silent</string>
     <string name="contacts_notify_priority">Priority</string>
+    <string name="common_next">Next</string>
+    <string name="composer_schedule">Schedule</string>
+    <string name="schedule_pick_time">Pick a time</string>
+    <string name="schedule_in_past">That time is in the past — pick a future time.</string>
+    <string name="schedule_save_failed">Could not save the scheduled message.</string>
+    <string name="scheduled_for">Scheduled for %1$s</string>
+    <string name="scheduled_blocked_role">Waiting: PAKAT is not the default SMS app</string>
+    <string name="scheduled_blocked_sim">Waiting: the chosen SIM is gone — cancel and schedule again</string>
+    <string name="scheduled_failed">Scheduled send failed</string>
 </resources>

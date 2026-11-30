@@ -33,9 +33,28 @@ object PakatDatabaseFactory {
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
                 MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
-                MIGRATION_9_10, MIGRATION_10_11,
+                MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
             )
             .build()
+
+    /** v11 → v12: adds the §9 `scheduled_messages` table (additive only). */
+    val MIGRATION_11_12 = object : androidx.room.migration.Migration(11, 12) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `scheduled_messages` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`threadId` INTEGER NOT NULL, " +
+                    "`recipients` TEXT NOT NULL, " +
+                    "`body` TEXT NOT NULL, " +
+                    "`subscriptionId` INTEGER, " +
+                    "`sendAtMillis` INTEGER NOT NULL, " +
+                    "`wallTimeIso` TEXT NOT NULL, " +
+                    "`zoneId` TEXT NOT NULL, " +
+                    "`state` TEXT NOT NULL, " +
+                    "`failureReason` TEXT)",
+            )
+        }
+    }
 
     /** v10 → v11: adds the §10 `contact_profiles` table (additive only). */
     val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {

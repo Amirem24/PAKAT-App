@@ -39,6 +39,13 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun scheduledMessageRepository(
+        session: DbSession,
+    ): com.pakat.core.domain.repository.ScheduledMessageRepository =
+        com.pakat.core.data.scheduled.ScheduledMessageRepositoryImpl(session)
+
+    @Provides
+    @Singleton
     fun deviceContactsRepository(
         @ApplicationContext context: Context,
     ): com.pakat.core.domain.repository.DeviceContactsRepository =

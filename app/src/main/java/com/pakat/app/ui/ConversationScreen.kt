@@ -22,6 +22,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,9 +49,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
 import com.pakat.app.notif.OpenConversationTracker
+import com.pakat.app.work.ScheduledSendScheduler
+import com.pakat.core.domain.model.ScheduledMessage
+import com.pakat.core.domain.model.ScheduledMessageState
+import com.pakat.core.domain.model.ScheduledSendTime
+import com.pakat.core.domain.repository.ScheduledMessageRepository
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.model.Draft
 import com.pakat.core.domain.model.SearchNormalizer
@@ -96,6 +110,7 @@ fun ConversationScreen(
     draftRepository: DraftRepository,
     simPreferencesRepository: SimPreferencesRepository,
     reactionRepository: ReactionRepository,
+    scheduledMessageRepository: ScheduledMessageRepository,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -119,6 +134,11 @@ fun ConversationScreen(
 
     var reactions by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
     var reactionTarget by remember { mutableStateOf<ThreadMessage?>(null) }
+
+    var scheduledItems by remember { mutableStateOf<List<ScheduledMessage>>(emptyList()) }
+    var scheduleStep by remember { mutableStateOf(0) } // 0 closed, 1 date, 2 time
+    var scheduleDateMillis by remember { mutableStateOf<Long?>(null) }
+    var scheduleError by remember { mutableStateOf<String?>(null) }
 
     var chatSearchOpen by remember { mutableStateOf(false) }
     var chatQuery by remember { mutableStateOf("") }
@@ -157,6 +177,7 @@ fun ConversationScreen(
             messages.filter { it.transport == "sms" }.map { it.id },
             transport = "sms",
         )
+        scheduledItems = scheduledMessageRepository.listForThread(threadId)
     }
 
     /**
@@ -337,6 +358,13 @@ fun ConversationScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                scheduleError?.let { error ->
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (attachmentGone) {
                     Text(
                         text = stringResource(R.string.composer_attachment_gone),
@@ -365,12 +393,27 @@ fun ConversationScreen(
                             placeholder = { Text(stringResource(R.string.composer_hint)) },
                             maxLines = 5,
                         )
-                        TextButton(
-                            onClick = {
-                                attachmentPicker.launch(arrayOf("image/*", "video/*"))
-                            },
-                        ) {
-                            Text(stringResource(R.string.composer_attach))
+                        Row {
+                            TextButton(
+                                onClick = {
+                                    attachmentPicker.launch(arrayOf("image/*", "video/*"))
+                                },
+                            ) {
+                                Text(stringResource(R.string.composer_attach))
+                            }
+                            // §9 scheduled send: SMS-only scope (1:1, no
+                            // attachment) — groups/attachments send as MMS
+                            // and are not schedulable in this step.
+                            TextButton(
+                                enabled = text.isNotBlank() && attachmentUri == null &&
+                                    chosenSimId != null && !isGroup && !sending,
+                                onClick = {
+                                    scheduleError = null
+                                    scheduleStep = 1
+                                },
+                            ) {
+                                Text(stringResource(R.string.composer_schedule))
+                            }
                         }
                     }
                     Spacer(Modifier.width(8.dp))
@@ -515,6 +558,59 @@ fun ConversationScreen(
                     ) { Text("↓") }
                 }
             }
+            if (scheduledItems.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                ) {
+                    scheduledItems.forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.body,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = when (item.state) {
+                                        ScheduledMessageState.PENDING -> stringResource(
+                                            R.string.scheduled_for,
+                                            java.text.SimpleDateFormat(
+                                                "yyyy/MM/dd HH:mm",
+                                                java.util.Locale.US,
+                                            ).format(java.util.Date(item.sendAtMillis)),
+                                        )
+                                        ScheduledMessageState.BLOCKED_ROLE ->
+                                            stringResource(R.string.scheduled_blocked_role)
+                                        ScheduledMessageState.BLOCKED_SIM ->
+                                            stringResource(R.string.scheduled_blocked_sim)
+                                        ScheduledMessageState.FAILED ->
+                                            stringResource(R.string.scheduled_failed)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (item.state == ScheduledMessageState.PENDING) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        MaterialTheme.colorScheme.error
+                                    },
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        scheduledMessageRepository.cancel(item.id)
+                                        ScheduledSendScheduler.cancel(context, item.id)
+                                        reloadMessages()
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(R.string.common_cancel))
+                            }
+                        }
+                    }
+                }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
@@ -531,6 +627,105 @@ fun ConversationScreen(
                 }
             }
         }
+    }
+
+    if (scheduleStep == 1) {
+        val dateState = rememberDatePickerState(
+            initialSelectedDateMillis = System.currentTimeMillis(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { scheduleStep = 0 },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        scheduleDateMillis = dateState.selectedDateMillis
+                        if (scheduleDateMillis != null) scheduleStep = 2
+                    },
+                ) {
+                    Text(stringResource(R.string.common_next))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { scheduleStep = 0 }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        ) {
+            DatePicker(state = dateState, showModeToggle = false)
+        }
+    }
+
+    if (scheduleStep == 2) {
+        val now = LocalDateTime.now()
+        val timeState = rememberTimePickerState(
+            initialHour = now.hour,
+            initialMinute = now.minute,
+            is24Hour = true,
+        )
+        AlertDialog(
+            onDismissRequest = { scheduleStep = 0 },
+            title = { Text(stringResource(R.string.schedule_pick_time)) },
+            text = { TimePicker(state = timeState) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val pickedDate = scheduleDateMillis?.let { millis ->
+                            Instant.ofEpochMilli(millis)
+                                .atZone(ZoneId.of("UTC"))
+                                .toLocalDate()
+                        } ?: return@TextButton
+                        val wall = LocalDateTime.of(
+                            pickedDate,
+                            java.time.LocalTime.of(timeState.hour, timeState.minute),
+                        )
+                        val zone = ZoneId.systemDefault()
+                        val wallIso = wall.toString()
+                        val epoch = ScheduledSendTime.toEpochMillis(wallIso, zone.id)
+                        scheduleStep = 0
+                        if (epoch <= System.currentTimeMillis()) {
+                            scheduleError = context.getString(R.string.schedule_in_past)
+                            return@TextButton
+                        }
+                        val body = text
+                        val destination = addresses.firstOrNull() ?: return@TextButton
+                        val subId = chosenSimId ?: return@TextButton
+                        scope.launch {
+                            val draft = ScheduledMessage(
+                                threadId = threadId,
+                                recipients = listOf(destination),
+                                body = body,
+                                subscriptionId = subId,
+                                sendAtMillis = epoch,
+                                wallTimeIso = wallIso,
+                                zoneId = zone.id,
+                            )
+                            val newId = scheduledMessageRepository.schedule(draft)
+                            if (newId > 0) {
+                                ScheduledSendScheduler.enqueue(
+                                    context,
+                                    draft.copy(id = newId),
+                                )
+                                text = ""
+                                draftId?.let { draftRepository.deleteDraft(it) }
+                                draftId = null
+                                lastSavedBody = ""
+                                reloadMessages()
+                            } else {
+                                scheduleError =
+                                    context.getString(R.string.schedule_save_failed)
+                            }
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.composer_schedule))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { scheduleStep = 0 }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 
     reactionTarget?.let { target ->
