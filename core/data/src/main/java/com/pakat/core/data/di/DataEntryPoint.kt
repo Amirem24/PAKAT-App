@@ -19,4 +19,5 @@ interface DataEntryPoint {
     fun metadataReconciler(): MetadataReconciler
     fun searchIndexRepository(): SearchIndexRepository
     fun scheduledMessageRepository(): ScheduledMessageRepository
+    fun rulePackRepository(): com.pakat.core.data.aicore.RulePackRepository
 }
