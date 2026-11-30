@@ -39,6 +39,13 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun rulePackRepository(
+        @ApplicationContext context: Context,
+    ): com.pakat.core.data.aicore.RulePackRepository =
+        com.pakat.core.data.aicore.RulePackRepository(context)
+
+    @Provides
+    @Singleton
     fun scheduledMessageRepository(
         session: DbSession,
     ): com.pakat.core.domain.repository.ScheduledMessageRepository =
