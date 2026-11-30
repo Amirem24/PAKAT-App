@@ -18,6 +18,7 @@ import com.pakat.core.domain.repository.DraftRepository
 import com.pakat.core.domain.repository.FolderRepository
 import com.pakat.core.domain.repository.InboxPreferencesRepository
 import com.pakat.core.domain.repository.ReactionRepository
+import com.pakat.core.domain.repository.SearchIndexRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.domain.repository.TrashRepository
@@ -42,6 +43,7 @@ fun AppRoot(
     inboxPreferencesRepository: InboxPreferencesRepository,
     trashRepository: TrashRepository,
     reactionRepository: ReactionRepository,
+    searchIndexRepository: SearchIndexRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -57,6 +59,7 @@ fun AppRoot(
             inboxPreferencesRepository = inboxPreferencesRepository,
             trashRepository = trashRepository,
             reactionRepository = reactionRepository,
+            searchIndexRepository = searchIndexRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -72,6 +75,7 @@ private sealed interface HomeDestination {
     data object Diagnostics : HomeDestination
     data object Trash : HomeDestination
     data object Settings : HomeDestination
+    data object Search : HomeDestination
 }
 
 @Composable
@@ -85,6 +89,7 @@ private fun HomeRoot(
     inboxPreferencesRepository: InboxPreferencesRepository,
     trashRepository: TrashRepository,
     reactionRepository: ReactionRepository,
+    searchIndexRepository: SearchIndexRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -103,7 +108,17 @@ private fun HomeRoot(
             onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
             onOpenTrash = { destination = HomeDestination.Trash },
             onOpenSettings = { destination = HomeDestination.Settings },
+            onOpenSearch = { destination = HomeDestination.Search },
         )
+        HomeDestination.Search -> Column {
+            TextButton(onClick = { destination = HomeDestination.List }) {
+                Text(stringResource(R.string.common_back))
+            }
+            SearchScreen(
+                searchIndexRepository = searchIndexRepository,
+                onOpenThread = { destination = HomeDestination.Thread(it) },
+            )
+        }
         HomeDestination.Settings -> Column {
             TextButton(onClick = { destination = HomeDestination.List }) {
                 Text(stringResource(R.string.common_back))

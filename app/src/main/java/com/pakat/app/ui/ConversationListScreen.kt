@@ -94,6 +94,7 @@ fun ConversationListScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSearch: () -> Unit,
 ) {
     var allConversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
@@ -278,6 +279,9 @@ fun ConversationListScreen(
                         }
                         TextButton(onClick = onOpenSettings) {
                             Text(stringResource(R.string.settings_title))
+                        }
+                        TextButton(onClick = onOpenSearch) {
+                            Text(stringResource(R.string.search_title))
                         }
                     }
                 },
