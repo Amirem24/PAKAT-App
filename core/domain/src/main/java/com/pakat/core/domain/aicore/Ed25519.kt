@@ -22,10 +22,19 @@ object Ed25519 {
         (P - BigInteger.ONE) / BigInteger.valueOf(4),
         P,
     )
-    private val BASE = Point(
-        BigInteger("15112221349535400772501151409588531511454091681697610402214313265426246213009"),
-        BigInteger("46316835694926478169428394003475163141307993866256225615783033603165251855960"),
-    )
+    /**
+     * The base point, decoded from its canonical encoding
+     * (0x58 followed by 31 × 0x66) instead of typed-out coordinates —
+     * a single wrong digit in a 76-digit constant silently breaks
+     * every verification, which is exactly what the first version of
+     * this file shipped. Decoding keeps one source of truth.
+     */
+    private val BASE: Point by lazy {
+        val encoding = ByteArray(32) { index ->
+            if (index == 0) 0x58.toByte() else 0x66.toByte()
+        }
+        decodePoint(encoding) ?: error("base point must decode")
+    }
 
     private data class Point(val x: BigInteger, val y: BigInteger)
 
