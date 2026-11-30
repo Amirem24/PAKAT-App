@@ -1,6 +1,8 @@
 package com.pakat.app.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -41,9 +44,12 @@ import com.pakat.app.R
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.model.Draft
 import com.pakat.core.domain.model.SimInfo
+import com.pakat.core.domain.model.TapbackFormat
+import com.pakat.core.domain.model.TapbackVerb
 import com.pakat.core.domain.model.ThreadMessage
 import com.pakat.core.domain.repository.ConversationRepository
 import com.pakat.core.domain.repository.DraftRepository
+import com.pakat.core.domain.repository.ReactionRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.domain.sim.SimChoice
@@ -76,6 +82,7 @@ fun ConversationScreen(
     telephonyRepository: TelephonyRepository,
     draftRepository: DraftRepository,
     simPreferencesRepository: SimPreferencesRepository,
+    reactionRepository: ReactionRepository,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -97,8 +104,49 @@ fun ConversationScreen(
     var sendError by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
 
+    var reactions by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
+    var reactionTarget by remember { mutableStateOf<ThreadMessage?>(null) }
+
     suspend fun reloadMessages() {
         messages = telephonyRepository.listThreadMessages(threadId, limit = 300)
+        reactions = reactionRepository.reactionsFor(
+            messages.filter { it.transport == "sms" }.map { it.id },
+            transport = "sms",
+        )
+    }
+
+    /**
+     * Sets (or clears) the local reaction on [message] (§7.3). The
+     * reaction is local-only unless the Tapback-SMS setting is on, the
+     * emoji is one of the six known verbs, the thread is 1:1 and a SIM
+     * is resolved — only then is the Tapback text also sent as an SMS.
+     */
+    fun applyReaction(
+        message: ThreadMessage,
+        emoji: String?,
+        destination: String?,
+        subId: Int?,
+    ) {
+        scope.launch {
+            reactionRepository.setReaction(message.id, "sms", emoji)
+            reactions = if (emoji == null) {
+                reactions - message.id
+            } else {
+                reactions + (message.id to emoji)
+            }
+            val verb = emoji?.let { TapbackVerb.forEmoji(it) } ?: return@launch
+            if (destination == null || subId == null) return@launch
+            if (!reactionRepository.tapbackSmsEnabled()) return@launch
+            val tapbackText = TapbackFormat.format(verb, message.body)
+            SmsSender.send(context, destination, tapbackText, subId) { event ->
+                if (event is SmsSender.SendEvent.Sent) {
+                    scope.launch {
+                        telephonyRepository.insertSentSms(destination, tapbackText, subId)
+                        reloadMessages()
+                    }
+                }
+            }
+        }
     }
 
     LaunchedEffect(threadId) {
@@ -294,14 +342,68 @@ fun ConversationScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(messages, key = { "${it.transport}:${it.id}" }) { message ->
-                MessageBubble(message)
+                MessageBubble(
+                    message = message,
+                    reaction = reactions[message.id],
+                    onLongPress = {
+                        if (message.transport == "sms") reactionTarget = message
+                    },
+                )
             }
         }
     }
+
+    reactionTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { reactionTarget = null },
+            title = { Text(stringResource(R.string.reaction_picker_title)) },
+            text = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TapbackVerb.entries.forEach { verb ->
+                        TextButton(
+                            onClick = {
+                                reactionTarget = null
+                                applyReaction(
+                                    message = target,
+                                    emoji = verb.emoji,
+                                    destination = if (isGroup) null else addresses.firstOrNull(),
+                                    subId = chosenSimId,
+                                )
+                            },
+                        ) {
+                            Text(verb.emoji, style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (reactions.containsKey(target.id)) {
+                    TextButton(
+                        onClick = {
+                            reactionTarget = null
+                            applyReaction(target, null, null, null)
+                        },
+                    ) {
+                        Text(stringResource(R.string.reaction_remove))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { reactionTarget = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MessageBubble(message: ThreadMessage) {
+private fun MessageBubble(
+    message: ThreadMessage,
+    reaction: String?,
+    onLongPress: () -> Unit,
+) {
     val alignment = if (message.outgoing) Alignment.End else Alignment.Start
     val colors = if (message.outgoing) {
         MaterialTheme.colorScheme.primaryContainer
@@ -316,6 +418,7 @@ private fun MessageBubble(message: ThreadMessage) {
             modifier = Modifier
                 .clip(RoundedCornerShape(16.dp))
                 .background(colors)
+                .combinedClickable(onClick = {}, onLongClick = onLongPress)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Text(
@@ -325,10 +428,16 @@ private fun MessageBubble(message: ThreadMessage) {
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
-        Text(
-            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(message.timestampMillis)),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(message.timestampMillis)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (reaction != null) {
+                Spacer(Modifier.width(6.dp))
+                Text(text = reaction, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }

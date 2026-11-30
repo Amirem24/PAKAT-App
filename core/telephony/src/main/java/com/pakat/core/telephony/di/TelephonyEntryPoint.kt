@@ -1,5 +1,6 @@
 package com.pakat.core.telephony.di
 
+import com.pakat.core.domain.repository.ReactionRepository
 import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.telephony.notify.IncomingSmsNotifier
 import dagger.hilt.EntryPoint
@@ -15,6 +16,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface TelephonyEntryPoint {
     fun telephonyRepository(): TelephonyRepository
+    fun reactionRepository(): ReactionRepository
     fun incomingSmsNotifier(): IncomingSmsNotifier
     fun smsRoleManager(): com.pakat.core.telephony.role.SmsRoleManager
     fun systemBlockService(): com.pakat.core.domain.block.SystemBlockService

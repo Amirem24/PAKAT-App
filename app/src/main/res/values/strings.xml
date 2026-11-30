@@ -143,4 +143,9 @@
     <string name="trash_error_mms">Conversations with MMS can\'t be moved to Trash yet — their attachments can\'t be captured safely.</string>
     <string name="trash_error_generic">The operation didn\'t complete. Nothing was lost.</string>
     <string name="trash_messages_count">%1$d messages</string>
+    <string name="reaction_picker_title">React</string>
+    <string name="reaction_remove">Remove reaction</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_tapback_title">Send reactions as SMS (Tapback)</string>
+    <string name="settings_tapback_desc">Off by default. When on, reacting to a message also sends a text like Loved \"message\" to the other person. Their app may show it as a plain text.</string>
 </resources>
