@@ -70,4 +70,13 @@ object OtpDetector {
         if (hasWeakKeyword && candidates.size == 1) return candidates.single().first
         return null
     }
+
+    /**
+     * True when a strong OTP keyword is present (the §4.3
+     * HIGH_CONFIDENCE context half; the code half is [extractCode]).
+     */
+    fun hasStrongContext(body: String): Boolean {
+        val normalized = SearchNormalizer.normalize(body)
+        return STRONG_KEYWORDS.any { normalized.contains(it) }
+    }
 }
