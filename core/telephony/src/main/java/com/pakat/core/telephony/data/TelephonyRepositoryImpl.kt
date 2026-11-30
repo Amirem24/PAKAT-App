@@ -144,6 +144,84 @@ class TelephonyRepositoryImpl @Inject constructor(
             messages
         }
 
+    override suspend fun listMessagesForAnalysis(
+        limit: Int,
+    ): List<com.pakat.core.domain.model.AnalysisCandidate> =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.listMessagesForAnalysis")
+            val candidates = mutableListOf<com.pakat.core.domain.model.AnalysisCandidate>()
+            // SMS: full bodies straight from the Provider.
+            runCatching {
+                resolver.query(
+                    Telephony.Sms.CONTENT_URI,
+                    arrayOf(
+                        BaseColumns._ID,
+                        Telephony.Sms.THREAD_ID,
+                        Telephony.Sms.ADDRESS,
+                        Telephony.Sms.BODY,
+                        Telephony.Sms.DATE,
+                    ),
+                    null,
+                    null,
+                    "${Telephony.Sms.DATE} DESC",
+                )?.use { cursor ->
+                    while (cursor.moveToNext() && candidates.size < limit) {
+                        candidates += com.pakat.core.domain.model.AnalysisCandidate(
+                            providerId = cursor.getLong(0),
+                            transportType = "SMS",
+                            threadId = cursor.getLong(1),
+                            address = cursor.getString(2) ?: "",
+                            body = cursor.getString(3) ?: "",
+                            timestampMillis = cursor.getLong(4),
+                        )
+                    }
+                }
+            }
+            // MMS: subject + text parts via the preview reader
+            // (labels/warnings only for MMS in v1, §8.3.7).
+            runCatching {
+                resolver.query(
+                    Telephony.Mms.CONTENT_URI,
+                    arrayOf(
+                        BaseColumns._ID,
+                        Telephony.Mms.THREAD_ID,
+                        Telephony.Mms.DATE,
+                        Telephony.Mms.SUBJECT,
+                    ),
+                    null,
+                    null,
+                    "${Telephony.Mms.DATE} DESC",
+                )?.use { cursor ->
+                    var scanned = 0
+                    while (cursor.moveToNext() && scanned < MMS_ANALYSIS_SCAN_LIMIT) {
+                        scanned++
+                        val id = cursor.getLong(0)
+                        val uri = android.content.ContentUris.withAppendedId(
+                            Telephony.Mms.CONTENT_URI,
+                            id,
+                        )
+                        val preview =
+                            com.pakat.core.telephony.telephony.MmsPreviewReader
+                                .read(appContext, uri)
+                        val subject = cursor.getString(3)?.takeIf { it.isNotBlank() }
+                        val text = preview?.text?.takeIf { it.isNotBlank() }
+                        val body = listOfNotNull(subject, text)
+                            .joinToString("\n")
+                        if (body.isBlank()) continue
+                        candidates += com.pakat.core.domain.model.AnalysisCandidate(
+                            providerId = id,
+                            transportType = "MMS",
+                            threadId = cursor.getLong(1),
+                            address = preview?.sender ?: "",
+                            body = body,
+                            timestampMillis = cursor.getLong(2) * 1000L,
+                        )
+                    }
+                }
+            }
+            candidates.sortedByDescending { it.timestampMillis }.take(limit)
+        }
+
     override suspend fun listSmsForSearchIndex(limit: Int): List<IndexableMessage> =
         withContext(Dispatchers.IO) {
             ProviderAccessAudit.record("TelephonyRepository.listSmsForSearchIndex")
@@ -551,6 +629,9 @@ class TelephonyRepositoryImpl @Inject constructor(
         resolver.query(uri, arrayOf(BaseColumns._ID), null, null, null)?.use { it.count } ?: -1
 
     private companion object {
+        /** MMS rows scanned per analysis pass (preview reads are per-row). */
+        const val MMS_ANALYSIS_SCAN_LIMIT = 100
+
         const val RECENT_ROW_SCAN_LIMIT = 25
 
         /** Rows scanned by the conversation-list fallback (newest first). */

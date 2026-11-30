@@ -53,7 +53,7 @@ interface AppSettingsDao {
         ScheduledMessageEntity::class,
         SenderReputationEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {

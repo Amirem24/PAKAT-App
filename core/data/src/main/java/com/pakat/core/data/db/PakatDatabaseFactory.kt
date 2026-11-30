@@ -33,7 +33,7 @@ object PakatDatabaseFactory {
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
                 MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
-                MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+                MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
             )
             .build()
 
@@ -292,5 +292,18 @@ val MIGRATION_12_13 = object : androidx.room.migration.Migration(12, 13) {
                 "`recentRiskyCsv` TEXT NOT NULL, " +
                 "PRIMARY KEY(`addressKey`))",
         )
+    }
+}
+
+/** v13 → v14 (M3a step 5): verdict columns + thread id on message_metadata. */
+val MIGRATION_13_14 = object : androidx.room.migration.Migration(13, 14) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `message_metadata` ADD COLUMN `riskScore` REAL")
+        db.execSQL(
+            "ALTER TABLE `message_metadata` ADD COLUMN `protectedFlag` " +
+                "INTEGER NOT NULL DEFAULT 0",
+        )
+        db.execSQL("ALTER TABLE `message_metadata` ADD COLUMN `reasonCodesCsv` TEXT")
+        db.execSQL("ALTER TABLE `message_metadata` ADD COLUMN `threadId` INTEGER")
     }
 }

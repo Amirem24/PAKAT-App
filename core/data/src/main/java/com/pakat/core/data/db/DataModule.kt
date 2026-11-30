@@ -39,6 +39,22 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun messageAnalysisRepository(
+        session: DbSession,
+        telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
+        rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
+        reputationRepository:
+            com.pakat.core.domain.repository.SenderReputationRepository,
+    ): com.pakat.core.data.aicore.MessageAnalysisRepository =
+        com.pakat.core.data.aicore.MessageAnalysisRepository(
+            session,
+            telephonyRepository,
+            rulePackRepository,
+            reputationRepository,
+        )
+
+    @Provides
+    @Singleton
     fun rulePackRepository(
         @ApplicationContext context: Context,
     ): com.pakat.core.data.aicore.RulePackRepository =

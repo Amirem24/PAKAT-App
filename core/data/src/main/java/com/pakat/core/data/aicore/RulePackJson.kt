@@ -25,6 +25,7 @@ object RulePackJson {
     private const val MAX_RULES = 500
     private const val MAX_PATTERN_CHARS = 200
     private const val MAX_REGEX_CHARS = 120
+    private const val MAX_SENDERS = 200
 
     fun parse(json: String): Result {
         if (json.length > MAX_INPUT_CHARS) return Result.Rejected("pack too large")
@@ -48,7 +49,26 @@ object RulePackJson {
             if (!seenIds.add(rule.id)) return Result.Rejected("duplicate rule id ${rule.id}")
             rules += rule
         }
-        return Result.Ok(RulePack(packId = packId, version = version, rules = rules))
+        val senders = mutableSetOf<String>()
+        val sendersArray = root.optJSONArray("transactionalSenders")
+        if (sendersArray != null) {
+            if (sendersArray.length() > MAX_SENDERS) {
+                return Result.Rejected("too many transactional senders")
+            }
+            for (i in 0 until sendersArray.length()) {
+                val sender = sendersArray.optString(i).takeIf { it.isNotBlank() }
+                    ?: return Result.Rejected("transactional sender $i invalid")
+                senders += sender
+            }
+        }
+        return Result.Ok(
+            RulePack(
+                packId = packId,
+                version = version,
+                rules = rules,
+                transactionalSenders = senders,
+            ),
+        )
     }
 
     private fun parseRule(obj: JSONObject): Rule? {
