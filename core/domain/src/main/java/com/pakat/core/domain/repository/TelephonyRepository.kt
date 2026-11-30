@@ -74,4 +74,28 @@ interface TelephonyRepository {
      * Returns whether the row was written.
      */
     suspend fun insertSentSms(address: String, body: String, subscriptionId: Int?): Boolean
+
+    /**
+     * Every message of a thread in snapshot form (§7.4): content, time,
+     * read state, direction, SIM — the full capture a Trash snapshot
+     * stores before any deletion. Empty on Provider failure.
+     */
+    suspend fun listThreadForSnapshot(
+        threadId: Long,
+    ): List<com.pakat.core.domain.model.SnapshotMessage>
+
+    /** Deletes all SMS and MMS rows of a thread. True when nothing threw. */
+    suspend fun deleteThread(threadId: Long): Boolean
+
+    /**
+     * Re-inserts a snapshot SMS into the Provider (Trash restore, §7.4):
+     * original address/body/date/read state/direction preserved; the
+     * Provider assigns the (possibly new) thread id from the address.
+     */
+    suspend fun insertRestoredSms(
+        message: com.pakat.core.domain.model.SnapshotMessage,
+    ): Boolean
+
+    /** Whether an SMS with this address + exact timestamp + body already exists. */
+    suspend fun messageExists(address: String, body: String, timestampMillis: Long): Boolean
 }
