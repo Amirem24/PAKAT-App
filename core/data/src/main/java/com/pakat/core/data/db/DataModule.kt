@@ -39,6 +39,43 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun aiCoreInstaller(
+        @ApplicationContext context: Context,
+    ): com.pakat.core.data.aicore.AiCoreInstaller {
+        val appVersionCode = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+        }.getOrDefault(1)
+        return com.pakat.core.data.aicore.AiCoreInstaller(
+            context,
+            com.pakat.core.data.aicore.AiCoreInstaller.productionKeys(),
+            appVersionCode,
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun aiCoreSettingsRepository(
+        session: DbSession,
+    ): com.pakat.core.data.aicore.AiCoreSettingsRepository =
+        com.pakat.core.data.aicore.AiCoreSettingsRepository(session)
+
+    @Provides
+    @Singleton
+    fun aiCoreUpdater(
+        @ApplicationContext context: Context,
+        installer: com.pakat.core.data.aicore.AiCoreInstaller,
+        settings: com.pakat.core.data.aicore.AiCoreSettingsRepository,
+        rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
+    ): com.pakat.core.data.aicore.AiCoreUpdater =
+        com.pakat.core.data.aicore.AiCoreUpdater(
+            context,
+            installer,
+            settings,
+            rulePackRepository,
+        )
+
+    @Provides
+    @Singleton
     fun messageAnalysisRepository(
         session: DbSession,
         telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,

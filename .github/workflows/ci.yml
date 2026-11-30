@@ -39,7 +39,7 @@ jobs:
       # M0: build only. The milestone's real validation happens on physical devices
       # (spec 04 — M0 exit checklist); device-dependent tests are tracked as issues.
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace --no-daemon
+        run: ./gradlew testDebugUnitTest :core:domain:test --stacktrace --no-daemon
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon

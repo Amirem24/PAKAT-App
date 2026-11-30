@@ -20,9 +20,28 @@ class RulePackRepository(
 
     fun activePack(): RulePack {
         cached?.let { return it }
-        val loaded = loadBaseline()
+        val loaded = loadInstalled() ?: loadBaseline()
         cached = loaded
         return loaded
+    }
+
+    /** Drops the cache after an AI Core install/rollback (step 7). */
+    fun invalidate() {
+        cached = null
+    }
+
+    /**
+     * The signature-verified updated pack, when one is installed.
+     * Only packs that passed [AiCoreInstaller] ever reach this
+     * directory; a parse failure here still degrades to the baseline.
+     */
+    private fun loadInstalled(): RulePack? {
+        val file = java.io.File(context.filesDir, "aicore/current/rules/rules.json")
+        if (!file.exists()) return null
+        val parsed = runCatching {
+            RulePackJson.parse(file.readText())
+        }.getOrNull()
+        return (parsed as? RulePackJson.Result.Ok)?.pack
     }
 
     private fun loadBaseline(): RulePack {

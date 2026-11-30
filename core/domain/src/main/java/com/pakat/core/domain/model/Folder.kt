@@ -90,11 +90,20 @@ object ConversationCategorizer {
         return ConversationCategory.SERVICE
     }
 
-    /** A full phone number (≥10 digits after stripping) is a person. */
+    /**
+     * A full phone number (≥10 digits after stripping) is a person —
+     * except the known Iranian bulk-sender prefixes (989000*, 983000*,
+     * 985000*), which are service sender IDs, not people. The same
+     * prefixes are data in the AI rule pack (BULK_SENDER_PATTERN).
+     */
     private fun isPersonNumber(address: String): Boolean {
         if (address.any { it.isLetter() }) return false
-        return address.count { it.isDigit() } >= 10
+        val digits = address.filter { it.isDigit() }
+        if (digits.length < 10) return false
+        return BULK_PREFIXES.none { digits.startsWith(it) }
     }
+
+    private val BULK_PREFIXES = listOf("989000", "983000", "985000")
 }
 
 /** A smart-folder rule (§4.4 Folder): membership is computed, not stored. */
