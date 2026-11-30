@@ -24,15 +24,19 @@ class Ed25519Test {
     }
 
     @Test
-    fun rfcVector2OneByteMessage() {
+    fun opensslVectorOneByteMessage() {
+        // Generated with OpenSSL 3 (genpkey ED25519 + pkeyutl -sign
+        // -rawin over the single byte 0x72) — a cross-implementation
+        // vector that does not depend on hand-typed RFC hex strings.
         val publicKey = hex(
-            "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+            "8f04819b2c0092cd3ded3f7196866406fd3126f4c870a48f540bd4e4e3cc58a8",
         )
         val signature = hex(
-            "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da" +
-                "085ac1e43e82596a33b43e8e99511bb129be38bc9c617e6c8d35f26b547bf7c0d",
+            "d3f429405ffce522c94ff2d8b509eed3e40da3c7ba0b5d6c36c014586d04f9c0" +
+                "ecccc1a55ac42295006a1d93fce953cea0d5803ed87c7ff9435a79588b796302",
         )
         assertTrue(Ed25519.verify(publicKey, hex("72"), signature))
+        assertFalse(Ed25519.verify(publicKey, hex("73"), signature))
     }
 
     @Test
@@ -49,12 +53,13 @@ class Ed25519Test {
 
     @Test
     fun tamperedMessageFails() {
+        // The OpenSSL vector above with a different message byte.
         val publicKey = hex(
-            "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+            "8f04819b2c0092cd3ded3f7196866406fd3126f4c870a48f540bd4e4e3cc58a8",
         )
         val signature = hex(
-            "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da" +
-                "085ac1e43e82596a33b43e8e99511bb129be38bc9c617e6c8d35f26b547bf7c0d",
+            "d3f429405ffce522c94ff2d8b509eed3e40da3c7ba0b5d6c36c014586d04f9c0" +
+                "ecccc1a55ac42295006a1d93fce953cea0d5803ed87c7ff9435a79588b796302",
         )
         assertFalse(Ed25519.verify(publicKey, hex("73"), signature))
     }

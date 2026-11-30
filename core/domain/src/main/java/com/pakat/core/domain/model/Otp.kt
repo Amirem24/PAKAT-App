@@ -20,7 +20,11 @@ package com.pakat.core.domain.model
  */
 object OtpDetector {
 
-    private val CANDIDATE = Regex("""(?<![0-9,./])(\d{4,8})(?![0-9,./])""")
+    // A separator only disqualifies when it sits BETWEEN digits
+    // (dates 1403/09/15, amounts 50,000) — a code ending a sentence
+    // ("...is 483920.") is the most normal shape there is.
+    private val CANDIDATE =
+        Regex("""(?<![0-9])(?<![0-9][,./])(\d{4,8})(?![0-9])(?![,./][0-9])""")
 
     private val STRONG_KEYWORDS = listOf(
         "کد تایید",
