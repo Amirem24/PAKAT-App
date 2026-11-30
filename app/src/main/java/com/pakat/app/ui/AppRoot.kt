@@ -17,6 +17,7 @@ import com.pakat.core.domain.repository.ConversationRepository
 import com.pakat.core.domain.repository.DraftRepository
 import com.pakat.core.domain.repository.FolderRepository
 import com.pakat.core.domain.repository.InboxPreferencesRepository
+import com.pakat.core.domain.repository.ReactionRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.domain.repository.TrashRepository
@@ -40,6 +41,7 @@ fun AppRoot(
     folderRepository: FolderRepository,
     inboxPreferencesRepository: InboxPreferencesRepository,
     trashRepository: TrashRepository,
+    reactionRepository: ReactionRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -54,6 +56,7 @@ fun AppRoot(
             folderRepository = folderRepository,
             inboxPreferencesRepository = inboxPreferencesRepository,
             trashRepository = trashRepository,
+            reactionRepository = reactionRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -68,6 +71,7 @@ private sealed interface HomeDestination {
     data class Thread(val threadId: Long) : HomeDestination
     data object Diagnostics : HomeDestination
     data object Trash : HomeDestination
+    data object Settings : HomeDestination
 }
 
 @Composable
@@ -80,6 +84,7 @@ private fun HomeRoot(
     folderRepository: FolderRepository,
     inboxPreferencesRepository: InboxPreferencesRepository,
     trashRepository: TrashRepository,
+    reactionRepository: ReactionRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -97,7 +102,14 @@ private fun HomeRoot(
             onOpenThread = { destination = HomeDestination.Thread(it) },
             onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
             onOpenTrash = { destination = HomeDestination.Trash },
+            onOpenSettings = { destination = HomeDestination.Settings },
         )
+        HomeDestination.Settings -> Column {
+            TextButton(onClick = { destination = HomeDestination.List }) {
+                Text(stringResource(R.string.common_back))
+            }
+            SettingsScreen(reactionRepository = reactionRepository)
+        }
         HomeDestination.Trash -> Column {
             TextButton(onClick = { destination = HomeDestination.List }) {
                 Text(stringResource(R.string.common_back))
@@ -110,6 +122,7 @@ private fun HomeRoot(
             telephonyRepository = telephonyRepository,
             draftRepository = draftRepository,
             simPreferencesRepository = simPreferencesRepository,
+            reactionRepository = reactionRepository,
             onBack = { destination = HomeDestination.List },
         )
         HomeDestination.Diagnostics -> Column {

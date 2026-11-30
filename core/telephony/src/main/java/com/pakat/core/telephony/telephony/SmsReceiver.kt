@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
+import com.pakat.core.domain.model.AddressMatch
 import com.pakat.core.domain.model.IncomingSms
 import com.pakat.core.domain.model.InsertOutcome
+import com.pakat.core.domain.model.TapbackFormat
 import com.pakat.core.telephony.di.TelephonyEntryPoint
 import com.pakat.core.telephony.sms.UdhParser
 import dagger.hilt.android.EntryPointAccessors
@@ -105,6 +107,31 @@ class SmsReceiver : BroadcastReceiver() {
         receiveScope.launch {
             try {
                 for (sms in incoming) {
+                    // Tapback intake (§7.3): a text in a known Tapback
+                    // format whose quoted body matches a message in the
+                    // sender's one thread becomes a local reaction on
+                    // that message instead of a new Provider row. Any
+                    // doubt — unknown format, no/ambiguous thread, no
+                    // exact body match — and it stays a normal SMS.
+                    val consumedAsReaction = runCatching {
+                        consumeAsTapback(entryPoint, sms)
+                    }.getOrDefault(false)
+                    if (consumedAsReaction) {
+                        ReceivedSmsLog.record(
+                            ReceivedSms(
+                                sender = sms.sender,
+                                body = sms.body,
+                                timestamp = sms.timestampMillis,
+                                subscriptionId = sms.subscriptionId ?: INVALID_SUBSCRIPTION_ID,
+                                providerInserted = InsertOutcome.DUPLICATE,
+                                detail = "$broadcastDetail · tapback→reaction",
+                            ),
+                        )
+                        entryPoint.incomingSmsNotifier()
+                            .notifyIncomingSms(sms.sender, sms.body, sms.timestampMillis)
+                        continue
+                    }
+
                     // Provider insert first (fail-open): a failure is reported
                     // as FAILED, never thrown into the receive path (§6.1).
                     val outcome = runCatching {
@@ -132,6 +159,29 @@ class SmsReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    /**
+     * §7.3 confident-link check: the body parses as a Tapback, the sender
+     * maps to exactly one thread, and that thread holds an SMS whose body
+     * equals the quoted text exactly (the latest such message wins).
+     * Returns true only when the reaction was stored.
+     */
+    private suspend fun consumeAsTapback(
+        entryPoint: TelephonyEntryPoint,
+        sms: IncomingSms,
+    ): Boolean {
+        val (verb, quotedBody) = TapbackFormat.parse(sms.body) ?: return false
+        val telephony = entryPoint.telephonyRepository()
+        val threads = telephony.listConversations()
+            .filter { summary -> summary.addresses.any { AddressMatch.matches(it, sms.sender) } }
+        if (threads.size != 1) return false
+        val original = telephony.listThreadMessages(threads.single().threadId, limit = 300)
+            .filter { it.transport == "sms" && it.body == quotedBody }
+            .maxByOrNull { it.timestampMillis }
+            ?: return false
+        return entryPoint.reactionRepository()
+            .setReaction(original.id, "sms", verb.emoji)
     }
 
     private companion object {
