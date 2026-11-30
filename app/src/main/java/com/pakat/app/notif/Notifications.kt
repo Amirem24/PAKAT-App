@@ -52,7 +52,9 @@ object Notifications {
 
     const val ACTION_MARK_READ = "com.pakat.app.notif.MARK_READ"
     const val ACTION_REPLY = "com.pakat.app.notif.REPLY"
+    const val ACTION_COPY_CODE = "com.pakat.app.notif.COPY_CODE"
     const val EXTRA_SENDER = "sender"
+    const val EXTRA_CODE = "code"
     const val REMOTE_INPUT_REPLY = "pakat_reply_text"
 
     private const val GROUP_CONVERSATIONS = "pakat_conversations"
@@ -65,6 +67,9 @@ object Notifications {
     /** Last known §11 routing per sender (set on each incoming message). */
     private val preferences = ConcurrentHashMap<String, ContactNotifyPreference>()
 
+    /** Latest detected OTP code per sender (M2c step 6), for the copy action. */
+    private val otpCodes = ConcurrentHashMap<String, String>()
+
     @Volatile
     private var privacy: LockScreenPrivacy = LockScreenPrivacy.FULL
 
@@ -75,12 +80,14 @@ object Notifications {
         timestamp: Long,
         preference: ContactNotifyPreference = ContactNotifyPreference.DEFAULT,
         lockScreenPrivacy: LockScreenPrivacy = LockScreenPrivacy.FULL,
+        otpCode: String? = null,
     ) {
         val appContext = context.applicationContext
         if (!canPost(appContext)) return
         ensureChannels(appContext)
         preferences[sender] = preference
         privacy = lockScreenPrivacy
+        if (otpCode != null) otpCodes[sender] = otpCode else otpCodes.remove(sender)
 
         val person = Person.Builder().setName(sender).build()
         val messages = history.computeIfAbsent(sender) { mutableListOf() }
@@ -112,6 +119,7 @@ object Notifications {
         NotificationManagerCompat.from(context.applicationContext)
             .cancel(conversationId(sender))
         history.remove(sender)
+        otpCodes.remove(sender)
     }
 
     private fun postConversation(appContext: Context, sender: String) {
@@ -142,6 +150,10 @@ object Notifications {
             .setContentIntent(contentIntent(appContext))
             .addAction(markReadAction(appContext, sender))
             .addAction(replyAction(appContext, sender))
+            .apply {
+                // M2c step 6: a detected one-time code gets a copy action.
+                otpCodes[sender]?.let { code -> addAction(copyCodeAction(appContext, sender, code)) }
+            }
             .apply { if (shortcutId != null) setShortcutId(shortcutId) }
             .apply { applyPrivacy(appContext, sender) }
             .build()
@@ -234,6 +246,29 @@ object Notifications {
             ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut)
             shortcutId
         }.getOrNull()
+    }
+
+    private fun copyCodeAction(
+        appContext: Context,
+        sender: String,
+        code: String,
+    ): NotificationCompat.Action {
+        val intent = Intent(appContext, NotificationActionReceiver::class.java).apply {
+            action = ACTION_COPY_CODE
+            putExtra(EXTRA_SENDER, sender)
+            putExtra(EXTRA_CODE, code)
+        }
+        val pending = PendingIntent.getBroadcast(
+            appContext,
+            conversationId(sender) * 4 + 2,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Action.Builder(
+            0,
+            appContext.getString(R.string.notif_action_copy_code, code),
+            pending,
+        ).build()
     }
 
     private fun markReadAction(appContext: Context, sender: String): NotificationCompat.Action {

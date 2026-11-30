@@ -814,5 +814,35 @@ private fun MessageBubble(
                 Text(text = reaction, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        // M2c step 6: an incoming SMS with a conservatively detected
+        // one-time code gets a one-tap copy affordance under the bubble.
+        if (!message.outgoing && message.transport == "sms") {
+            val otpCode = remember(message.id, message.body) {
+                com.pakat.core.domain.model.OtpDetector.extractCode(message.body)
+            }
+            if (otpCode != null) {
+                val bubbleContext = LocalContext.current
+                var copied by remember(message.id) { mutableStateOf(false) }
+                TextButton(
+                    onClick = {
+                        val clipboard = bubbleContext
+                            .getSystemService(android.content.ClipboardManager::class.java)
+                        clipboard?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("otp", otpCode),
+                        )
+                        copied = true
+                    },
+                ) {
+                    Text(
+                        text = if (copied) {
+                            stringResource(R.string.otp_copied)
+                        } else {
+                            stringResource(R.string.otp_copy_code, otpCode)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        }
     }
 }
