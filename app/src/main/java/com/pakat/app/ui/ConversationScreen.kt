@@ -1,5 +1,9 @@
 package com.pakat.app.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -55,9 +59,13 @@ import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.domain.sim.SimChoice
 import com.pakat.core.domain.sim.SimChoiceResolver
 import com.pakat.core.domain.sim.SimDisplayName
+import com.pakat.core.telephony.mms.MmsAttachment
+import com.pakat.core.telephony.mms.MmsSender
 import com.pakat.core.telephony.sms.SmsSender
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,8 +79,10 @@ import java.util.Locale
  *   SIM blocks sending behind an explicit pick — never a silent switch.
  * - A sent SMS is written to the Provider's sent box by the app (the
  *   platform does not do it for the default SMS app).
- * - Group threads are read-only here; group sending lands with the MMS
- *   step (M2b step 5).
+ * - Attachments and group threads go through the MMS path (§6.3,
+ *   MmsSender/mmslib); the draft persists the attachment reference and
+ *   an unreadable reference is reported, never silently sent (§9).
+ * - Long-press a message for the local reaction picker (§7.3).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,6 +116,25 @@ fun ConversationScreen(
 
     var reactions by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
     var reactionTarget by remember { mutableStateOf<ThreadMessage?>(null) }
+
+    var attachmentUri by remember { mutableStateOf<Uri?>(null) }
+    var lastSavedAttachment by remember { mutableStateOf<String?>(null) }
+    var attachmentGone by remember { mutableStateOf(false) }
+
+    val attachmentPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            attachmentGone = false
+            attachmentUri = uri
+        }
+    }
 
     suspend fun reloadMessages() {
         messages = telephonyRepository.listThreadMessages(threadId, limit = 300)
@@ -161,6 +190,24 @@ fun ConversationScreen(
             text = draft.body
             draftId = draft.id
             lastSavedBody = draft.body
+            // §9: a stored attachment reference that no longer resolves
+            // is reported, never silently dropped or sent.
+            val storedAttachment = draft.attachmentUris.firstOrNull()
+            if (storedAttachment != null) {
+                val candidate = Uri.parse(storedAttachment)
+                val readable = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(candidate)
+                            ?.use { true } ?: false
+                    }.getOrDefault(false)
+                }
+                if (readable) {
+                    attachmentUri = candidate
+                    lastSavedAttachment = storedAttachment
+                } else {
+                    attachmentGone = true
+                }
+            }
         }
         draftLoaded = true
         // Opening the conversation marks it read (first recipient key —
@@ -170,15 +217,20 @@ fun ConversationScreen(
         }
     }
 
-    // Debounced draft autosave (§9). Blank text removes the draft.
-    LaunchedEffect(text, simOverride) {
+    // Debounced draft autosave (§9): text + chosen SIM + attachment
+    // reference. Blank text with no attachment removes the draft.
+    LaunchedEffect(text, simOverride, attachmentUri) {
         if (!draftLoaded) return@LaunchedEffect
         delay(600)
-        if (text == lastSavedBody) return@LaunchedEffect
-        if (text.isBlank()) {
+        val attachmentString = attachmentUri?.toString()
+        if (text == lastSavedBody && attachmentString == lastSavedAttachment) {
+            return@LaunchedEffect
+        }
+        if (text.isBlank() && attachmentUri == null) {
             draftId?.let { draftRepository.deleteDraft(it) }
             draftId = null
             lastSavedBody = ""
+            lastSavedAttachment = null
         } else {
             val saved = draftRepository.saveDraft(
                 Draft(
@@ -186,11 +238,13 @@ fun ConversationScreen(
                     recipients = conversation?.summary?.addresses.orEmpty(),
                     body = text,
                     simSubscriptionId = simOverride,
+                    attachmentUris = listOfNotNull(attachmentString),
                     updatedAtMillis = System.currentTimeMillis(),
                 ),
             )
             if (saved) {
                 lastSavedBody = text
+                lastSavedAttachment = attachmentString
                 if (draftId == null) {
                     draftId = draftRepository.draftForThread(threadId)?.id
                 }
@@ -236,11 +290,6 @@ fun ConversationScreen(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 when {
-                    isGroup -> Text(
-                        text = stringResource(R.string.composer_group_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     choice is SimChoice.StoredSimGone -> Text(
                         text = stringResource(R.string.composer_sim_gone),
                         style = MaterialTheme.typography.bodySmall,
@@ -259,16 +308,43 @@ fun ConversationScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                if (!isGroup) {
-                    Row(verticalAlignment = Alignment.Bottom) {
+                if (attachmentGone) {
+                    Text(
+                        text = stringResource(R.string.composer_attachment_gone),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                attachmentUri?.let { uri ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = uri.lastPathSegment ?: uri.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { attachmentUri = null }) {
+                            Text(stringResource(R.string.composer_attachment_remove))
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(modifier = Modifier.weight(1f)) {
                         OutlinedTextField(
                             value = text,
                             onValueChange = { text = it },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(stringResource(R.string.composer_hint)) },
                             maxLines = 5,
                         )
-                        Spacer(Modifier.width(8.dp))
+                        TextButton(
+                            onClick = {
+                                attachmentPicker.launch(arrayOf("image/*", "video/*"))
+                            },
+                        ) {
+                            Text(stringResource(R.string.composer_attach))
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
                         Column {
                             Box {
                                 TextButton(
@@ -299,31 +375,72 @@ fun ConversationScreen(
                                 }
                             }
                             Button(
-                                enabled = text.isNotBlank() && chosenSimId != null && !sending,
+                                enabled = (text.isNotBlank() || attachmentUri != null) &&
+                                    chosenSimId != null && !sending,
                                 onClick = {
-                                    val destination = addresses.firstOrNull() ?: return@Button
                                     val body = text
                                     val subId = chosenSimId ?: return@Button
+                                    val attach = attachmentUri
                                     sending = true
                                     sendError = null
-                                    SmsSender.send(context, destination, body, subId) { event ->
-                                        when (event) {
-                                            is SmsSender.SendEvent.Sent -> {
-                                                sending = false
-                                                text = ""
-                                                scope.launch {
-                                                    telephonyRepository.insertSentSms(destination, body, subId)
+                                    if (attach != null || isGroup) {
+                                        // MMS path (§6.3): an attachment, or a
+                                        // group thread (group = MMS here). The
+                                        // library writes the Provider row itself.
+                                        val mmsAttachment = attach?.let { uri ->
+                                            MmsAttachment(
+                                                uri = uri,
+                                                mimeType = context.contentResolver.getType(uri),
+                                                displayName = uri.lastPathSegment,
+                                            )
+                                        }
+                                        val destinations = addresses
+                                        scope.launch {
+                                            when (
+                                                val result = MmsSender.send(
+                                                    context, destinations, body, mmsAttachment, subId,
+                                                )
+                                            ) {
+                                                is MmsSender.Result.HandedOff -> {
+                                                    text = ""
+                                                    attachmentUri = null
                                                     draftId?.let { draftRepository.deleteDraft(it) }
                                                     draftId = null
                                                     lastSavedBody = ""
+                                                    lastSavedAttachment = null
+                                                    delay(1500)
                                                     reloadMessages()
+                                                    sending = false
+                                                }
+                                                is MmsSender.Result.Failed -> {
+                                                    sending = false
+                                                    sendError = result.reason
                                                 }
                                             }
-                                            is SmsSender.SendEvent.Failed -> {
-                                                sending = false
-                                                sendError = event.reason
+                                        }
+                                    } else {
+                                        val destination = addresses.firstOrNull()
+                                            ?: return@Button
+                                        SmsSender.send(context, destination, body, subId) { event ->
+                                            when (event) {
+                                                is SmsSender.SendEvent.Sent -> {
+                                                    sending = false
+                                                    text = ""
+                                                    scope.launch {
+                                                        telephonyRepository.insertSentSms(destination, body, subId)
+                                                        draftId?.let { draftRepository.deleteDraft(it) }
+                                                        draftId = null
+                                                        lastSavedBody = ""
+                                                        lastSavedAttachment = null
+                                                        reloadMessages()
+                                                    }
+                                                }
+                                                is SmsSender.SendEvent.Failed -> {
+                                                    sending = false
+                                                    sendError = event.reason
+                                                }
+                                                else -> Unit
                                             }
-                                            else -> Unit
                                         }
                                     }
                                 },
@@ -333,7 +450,6 @@ fun ConversationScreen(
                         }
                     }
                 }
-            }
         },
     ) { padding ->
         LazyColumn(
