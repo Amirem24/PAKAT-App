@@ -107,7 +107,6 @@
     <string name="mode_combined">Combined</string>
     <string name="cat_personal">Personal</string>
     <string name="cat_banking">Banking &amp; OTP</string>
-    <string name="cat_service">Service</string>
     <string name="cat_promotions">Promotions</string>
     <string name="cat_spam">Spam &amp; Quarantine</string>
     <string name="filter_all">All</string>
@@ -196,7 +195,6 @@
     <string name="cat_promotion">Promotion</string>
     <string name="cat_scam">Possible scam</string>
     <string name="cat_phishing">Possible phishing</string>
-    <string name="cat_banking">Banking / OTP</string>
     <string name="cat_service">Service</string>
     <string name="warn_suspicious">Suspicious message</string>
     <string name="why_action">Why?</string>

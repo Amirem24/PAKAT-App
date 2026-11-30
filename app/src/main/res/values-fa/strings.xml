@@ -107,7 +107,6 @@
     <string name="mode_combined">ترکیبی</string>
     <string name="cat_personal">شخصی</string>
     <string name="cat_banking">بانکی و رمز یکبارمصرف</string>
-    <string name="cat_service">خدماتی</string>
     <string name="cat_promotions">تبلیغاتی</string>
     <string name="cat_spam">اسپم و قرنطینه</string>
     <string name="filter_all">همه</string>
@@ -196,7 +195,6 @@
     <string name="cat_promotion">تبلیغاتی</string>
     <string name="cat_scam">احتمال کلاهبرداری</string>
     <string name="cat_phishing">احتمال فیشینگ</string>
-    <string name="cat_banking">بانکی / رمز یکبار مصرف</string>
     <string name="cat_service">خدماتی</string>
     <string name="warn_suspicious">پیام مشکوک</string>
     <string name="why_action">چرا؟</string>
