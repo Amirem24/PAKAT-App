@@ -32,6 +32,9 @@ data class Conversation(
     val contactName: String? = null,
     /** True when any message in this thread is manually quarantined (§7.2). */
     val hasQuarantinedMessages: Boolean = false,
+    /** Strongest stored verdict in this thread (Advisory list badge). */
+    val verdictCategory: MessageCategory? = null,
+    val verdictRisk: Double = 0.0,
 ) {
     val threadId: Long get() = summary.threadId
 

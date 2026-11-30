@@ -53,11 +53,30 @@ class ConversationRepositoryImpl(
                         ?.quarantinedThreadIds()?.toSet()
                 }.getOrNull().orEmpty()
             }
+            // Strongest stored verdict per thread (Advisory badges) —
+            // one batched query over the visible thread ids.
+            val threadVerdictsDeferred = async {
+                runCatching {
+                    val ids = summariesDeferred.await().map { it.threadId }
+                    if (ids.isEmpty()) {
+                        emptyMap()
+                    } else {
+                        session.awaitDatabase()?.messageMetadataDao()
+                            ?.verdictRowsForThreads(ids)
+                            ?.groupBy { it.threadId }
+                            ?.mapValues { (_, rows) ->
+                                rows.maxByOrNull { it.riskScore ?: 0.0 }
+                            }
+                            ?: emptyMap()
+                    }
+                }.getOrNull().orEmpty()
+            }
             val summaries = summariesDeferred.await()
             val overlays = overlaysDeferred.await()
             val profiles = profilesDeferred.await()
             val deviceContacts = deviceContactsDeferred.await()
             val quarantinedThreads = quarantinedThreadsDeferred.await()
+            val threadVerdicts = threadVerdictsDeferred.await()
             summaries.map { summary ->
                 val overlay = overlays[summary.threadId]
                 val contactName = if (
@@ -87,6 +106,14 @@ class ConversationRepositoryImpl(
                     simSubscriptionId = overlay?.simSubscriptionId,
                     contactName = contactName,
                     hasQuarantinedMessages = summary.threadId in quarantinedThreads,
+                    verdictCategory = threadVerdicts[summary.threadId]
+                        ?.aiCategory?.let {
+                            runCatching {
+                                com.pakat.core.domain.model.MessageCategory.valueOf(it)
+                            }.getOrNull()
+                        },
+                    verdictRisk = threadVerdicts[summary.threadId]
+                        ?.riskScore ?: 0.0,
                 )
             }
         }

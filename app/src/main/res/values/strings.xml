@@ -129,6 +129,7 @@
     <string name="folder_add_to">Add to folder</string>
     <string name="folder_remove_from">Remove from folder</string>
     <string name="folder_empty">No conversations in this folder</string>
+    <string name="common_ok">OK</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_save">Save</string>
     <string name="trash_title">Trash</string>
@@ -190,4 +191,32 @@
     <string name="notif_action_copy_code">Copy code %1$s</string>
     <string name="otp_copy_code">Copy code %1$s</string>
     <string name="otp_copied">Code copied</string>
+
+    <!-- M3a step 6: Advisory labels, warnings, why-page, manual quarantine. -->
+    <string name="cat_promotion">Promotion</string>
+    <string name="cat_scam">Possible scam</string>
+    <string name="cat_phishing">Possible phishing</string>
+    <string name="cat_banking">Banking / OTP</string>
+    <string name="cat_service">Service</string>
+    <string name="warn_suspicious">Suspicious message</string>
+    <string name="why_action">Why?</string>
+    <string name="why_title">Why was this flagged?</string>
+    <string name="why_protected_note">This message was recognised as transactional. It always stays in your inbox and is never quarantined automatically.</string>
+    <string name="action_quarantine">Quarantine this message</string>
+    <string name="action_unquarantine">Remove from quarantine</string>
+    <string name="action_not_spam">Not spam</string>
+    <string name="quarantined_label">Quarantined</string>
+    <string name="reason_SHORT_URL_DETECTED">Shortened link</string>
+    <string name="reason_KNOWN_PHISHING_DOMAIN">Known phishing domain</string>
+    <string name="reason_PROMOTIONAL_OPT_OUT_MARKER">Promotional opt-out marker</string>
+    <string name="reason_BULK_SENDER_PATTERN">Bulk-sender pattern</string>
+    <string name="reason_REPEATED_SENDER_BURST">Repeated sender burst</string>
+    <string name="reason_PRIZE_OR_URGENT_MONEY_LANGUAGE">Prize / urgent money language</string>
+    <string name="reason_SENDER_REPUTATION_HIGH_RISK">Sender reputation is high-risk</string>
+    <string name="reason_SUSPICIOUS_USSD_ACTION">Asks you to dial a USSD code</string>
+    <string name="reason_SUSPICIOUS_CALL_REQUEST">Asks you to call a number</string>
+    <string name="reason_OTP_SHARING_REQUEST">Asks you to share a one-time code</string>
+    <string name="reason_SENDER_ID_CONTENT_MISMATCH">Sender name does not match the content</string>
+    <string name="reason_MODEL_HIGH_SPAM_PROBABILITY">Model flagged high spam probability</string>
+    <string name="reason_PROMOTIONAL_OFFER">Promotional offer</string>
 </resources>

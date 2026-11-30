@@ -96,4 +96,28 @@ interface MessageMetadataDao {
             "WHERE providerId = :providerId AND transportType = :transportType",
     )
     suspend fun setQuarantined(providerId: Long, transportType: String, quarantined: Boolean)
+
+    /** Batch row load for one transport (thread-screen verdict join). */
+    @Query(
+        "SELECT * FROM message_metadata WHERE transportType = :transportType " +
+            "AND providerId IN (:providerIds)",
+    )
+    suspend fun getByIds(
+        transportType: String,
+        providerIds: List<Long>,
+    ): List<MessageMetadataEntity>
+
+    /** Verdict rows for a set of threads (list-screen badge join). */
+    @Query(
+        "SELECT * FROM message_metadata WHERE threadId IN (:threadIds) " +
+            "AND analyzedAtMillis IS NOT NULL",
+    )
+    suspend fun verdictRowsForThreads(threadIds: List<Long>): List<MessageMetadataEntity>
+
+    /** User feedback marker (the note column carries `not_spam`). */
+    @Query(
+        "UPDATE message_metadata SET note = :note " +
+            "WHERE providerId = :providerId AND transportType = :transportType",
+    )
+    suspend fun updateNote(providerId: Long, transportType: String, note: String?)
 }
