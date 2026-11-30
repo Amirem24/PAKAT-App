@@ -12,13 +12,13 @@ import java.security.MessageDigest
  */
 object Ed25519 {
 
-    private val P: BigInteger = BigInteger.TWO.pow(255) - BigInteger.valueOf(19)
-    private val L: BigInteger = BigInteger.TWO.pow(252) +
+    private val P: BigInteger = BigInteger.valueOf(2).pow(255) - BigInteger.valueOf(19)
+    private val L: BigInteger = BigInteger.valueOf(2).pow(252) +
         BigInteger("27742317777372353535851937790883648493")
     private val D: BigInteger = mod(
         BigInteger.valueOf(-121665) * modInverse(BigInteger.valueOf(121666)),
     )
-    private val SQRT_M1: BigInteger = BigInteger.TWO.modPow(
+    private val SQRT_M1: BigInteger = BigInteger.valueOf(2).modPow(
         (P - BigInteger.ONE) / BigInteger.valueOf(4),
         P,
     )

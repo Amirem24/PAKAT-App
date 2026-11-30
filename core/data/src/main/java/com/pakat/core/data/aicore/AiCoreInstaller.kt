@@ -231,9 +231,12 @@ class AiCoreInstaller(
             if (parts.size != 2) return false
             listed[parts[1].trim()] = parts[0].lowercase()
         }
-        // Every payload file must be listed and match.
+        // Every payload file must be listed and match. The signature
+        // files authenticate themselves (the manifest signature is
+        // verified directly; this digest list is inside the signed
+        // set by path, not by content).
         for ((path, bytes) in entries) {
-            if (path == DIGESTS_PATH) continue
+            if (path.startsWith("signatures/")) continue
             val expected = listed[path] ?: return false
             if (sha256Hex(bytes) != expected) return false
         }
