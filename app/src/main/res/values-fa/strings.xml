@@ -167,4 +167,15 @@
     <string name="contacts_category">دسته</string>
     <string name="contacts_favorite">موردعلاقه</string>
     <string name="contacts_trusted">فرستنده مورداعتماد</string>
+    <string name="notif_channel_messages_silent">پیام‌ها (بی‌صدا)</string>
+    <string name="notif_generic_new_message">پیام جدید</string>
+    <string name="settings_privacy_title">حریم خصوصی صفحه قفل</string>
+    <string name="settings_privacy_desc">اعلان‌ها وقتی گوشی قفل است چه چیزی را نشان دهند.</string>
+    <string name="settings_privacy_full">نمایش فرستنده و پیام</string>
+    <string name="settings_privacy_sender">فقط فرستنده</string>
+    <string name="settings_privacy_hidden">پنهان کردن همه‌چیز</string>
+    <string name="contacts_notify">اعلان‌ها</string>
+    <string name="contacts_notify_default">پیش‌فرض</string>
+    <string name="contacts_notify_silent">بی‌صدا</string>
+    <string name="contacts_notify_priority">اولویت‌دار</string>
 </resources>

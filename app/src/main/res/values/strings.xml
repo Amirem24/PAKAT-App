@@ -167,4 +167,15 @@
     <string name="contacts_category">Category</string>
     <string name="contacts_favorite">Favorite</string>
     <string name="contacts_trusted">Trusted sender</string>
+    <string name="notif_channel_messages_silent">Messages (silent)</string>
+    <string name="notif_generic_new_message">New message</string>
+    <string name="settings_privacy_title">Lock screen privacy</string>
+    <string name="settings_privacy_desc">What notifications reveal while the phone is locked.</string>
+    <string name="settings_privacy_full">Show sender and message</string>
+    <string name="settings_privacy_sender">Show sender only</string>
+    <string name="settings_privacy_hidden">Hide everything</string>
+    <string name="contacts_notify">Notifications</string>
+    <string name="contacts_notify_default">Default</string>
+    <string name="contacts_notify_silent">Silent</string>
+    <string name="contacts_notify_priority">Priority</string>
 </resources>

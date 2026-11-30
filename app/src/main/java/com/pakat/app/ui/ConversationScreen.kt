@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.app.notif.OpenConversationTracker
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.model.Draft
 import com.pakat.core.domain.model.SearchNormalizer
@@ -267,6 +269,15 @@ fun ConversationScreen(
 
     val addresses = conversation?.summary?.addresses.orEmpty()
     val isGroup = addresses.size > 1
+
+    // §11: while this thread is on screen its notifications are
+    // suppressed — the user is looking at the messages arrive.
+    LaunchedEffect(addresses) {
+        if (addresses.isNotEmpty()) OpenConversationTracker.setOpen(addresses)
+    }
+    DisposableEffect(Unit) {
+        onDispose { OpenConversationTracker.clear() }
+    }
     val choice: SimChoice = simOverride?.let { SimChoice.Chosen(it, SimChoice.Source.CONVERSATION) }
         ?: SimChoiceResolver.resolve(
             conversationSim = conversation?.simSubscriptionId,

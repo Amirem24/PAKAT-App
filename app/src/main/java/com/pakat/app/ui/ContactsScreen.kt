@@ -125,6 +125,12 @@ fun ContactsScreen(
         var category by remember(number) { mutableStateOf(existing?.category ?: "") }
         var favorite by remember(number) { mutableStateOf(existing?.favorite ?: false) }
         var trusted by remember(number) { mutableStateOf(existing?.trusted ?: false) }
+        var notifyPreference by remember(number) {
+            mutableStateOf(
+                existing?.notifyPreference
+                    ?: com.pakat.core.domain.model.ContactNotifyPreference.DEFAULT,
+            )
+        }
         AlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(name) },
@@ -160,6 +166,30 @@ fun ContactsScreen(
                         )
                         Switch(checked = trusted, onCheckedChange = { trusted = it })
                     }
+                    Text(
+                        text = stringResource(R.string.contacts_notify),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Row {
+                        com.pakat.core.domain.model.ContactNotifyPreference.entries.forEach { candidate ->
+                            TextButton(onClick = { notifyPreference = candidate }) {
+                                Text(
+                                    text = (if (candidate == notifyPreference) "● " else "○ ") +
+                                        stringResource(
+                                            when (candidate) {
+                                                com.pakat.core.domain.model.ContactNotifyPreference.DEFAULT ->
+                                                    R.string.contacts_notify_default
+                                                com.pakat.core.domain.model.ContactNotifyPreference.SILENT ->
+                                                    R.string.contacts_notify_silent
+                                                com.pakat.core.domain.model.ContactNotifyPreference.PRIORITY ->
+                                                    R.string.contacts_notify_priority
+                                            },
+                                        ),
+                                )
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -174,8 +204,7 @@ fun ContactsScreen(
                                     favorite = favorite,
                                     category = category,
                                     trusted = trusted,
-                                    notifyPreference = existing?.notifyPreference
-                                        ?: com.pakat.core.domain.model.ContactNotifyPreference.DEFAULT,
+                                    notifyPreference = notifyPreference,
                                 ),
                             )
                             reload()
