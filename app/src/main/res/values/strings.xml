@@ -151,4 +151,12 @@
     <string name="composer_attach">Attach</string>
     <string name="composer_attachment_remove">Remove</string>
     <string name="composer_attachment_gone">The attachment saved with this draft is no longer available, so it was removed. Nothing was sent.</string>
+    <string name="search_title">Search</string>
+    <string name="search_hint">Search messages</string>
+    <string name="search_sender_hint">Filter by sender (optional)</string>
+    <string name="search_no_results">No results</string>
+    <string name="search_indexed_count">%1$d messages indexed</string>
+    <string name="search_voice">Voice</string>
+    <string name="search_voice_unavailable">Voice search is unavailable on this device (no speech service).</string>
+    <string name="search_in_chat_hint">Search in this conversation</string>
 </resources>

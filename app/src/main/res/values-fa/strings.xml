@@ -151,4 +151,12 @@
     <string name="composer_attach">پیوست</string>
     <string name="composer_attachment_remove">حذف</string>
     <string name="composer_attachment_gone">پیوست ذخیره‌شده با این پیش‌نویس دیگر در دسترس نیست و حذف شد. چیزی ارسال نشده است.</string>
+    <string name="search_title">جست‌وجو</string>
+    <string name="search_hint">جست‌وجو در پیام‌ها</string>
+    <string name="search_sender_hint">فیلتر بر اساس فرستنده (اختیاری)</string>
+    <string name="search_no_results">نتیجه‌ای نیست</string>
+    <string name="search_indexed_count">%1$d پیام نمایه شده</string>
+    <string name="search_voice">صوتی</string>
+    <string name="search_voice_unavailable">جست‌وجوی صوتی در این دستگاه در دسترس نیست (سرویس گفتار ندارد).</string>
+    <string name="search_in_chat_hint">جست‌وجو در این گفتگو</string>
 </resources>

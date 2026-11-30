@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.pakat.app.R
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.model.Draft
+import com.pakat.core.domain.model.SearchNormalizer
 import com.pakat.core.domain.model.SimInfo
 import com.pakat.core.domain.model.TapbackFormat
 import com.pakat.core.domain.model.TapbackVerb
@@ -116,6 +117,18 @@ fun ConversationScreen(
 
     var reactions by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
     var reactionTarget by remember { mutableStateOf<ThreadMessage?>(null) }
+
+    var chatSearchOpen by remember { mutableStateOf(false) }
+    var chatQuery by remember { mutableStateOf("") }
+    var matchCursor by remember { mutableStateOf(0) }
+    val matchIndices: List<Int> = if (chatQuery.isBlank()) {
+        emptyList()
+    } else {
+        val needle = SearchNormalizer.normalize(chatQuery)
+        messages.indices.filter {
+            SearchNormalizer.normalize(messages[it].body).contains(needle)
+        }
+    }
 
     var attachmentUri by remember { mutableStateOf<Uri?>(null) }
     var lastSavedAttachment by remember { mutableStateOf<String?>(null) }
@@ -279,6 +292,11 @@ fun ConversationScreen(
                 title = { Text(conversation?.displayTitle.orEmpty()) },
                 navigationIcon = {
                     TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+                },
+                actions = {
+                    TextButton(onClick = { chatSearchOpen = !chatSearchOpen }) {
+                        Text(stringResource(R.string.search_title))
+                    }
                 },
             )
         },
@@ -452,19 +470,54 @@ fun ConversationScreen(
                 }
         },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            items(messages, key = { "${it.transport}:${it.id}" }) { message ->
-                MessageBubble(
-                    message = message,
-                    reaction = reactions[message.id],
-                    onLongPress = {
-                        if (message.transport == "sms") reactionTarget = message
-                    },
-                )
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (chatSearchOpen) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = chatQuery,
+                        onValueChange = { chatQuery = it; matchCursor = 0 },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text(stringResource(R.string.search_in_chat_hint)) },
+                        singleLine = true,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (matchIndices.isEmpty()) "0" else "${matchCursor + 1}/${matchIndices.size}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(
+                        enabled = matchIndices.isNotEmpty(),
+                        onClick = {
+                            matchCursor = (matchCursor - 1 + matchIndices.size) % matchIndices.size
+                            scope.launch { listState.scrollToItem(matchIndices[matchCursor]) }
+                        },
+                    ) { Text("↑") }
+                    TextButton(
+                        enabled = matchIndices.isNotEmpty(),
+                        onClick = {
+                            matchCursor = (matchCursor + 1) % matchIndices.size
+                            scope.launch { listState.scrollToItem(matchIndices[matchCursor]) }
+                        },
+                    ) { Text("↓") }
+                }
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                items(messages, key = { "${it.transport}:${it.id}" }) { message ->
+                    MessageBubble(
+                        message = message,
+                        reaction = reactions[message.id],
+                        onLongPress = {
+                            if (message.transport == "sms") reactionTarget = message
+                        },
+                    )
+                }
             }
         }
     }
