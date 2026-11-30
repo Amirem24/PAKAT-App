@@ -65,10 +65,6 @@ import com.pakat.core.domain.repository.FolderRepository
 import com.pakat.core.domain.repository.InboxPreferencesRepository
 import com.pakat.core.domain.repository.TrashRepository
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 /**
  * The inbox in its three §7.1 layouts — Classic (one list, visible
@@ -836,16 +832,6 @@ private fun ConversationRow(
     }
 }
 
-/** Today → time; this year → day/month; older → full date. Locale-driven (fa gets Jalali). */
-private fun formatListTime(timestampMillis: Long): String {
-    if (timestampMillis <= 0) return ""
-    val now = Calendar.getInstance()
-    val then = Calendar.getInstance().apply { timeInMillis = timestampMillis }
-    val pattern = when {
-        now.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
-            now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR) -> "HH:mm"
-        now.get(Calendar.YEAR) == then.get(Calendar.YEAR) -> "d MMM"
-        else -> "yyyy/MM/dd"
-    }
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(timestampMillis))
-}
+/** Today → time; this year → day/month; older → full date (§2 entry point; fa renders Jalali). */
+private fun formatListTime(timestampMillis: Long): String =
+    PakatDates.listTimestamp(timestampMillis)

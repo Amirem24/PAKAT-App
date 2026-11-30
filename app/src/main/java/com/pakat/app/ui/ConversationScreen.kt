@@ -83,9 +83,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * One conversation (§7.1) with the composer (§9 drafts, §6.5 SIM choice):
@@ -576,10 +573,7 @@ fun ConversationScreen(
                                     text = when (item.state) {
                                         ScheduledMessageState.PENDING -> stringResource(
                                             R.string.scheduled_for,
-                                            java.text.SimpleDateFormat(
-                                                "yyyy/MM/dd HH:mm",
-                                                java.util.Locale.US,
-                                            ).format(java.util.Date(item.sendAtMillis)),
+                                            PakatDates.dateTime(item.sendAtMillis),
                                         )
                                         ScheduledMessageState.BLOCKED_ROLE ->
                                             stringResource(R.string.scheduled_blocked_role)
@@ -805,7 +799,7 @@ private fun MessageBubble(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(message.timestampMillis)),
+                text = PakatDates.time(message.timestampMillis),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
