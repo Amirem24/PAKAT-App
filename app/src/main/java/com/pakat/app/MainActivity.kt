@@ -83,6 +83,18 @@ class MainActivity : ComponentActivity() {
     lateinit var messageAnalysisRepository: com.pakat.core.data.aicore.MessageAnalysisRepository
 
     @Inject
+    lateinit var rulePackRepository: com.pakat.core.data.aicore.RulePackRepository
+
+    @Inject
+    lateinit var aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller
+
+    @Inject
+    lateinit var aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository
+
+    @Inject
+    lateinit var aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater
+
+    @Inject
     lateinit var deviceContactsRepository: com.pakat.core.domain.repository.DeviceContactsRepository
 
     @Inject
@@ -151,6 +163,10 @@ class MainActivity : ComponentActivity() {
                         reactionRepository = reactionRepository,
                         scheduledMessageRepository = scheduledMessageRepository,
                         messageAnalysisRepository = messageAnalysisRepository,
+                        rulePackRepository = rulePackRepository,
+                        aiCoreInstaller = aiCoreInstaller,
+                        aiCoreSettingsRepository = aiCoreSettingsRepository,
+                        aiCoreUpdater = aiCoreUpdater,
                         searchIndexRepository = searchIndexRepository,
                         deviceContactsRepository = deviceContactsRepository,
                         contactProfileRepository = contactProfileRepository,

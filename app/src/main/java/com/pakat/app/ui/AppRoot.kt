@@ -53,6 +53,10 @@ fun AppRoot(
     notificationPreferencesRepository: NotificationPreferencesRepository,
     scheduledMessageRepository: ScheduledMessageRepository,
     messageAnalysisRepository: com.pakat.core.data.aicore.MessageAnalysisRepository,
+    rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
+    aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
+    aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
+    aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -74,6 +78,10 @@ fun AppRoot(
             notificationPreferencesRepository = notificationPreferencesRepository,
             scheduledMessageRepository = scheduledMessageRepository,
             messageAnalysisRepository = messageAnalysisRepository,
+            rulePackRepository = rulePackRepository,
+            aiCoreInstaller = aiCoreInstaller,
+            aiCoreSettingsRepository = aiCoreSettingsRepository,
+            aiCoreUpdater = aiCoreUpdater,
         )
         else -> RoleGateScreen(
             state = state,
@@ -110,6 +118,10 @@ private fun HomeRoot(
     notificationPreferencesRepository: NotificationPreferencesRepository,
     scheduledMessageRepository: ScheduledMessageRepository,
     messageAnalysisRepository: com.pakat.core.data.aicore.MessageAnalysisRepository,
+    rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
+    aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
+    aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
+    aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -156,6 +168,10 @@ private fun HomeRoot(
             SettingsScreen(
                 reactionRepository = reactionRepository,
                 notificationPreferencesRepository = notificationPreferencesRepository,
+                rulePackRepository = rulePackRepository,
+                aiCoreInstaller = aiCoreInstaller,
+                aiCoreSettingsRepository = aiCoreSettingsRepository,
+                aiCoreUpdater = aiCoreUpdater,
             )
         }
         HomeDestination.Trash -> Column {

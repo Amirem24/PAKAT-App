@@ -217,4 +217,20 @@
     <string name="reason_SENDER_ID_CONTENT_MISMATCH">نام فرستنده با محتوا نمی‌خواند</string>
     <string name="reason_MODEL_HIGH_SPAM_PROBABILITY">احتمال بالای اسپم از نظر مدل</string>
     <string name="reason_PROMOTIONAL_OFFER">پیشنهاد تبلیغاتی</string>
+
+    <!-- M3a step 7: AI Core updates. -->
+    <string name="aicore_title">هسته هوشمند (قوانین اسپم)</string>
+    <string name="aicore_active_pack">بسته فعال: %1$s نسخه %2$d</string>
+    <string name="aicore_installed_version">آپدیت نصب‌شده: %1$s</string>
+    <string name="aicore_consent">اجازه آپدیت هسته هوشمند</string>
+    <string name="aicore_consent_desc">خاموش یعنی اپ هرگز با سرور آپدیت تماس نمی‌گیرد. تحلیل همیشه روی خود گوشی انجام می‌شود.</string>
+    <string name="aicore_wifi_only">فقط با وای‌فای</string>
+    <string name="aicore_check">بررسی آپدیت</string>
+    <string name="aicore_checking">در حال بررسی…</string>
+    <string name="aicore_up_to_date">از قبل به‌روز است</string>
+    <string name="aicore_updated">به‌روز شد به %1$s</string>
+    <string name="aicore_not_consented">آپدیت خاموش است — اول سوییچ بالا را روشن کنید</string>
+    <string name="aicore_skipped_metered">رد شد: روی وای‌فای نیستید</string>
+    <string name="aicore_failed">آپدیت ناموفق: %1$s</string>
+    <string name="aicore_changelog_title">چه چیزی عوض شد</string>
 </resources>

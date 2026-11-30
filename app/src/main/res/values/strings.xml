@@ -217,4 +217,20 @@
     <string name="reason_SENDER_ID_CONTENT_MISMATCH">Sender name does not match the content</string>
     <string name="reason_MODEL_HIGH_SPAM_PROBABILITY">Model flagged high spam probability</string>
     <string name="reason_PROMOTIONAL_OFFER">Promotional offer</string>
+
+    <!-- M3a step 7: AI Core updates. -->
+    <string name="aicore_title">AI Core (spam rules)</string>
+    <string name="aicore_active_pack">Active pack: %1$s v%2$d</string>
+    <string name="aicore_installed_version">Installed update: %1$s</string>
+    <string name="aicore_consent">Allow AI Core updates</string>
+    <string name="aicore_consent_desc">Off means the app never contacts the update server. Analysis always runs on your device.</string>
+    <string name="aicore_wifi_only">Wi-Fi only</string>
+    <string name="aicore_check">Check for updates</string>
+    <string name="aicore_checking">Checking…</string>
+    <string name="aicore_up_to_date">Already up to date</string>
+    <string name="aicore_updated">Updated to %1$s</string>
+    <string name="aicore_not_consented">Updates are off — turn on the switch above first</string>
+    <string name="aicore_skipped_metered">Skipped: not on Wi-Fi</string>
+    <string name="aicore_failed">Update failed: %1$s</string>
+    <string name="aicore_changelog_title">What changed</string>
 </resources>
