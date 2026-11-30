@@ -58,10 +58,12 @@ import com.pakat.core.domain.model.Folder
 import com.pakat.core.domain.model.InboxMode
 import com.pakat.core.domain.model.SmartFolderMatcher
 import com.pakat.core.domain.model.SmartRule
+import com.pakat.core.domain.model.TrashOutcome
 import com.pakat.core.domain.repository.ConversationOrganisationRepository
 import com.pakat.core.domain.repository.ConversationRepository
 import com.pakat.core.domain.repository.FolderRepository
 import com.pakat.core.domain.repository.InboxPreferencesRepository
+import com.pakat.core.domain.repository.TrashRepository
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -87,8 +89,10 @@ fun ConversationListScreen(
     organisationRepository: ConversationOrganisationRepository,
     folderRepository: FolderRepository,
     inboxPreferencesRepository: InboxPreferencesRepository,
+    trashRepository: TrashRepository,
     onOpenThread: (Long) -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     var allConversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
@@ -104,12 +108,16 @@ fun ConversationListScreen(
     var showNewFolder by remember { mutableStateOf(false) }
     var showAddToFolder by remember { mutableStateOf(false) }
     var folderToEdit by remember { mutableStateOf<Folder?>(null) }
+    var showTrashConfirm by remember { mutableStateOf(false) }
+    var trashError by remember { mutableStateOf<TrashOutcome?>(null) }
+    var retentionDays by remember { mutableStateOf(30) }
     val scope = rememberCoroutineScope()
 
     suspend fun reload() {
         allConversations = conversationRepository.listConversations()
         folders = folderRepository.listFolders()
         quarantineCount = conversationRepository.quarantinedMessageCount()
+        retentionDays = trashRepository.retentionDays()
         memberships = folders.filter { it.smartRule == null }
             .associate { it.id to folderRepository.folderThreadIds(it.id) }
         mode = inboxPreferencesRepository.inboxMode()
@@ -208,6 +216,9 @@ fun ConversationListScreen(
                                 Text(stringResource(R.string.folder_remove_from))
                             }
                         }
+                        TextButton(onClick = { showTrashConfirm = true }) {
+                            Text(stringResource(R.string.action_delete))
+                        }
                         TextButton(onClick = { showAddToFolder = true }) {
                             Text(stringResource(R.string.folder_add_to))
                         }
@@ -257,6 +268,9 @@ fun ConversationListScreen(
                                     if (showArchived) R.string.conv_title else R.string.archive_title,
                                 ),
                             )
+                        }
+                        TextButton(onClick = onOpenTrash) {
+                            Text(stringResource(R.string.trash_title))
                         }
                         TextButton(onClick = onOpenDiagnostics) {
                             Text(stringResource(R.string.conv_diagnostics))
@@ -376,6 +390,64 @@ fun ConversationListScreen(
             onPick = { target ->
                 showAddToFolder = false
                 applyBulk { id -> folderRepository.setMembership(target.id, id, true) }
+            },
+        )
+    }
+
+    if (showTrashConfirm) {
+        AlertDialog(
+            onDismissRequest = { showTrashConfirm = false },
+            title = { Text(stringResource(R.string.trash_confirm_title)) },
+            text = { Text(stringResource(R.string.trash_confirm_body, retentionDays)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showTrashConfirm = false
+                        val targets = selection.toList()
+                        selection = emptySet()
+                        scope.launch {
+                            var firstError: TrashOutcome? = null
+                            targets.forEach { id ->
+                                val outcome = trashRepository.trashConversation(id)
+                                if (outcome != TrashOutcome.Success && firstError == null) {
+                                    firstError = outcome
+                                }
+                            }
+                            trashError = firstError
+                            reload()
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTrashConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    trashError?.let { outcome ->
+        AlertDialog(
+            onDismissRequest = { trashError = null },
+            title = { Text(stringResource(R.string.trash_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        when (outcome) {
+                            TrashOutcome.DbUnhealthy -> R.string.trash_error_db
+                            TrashOutcome.ContainsMms -> R.string.trash_error_mms
+                            else -> R.string.trash_error_generic
+                        },
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { trashError = null }) {
+                    Text(stringResource(R.string.action_close))
+                }
             },
         )
     }

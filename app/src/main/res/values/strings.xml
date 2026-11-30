@@ -131,4 +131,16 @@
     <string name="folder_empty">No conversations in this folder</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_save">Save</string>
+    <string name="trash_title">Trash</string>
+    <string name="action_delete">Delete</string>
+    <string name="trash_empty">Trash is empty</string>
+    <string name="trash_confirm_title">Move to Trash?</string>
+    <string name="trash_confirm_body">The conversation is snapshotted into Trash first, then removed from your messages. You can restore it within %1$d days.</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_delete_forever">Delete forever</string>
+    <string name="trash_delete_forever_confirm">This cannot be undone — the snapshot is permanently deleted.</string>
+    <string name="trash_error_db">The encrypted database is not healthy, so nothing was deleted.</string>
+    <string name="trash_error_mms">Conversations with MMS can\'t be moved to Trash yet — their attachments can\'t be captured safely.</string>
+    <string name="trash_error_generic">The operation didn\'t complete. Nothing was lost.</string>
+    <string name="trash_messages_count">%1$d messages</string>
 </resources>

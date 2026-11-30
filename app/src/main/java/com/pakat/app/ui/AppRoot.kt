@@ -19,6 +19,7 @@ import com.pakat.core.domain.repository.FolderRepository
 import com.pakat.core.domain.repository.InboxPreferencesRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
+import com.pakat.core.domain.repository.TrashRepository
 
 /**
  * Root switch:
@@ -38,6 +39,7 @@ fun AppRoot(
     simPreferencesRepository: SimPreferencesRepository,
     folderRepository: FolderRepository,
     inboxPreferencesRepository: InboxPreferencesRepository,
+    trashRepository: TrashRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -51,6 +53,7 @@ fun AppRoot(
             simPreferencesRepository = simPreferencesRepository,
             folderRepository = folderRepository,
             inboxPreferencesRepository = inboxPreferencesRepository,
+            trashRepository = trashRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -64,6 +67,7 @@ private sealed interface HomeDestination {
     data object List : HomeDestination
     data class Thread(val threadId: Long) : HomeDestination
     data object Diagnostics : HomeDestination
+    data object Trash : HomeDestination
 }
 
 @Composable
@@ -75,6 +79,7 @@ private fun HomeRoot(
     simPreferencesRepository: SimPreferencesRepository,
     folderRepository: FolderRepository,
     inboxPreferencesRepository: InboxPreferencesRepository,
+    trashRepository: TrashRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -88,9 +93,17 @@ private fun HomeRoot(
             organisationRepository = organisationRepository,
             folderRepository = folderRepository,
             inboxPreferencesRepository = inboxPreferencesRepository,
+            trashRepository = trashRepository,
             onOpenThread = { destination = HomeDestination.Thread(it) },
             onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
+            onOpenTrash = { destination = HomeDestination.Trash },
         )
+        HomeDestination.Trash -> Column {
+            TextButton(onClick = { destination = HomeDestination.List }) {
+                Text(stringResource(R.string.common_back))
+            }
+            TrashScreen(trashRepository = trashRepository)
+        }
         is HomeDestination.Thread -> ConversationScreen(
             threadId = current.threadId,
             conversationRepository = conversationRepository,
