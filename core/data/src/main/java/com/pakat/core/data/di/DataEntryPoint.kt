@@ -20,4 +20,6 @@ interface DataEntryPoint {
     fun searchIndexRepository(): SearchIndexRepository
     fun scheduledMessageRepository(): ScheduledMessageRepository
     fun rulePackRepository(): com.pakat.core.data.aicore.RulePackRepository
+    fun senderReputationRepository():
+        com.pakat.core.domain.repository.SenderReputationRepository
 }

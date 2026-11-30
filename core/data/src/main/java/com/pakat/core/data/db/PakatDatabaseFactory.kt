@@ -33,7 +33,7 @@ object PakatDatabaseFactory {
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
                 MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
-                MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
+                MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
             )
             .build()
 
@@ -277,4 +277,20 @@ object PakatDatabaseFactory {
     private const val VERIFIED_VERSION_PREFIX = "verified_version_"
 
     private const val HEALTH_PROBE_KEY = "__health_probe__"
+}
+
+/** v12 → v13 (M3a step 4): sender_reputation aggregates (spec 02 §7). */
+val MIGRATION_12_13 = object : androidx.room.migration.Migration(12, 13) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `sender_reputation` (" +
+                "`addressKey` TEXT NOT NULL, " +
+                "`totalAnalyzed` INTEGER NOT NULL, " +
+                "`riskyCount` INTEGER NOT NULL, " +
+                "`promoCount` INTEGER NOT NULL, " +
+                "`protectedCount` INTEGER NOT NULL, " +
+                "`recentRiskyCsv` TEXT NOT NULL, " +
+                "PRIMARY KEY(`addressKey`))",
+        )
+    }
 }
