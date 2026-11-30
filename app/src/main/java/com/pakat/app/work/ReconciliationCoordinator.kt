@@ -34,6 +34,8 @@ class ReconciliationCoordinator @Inject constructor(
     private val roleManager: SmsRoleManager,
     private val dbSession: DbSession,
     private val reconciler: MetadataReconciler,
+    private val scheduledMessageRepository:
+        com.pakat.core.domain.repository.ScheduledMessageRepository,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -55,6 +57,12 @@ class ReconciliationCoordinator @Inject constructor(
         // Search indexing rides the same trigger (§8): incremental and
         // idempotent, so this is a cheap no-op once the index is warm.
         SearchIndexWorker.enqueue(context)
+        // Scheduled sends requeue on the same trigger (§9): covers the
+        // reboot backstop and role re-grant after a BLOCKED_ROLE wait,
+        // and recomputes instants after a timezone change.
+        scope.launch {
+            ScheduledSendScheduler.requeueRequeueable(context, scheduledMessageRepository)
+        }
     }
 
     private fun enqueuePeriodic() {

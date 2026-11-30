@@ -21,6 +21,7 @@ import com.pakat.core.domain.repository.ReactionRepository
 import com.pakat.core.domain.repository.ContactProfileRepository
 import com.pakat.core.domain.repository.DeviceContactsRepository
 import com.pakat.core.domain.repository.NotificationPreferencesRepository
+import com.pakat.core.domain.repository.ScheduledMessageRepository
 import com.pakat.core.domain.repository.SearchIndexRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
@@ -50,6 +51,7 @@ fun AppRoot(
     deviceContactsRepository: DeviceContactsRepository,
     contactProfileRepository: ContactProfileRepository,
     notificationPreferencesRepository: NotificationPreferencesRepository,
+    scheduledMessageRepository: ScheduledMessageRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -69,6 +71,7 @@ fun AppRoot(
             deviceContactsRepository = deviceContactsRepository,
             contactProfileRepository = contactProfileRepository,
             notificationPreferencesRepository = notificationPreferencesRepository,
+            scheduledMessageRepository = scheduledMessageRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -103,6 +106,7 @@ private fun HomeRoot(
     deviceContactsRepository: DeviceContactsRepository,
     contactProfileRepository: ContactProfileRepository,
     notificationPreferencesRepository: NotificationPreferencesRepository,
+    scheduledMessageRepository: ScheduledMessageRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -164,6 +168,7 @@ private fun HomeRoot(
             draftRepository = draftRepository,
             simPreferencesRepository = simPreferencesRepository,
             reactionRepository = reactionRepository,
+            scheduledMessageRepository = scheduledMessageRepository,
             onBack = { destination = HomeDestination.List },
         )
         HomeDestination.Diagnostics -> Column {

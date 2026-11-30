@@ -74,6 +74,9 @@ class MainActivity : ComponentActivity() {
     lateinit var reactionRepository: com.pakat.core.domain.repository.ReactionRepository
 
     @Inject
+    lateinit var scheduledMessageRepository: com.pakat.core.domain.repository.ScheduledMessageRepository
+
+    @Inject
     lateinit var searchIndexRepository: com.pakat.core.domain.repository.SearchIndexRepository
 
     @Inject
@@ -143,6 +146,7 @@ class MainActivity : ComponentActivity() {
                         inboxPreferencesRepository = inboxPreferencesRepository,
                         trashRepository = trashRepository,
                         reactionRepository = reactionRepository,
+                        scheduledMessageRepository = scheduledMessageRepository,
                         searchIndexRepository = searchIndexRepository,
                         deviceContactsRepository = deviceContactsRepository,
                         contactProfileRepository = contactProfileRepository,

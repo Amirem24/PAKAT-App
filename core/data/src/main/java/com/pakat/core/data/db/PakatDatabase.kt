@@ -50,8 +50,9 @@ interface AppSettingsDao {
         ReactionEntity::class,
         MessageFtsEntity::class,
         ContactProfileEntity::class,
+        ScheduledMessageEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {
@@ -66,4 +67,5 @@ abstract class PakatDatabase : RoomDatabase() {
     abstract fun reactionDao(): ReactionDao
     abstract fun messageFtsDao(): MessageFtsDao
     abstract fun contactProfileDao(): ContactProfileDao
+    abstract fun scheduledMessageDao(): ScheduledMessageDao
 }

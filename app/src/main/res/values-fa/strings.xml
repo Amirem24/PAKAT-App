@@ -178,4 +178,13 @@
     <string name="contacts_notify_default">پیش‌فرض</string>
     <string name="contacts_notify_silent">بی‌صدا</string>
     <string name="contacts_notify_priority">اولویت‌دار</string>
+    <string name="common_next">بعدی</string>
+    <string name="composer_schedule">زمان‌بندی</string>
+    <string name="schedule_pick_time">یک زمان انتخاب کنید</string>
+    <string name="schedule_in_past">آن زمان گذشته است — زمانی در آینده انتخاب کنید.</string>
+    <string name="schedule_save_failed">پیام زمان‌بندی‌شده ذخیره نشد.</string>
+    <string name="scheduled_for">زمان‌بندی شده برای %1$s</string>
+    <string name="scheduled_blocked_role">در انتظار: پاکت برنامه پیش‌فرض پیامک نیست</string>
+    <string name="scheduled_blocked_sim">در انتظار: سیم‌کارت انتخاب‌شده وجود ندارد — لغو کنید و دوباره زمان‌بندی کنید</string>
+    <string name="scheduled_failed">ارسال زمان‌بندی‌شده ناموفق بود</string>
 </resources>
