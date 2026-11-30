@@ -159,4 +159,12 @@
     <string name="search_voice">صوتی</string>
     <string name="search_voice_unavailable">جست‌وجوی صوتی در این دستگاه در دسترس نیست (سرویس گفتار ندارد).</string>
     <string name="search_in_chat_hint">جست‌وجو در این گفتگو</string>
+    <string name="contacts_title">مخاطبان</string>
+    <string name="contacts_permission_explainer">پاکت می‌تواند نام مخاطبان را نشان دهد و یادداشت‌های خودتان (نام مستعار، موردعلاقه، مورداعتماد) را برای شماره‌ها نگه دارد. فقط مخاطبان را می‌خواند — هرگز آن‌ها را تغییر نمی‌دهد.</string>
+    <string name="contacts_permission_grant">اجازه دسترسی به مخاطبان</string>
+    <string name="contacts_empty">مخاطبی پیدا نشد</string>
+    <string name="contacts_alias">نام مستعار (به‌جای نام نمایش داده می‌شود)</string>
+    <string name="contacts_category">دسته</string>
+    <string name="contacts_favorite">موردعلاقه</string>
+    <string name="contacts_trusted">فرستنده مورداعتماد</string>
 </resources>

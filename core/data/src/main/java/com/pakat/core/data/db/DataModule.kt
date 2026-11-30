@@ -39,11 +39,30 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun deviceContactsRepository(
+        @ApplicationContext context: Context,
+    ): com.pakat.core.domain.repository.DeviceContactsRepository =
+        com.pakat.core.data.contacts.DeviceContactsRepositoryImpl(context)
+
+    @Provides
+    @Singleton
+    fun contactProfileRepository(
+        session: DbSession,
+    ): com.pakat.core.domain.repository.ContactProfileRepository =
+        com.pakat.core.data.contacts.ContactProfileRepositoryImpl(session)
+
+    @Provides
+    @Singleton
     fun conversationRepository(
         telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
         session: DbSession,
+        deviceContactsRepository: com.pakat.core.domain.repository.DeviceContactsRepository,
     ): com.pakat.core.domain.repository.ConversationRepository =
-        com.pakat.core.data.conversation.ConversationRepositoryImpl(telephonyRepository, session)
+        com.pakat.core.data.conversation.ConversationRepositoryImpl(
+            telephonyRepository,
+            session,
+            deviceContactsRepository,
+        )
 
     @Provides
     @Singleton

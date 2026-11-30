@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- §10: read-only contact names/profiles. Never written by the app. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <!-- Spec 01 §5.3: runtime check via PackageManager.FEATURE_TELEPHONY; devices without
          telephony get an explicit "unsupported" screen. -->
