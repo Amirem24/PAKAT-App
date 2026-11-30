@@ -81,5 +81,13 @@ object DataModule {
     ): com.pakat.core.domain.repository.ReactionRepository =
         com.pakat.core.data.conversation.ReactionRepositoryImpl(session)
 
+    @Provides
+    @Singleton
+    fun searchIndexRepository(
+        session: DbSession,
+        telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
+    ): com.pakat.core.domain.repository.SearchIndexRepository =
+        com.pakat.core.data.repository.SearchIndexRepositoryImpl(session, telephonyRepository)
+
     // DbSession and MetadataReconciler bind via their @Inject constructors.
 }

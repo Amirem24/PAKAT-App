@@ -6,6 +6,7 @@ import android.content.Context
 import android.provider.BaseColumns
 import android.provider.Telephony
 import com.pakat.core.domain.model.IncomingSms
+import com.pakat.core.domain.model.IndexableMessage
 import com.pakat.core.domain.model.InsertOutcome
 import com.pakat.core.domain.model.ProviderMessage
 import com.pakat.core.domain.model.ProviderStats
@@ -138,6 +139,39 @@ class TelephonyRepositoryImpl @Inject constructor(
                         timestampMillis = cursor.getLong(3),
                         subscriptionId = if (cursor.isNull(4)) null else cursor.getInt(4),
                     )
+                }
+            }
+            messages
+        }
+
+    override suspend fun listSmsForSearchIndex(limit: Int): List<IndexableMessage> =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.listSmsForSearchIndex")
+            val projection = arrayOf(
+                BaseColumns._ID,
+                Telephony.Sms.THREAD_ID,
+                Telephony.Sms.ADDRESS,
+                Telephony.Sms.BODY,
+                Telephony.Sms.DATE,
+            )
+            val messages = mutableListOf<IndexableMessage>()
+            runCatching {
+                resolver.query(
+                    Telephony.Sms.CONTENT_URI,
+                    projection,
+                    null,
+                    null,
+                    "${Telephony.Sms.DATE} DESC",
+                )?.use { cursor ->
+                    while (cursor.moveToNext() && messages.size < limit) {
+                        messages += IndexableMessage(
+                            providerId = cursor.getLong(0),
+                            threadId = cursor.getLong(1),
+                            address = cursor.getString(2) ?: "",
+                            body = cursor.getString(3) ?: "",
+                            timestampMillis = cursor.getLong(4),
+                        )
+                    }
                 }
             }
             messages

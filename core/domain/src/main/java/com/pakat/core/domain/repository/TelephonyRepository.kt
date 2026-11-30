@@ -37,6 +37,15 @@ interface TelephonyRepository {
     suspend fun listRecentMessages(limit: Int): List<ProviderMessage>
 
     /**
+     * All SMS rows (inbox + sent) with their thread ids, newest first —
+     * the search indexer's scan source (spec 01 §8). Bounded by [limit];
+     * empty on any Provider failure; never throws.
+     */
+    suspend fun listSmsForSearchIndex(
+        limit: Int,
+    ): List<com.pakat.core.domain.model.IndexableMessage>
+
+    /**
      * Marks every unread inbox row from [sender] as read+seen in the Provider
      * (notification "mark as read" action, spec 01 §11.2). Returns the number
      * of rows updated.

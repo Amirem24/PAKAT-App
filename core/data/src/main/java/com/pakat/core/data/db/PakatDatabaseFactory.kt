@@ -33,8 +33,25 @@ object PakatDatabaseFactory {
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
                 MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
+                MIGRATION_9_10,
             )
             .build()
+
+    /** v9 → v10: adds the §8 `message_fts` FTS4 index inside the encrypted DB. */
+    val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE VIRTUAL TABLE IF NOT EXISTS `message_fts` USING FTS4(" +
+                    "`providerId` TEXT NOT NULL, " +
+                    "`transport` TEXT NOT NULL, " +
+                    "`threadId` TEXT NOT NULL, " +
+                    "`address` TEXT NOT NULL, " +
+                    "`body` TEXT NOT NULL, " +
+                    "`bodyOriginal` TEXT NOT NULL, " +
+                    "`timestampMillis` TEXT NOT NULL)",
+            )
+        }
+    }
 
     /** v8 → v9: adds the §4.4 `reactions` table (additive only). */
     val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {

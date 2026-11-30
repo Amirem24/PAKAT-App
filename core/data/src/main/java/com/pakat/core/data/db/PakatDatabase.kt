@@ -48,8 +48,9 @@ interface AppSettingsDao {
         TrashSnapshotEntity::class,
         TrashSnapshotMessageEntity::class,
         ReactionEntity::class,
+        MessageFtsEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {
@@ -62,4 +63,5 @@ abstract class PakatDatabase : RoomDatabase() {
     abstract fun folderDao(): FolderDao
     abstract fun trashDao(): TrashDao
     abstract fun reactionDao(): ReactionDao
+    abstract fun messageFtsDao(): MessageFtsDao
 }

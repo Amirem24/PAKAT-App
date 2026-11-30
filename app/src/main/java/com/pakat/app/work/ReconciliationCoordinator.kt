@@ -52,6 +52,9 @@ class ReconciliationCoordinator @Inject constructor(
             dbSession.ensureOpen()
             reconciler.reconcile()
         }
+        // Search indexing rides the same trigger (§8): incremental and
+        // idempotent, so this is a cheap no-op once the index is warm.
+        SearchIndexWorker.enqueue(context)
     }
 
     private fun enqueuePeriodic() {
