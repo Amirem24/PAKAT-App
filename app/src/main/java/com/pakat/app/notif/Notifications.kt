@@ -17,6 +17,8 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import com.pakat.app.MainActivity
 import com.pakat.app.R
+import com.pakat.core.domain.model.ContactNotifyPreference
+import com.pakat.core.domain.model.LockScreenPrivacy
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -44,6 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
 object Notifications {
 
     const val CHANNEL_MESSAGES = "pakat_messages"
+    const val CHANNEL_MESSAGES_SILENT = "pakat_messages_silent"
     const val CHANNEL_PROMOTIONS = "pakat_promotions_silent"
     const val CHANNEL_SERVICE = "pakat_service"
 
@@ -59,10 +62,25 @@ object Notifications {
     /** Process-lifetime MessagingStyle history per sender (newest last). */
     private val history = ConcurrentHashMap<String, MutableList<NotificationCompat.MessagingStyle.Message>>()
 
-    fun notifyIncomingSms(context: Context, sender: String, body: String, timestamp: Long) {
+    /** Last known §11 routing per sender (set on each incoming message). */
+    private val preferences = ConcurrentHashMap<String, ContactNotifyPreference>()
+
+    @Volatile
+    private var privacy: LockScreenPrivacy = LockScreenPrivacy.FULL
+
+    fun notifyIncomingSms(
+        context: Context,
+        sender: String,
+        body: String,
+        timestamp: Long,
+        preference: ContactNotifyPreference = ContactNotifyPreference.DEFAULT,
+        lockScreenPrivacy: LockScreenPrivacy = LockScreenPrivacy.FULL,
+    ) {
         val appContext = context.applicationContext
         if (!canPost(appContext)) return
         ensureChannels(appContext)
+        preferences[sender] = preference
+        privacy = lockScreenPrivacy
 
         val person = Person.Builder().setName(sender).build()
         val messages = history.computeIfAbsent(sender) { mutableListOf() }
@@ -105,7 +123,12 @@ object Notifications {
 
         val shortcutId = ensureConversationShortcut(appContext, sender)
 
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_MESSAGES)
+        // §11 routing: a SILENT profile preference posts on the low
+        // channel; everything else on the high messages channel.
+        val silent = preferences[sender] == ContactNotifyPreference.SILENT
+        val channel = if (silent) CHANNEL_MESSAGES_SILENT else CHANNEL_MESSAGES
+
+        val notification = NotificationCompat.Builder(appContext, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setStyle(style)
             .setWhen(messages.lastOrNull()?.timestamp ?: System.currentTimeMillis())
@@ -113,14 +136,48 @@ object Notifications {
             .setAutoCancel(true)
             .setGroup(GROUP_CONVERSATIONS)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(
+                if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH,
+            )
             .setContentIntent(contentIntent(appContext))
             .addAction(markReadAction(appContext, sender))
             .addAction(replyAction(appContext, sender))
             .apply { if (shortcutId != null) setShortcutId(shortcutId) }
+            .apply { applyPrivacy(appContext, sender) }
             .build()
 
         NotificationManagerCompat.from(appContext).notify(conversationId(sender), notification)
+    }
+
+    /**
+     * Lock-screen privacy (§11): the platform shows the public version
+     * on a secure lock screen. FULL needs none; SENDER_ONLY keeps the
+     * sender but hides the text; HIDDEN hides both.
+     */
+    private fun NotificationCompat.Builder.applyPrivacy(appContext: Context, sender: String) {
+        when (privacy) {
+            LockScreenPrivacy.FULL -> setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            LockScreenPrivacy.SENDER_ONLY -> {
+                setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                setPublicVersion(
+                    NotificationCompat.Builder(appContext, CHANNEL_MESSAGES)
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle(sender)
+                        .setContentText(appContext.getString(R.string.notif_generic_new_message))
+                        .build(),
+                )
+            }
+            LockScreenPrivacy.HIDDEN -> {
+                setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                setPublicVersion(
+                    NotificationCompat.Builder(appContext, CHANNEL_MESSAGES)
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle(appContext.getString(R.string.app_name))
+                        .setContentText(appContext.getString(R.string.notif_generic_new_message))
+                        .build(),
+                )
+            }
+        }
     }
 
     private fun postSummary(appContext: Context) {
@@ -140,6 +197,22 @@ object Notifications {
             .setGroupSummary(true)
             .setAutoCancel(true)
             .setContentIntent(contentIntent(appContext))
+            .apply {
+                // The summary lists sender names — under HIDDEN privacy
+                // it must not leak them on the lock screen either.
+                if (privacy == LockScreenPrivacy.HIDDEN) {
+                    setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                    setPublicVersion(
+                        NotificationCompat.Builder(appContext, CHANNEL_MESSAGES)
+                            .setSmallIcon(R.drawable.ic_notification)
+                            .setContentTitle(appContext.getString(R.string.app_name))
+                            .setContentText(
+                                appContext.getString(R.string.notif_generic_new_message),
+                            )
+                            .build(),
+                    )
+                }
+            }
             .build()
         NotificationManagerCompat.from(appContext).notify(SUMMARY_NOTIFICATION_ID, summary)
     }
@@ -229,6 +302,14 @@ object Notifications {
                 CHANNEL_MESSAGES,
                 context.getString(R.string.notif_channel_messages),
                 NotificationManager.IMPORTANCE_HIGH,
+            ),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_MESSAGES_SILENT,
+                context.getString(R.string.notif_channel_messages_silent),
+                // §11: conversations the user set to Silent — visible, no sound.
+                NotificationManager.IMPORTANCE_LOW,
             ),
         )
         manager.createNotificationChannel(

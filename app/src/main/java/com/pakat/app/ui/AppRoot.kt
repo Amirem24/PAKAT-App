@@ -20,6 +20,7 @@ import com.pakat.core.domain.repository.InboxPreferencesRepository
 import com.pakat.core.domain.repository.ReactionRepository
 import com.pakat.core.domain.repository.ContactProfileRepository
 import com.pakat.core.domain.repository.DeviceContactsRepository
+import com.pakat.core.domain.repository.NotificationPreferencesRepository
 import com.pakat.core.domain.repository.SearchIndexRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
@@ -48,6 +49,7 @@ fun AppRoot(
     searchIndexRepository: SearchIndexRepository,
     deviceContactsRepository: DeviceContactsRepository,
     contactProfileRepository: ContactProfileRepository,
+    notificationPreferencesRepository: NotificationPreferencesRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -66,6 +68,7 @@ fun AppRoot(
             searchIndexRepository = searchIndexRepository,
             deviceContactsRepository = deviceContactsRepository,
             contactProfileRepository = contactProfileRepository,
+            notificationPreferencesRepository = notificationPreferencesRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -99,6 +102,7 @@ private fun HomeRoot(
     searchIndexRepository: SearchIndexRepository,
     deviceContactsRepository: DeviceContactsRepository,
     contactProfileRepository: ContactProfileRepository,
+    notificationPreferencesRepository: NotificationPreferencesRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -142,7 +146,10 @@ private fun HomeRoot(
             TextButton(onClick = { destination = HomeDestination.List }) {
                 Text(stringResource(R.string.common_back))
             }
-            SettingsScreen(reactionRepository = reactionRepository)
+            SettingsScreen(
+                reactionRepository = reactionRepository,
+                notificationPreferencesRepository = notificationPreferencesRepository,
+            )
         }
         HomeDestination.Trash -> Column {
             TextButton(onClick = { destination = HomeDestination.List }) {

@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.core.domain.model.LockScreenPrivacy
+import com.pakat.core.domain.repository.NotificationPreferencesRepository
 import com.pakat.core.domain.repository.ReactionRepository
 import kotlinx.coroutines.launch
 
@@ -30,13 +32,18 @@ import kotlinx.coroutines.launch
  * local reaction ever leaves the device.
  */
 @Composable
-fun SettingsScreen(reactionRepository: ReactionRepository) {
+fun SettingsScreen(
+    reactionRepository: ReactionRepository,
+    notificationPreferencesRepository: NotificationPreferencesRepository,
+) {
     val scope = rememberCoroutineScope()
     var tapbackEnabled by remember { mutableStateOf(false) }
+    var privacy by remember { mutableStateOf(LockScreenPrivacy.FULL) }
     var loaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         tapbackEnabled = reactionRepository.tapbackSmsEnabled()
+        privacy = notificationPreferencesRepository.lockScreenPrivacy()
         loaded = true
     }
 
@@ -70,6 +77,43 @@ fun SettingsScreen(reactionRepository: ReactionRepository) {
                     scope.launch { reactionRepository.setTapbackSmsEnabled(checked) }
                 },
             )
+        }
+        Text(
+            text = stringResource(R.string.settings_privacy_title),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 24.dp),
+        )
+        Text(
+            text = stringResource(R.string.settings_privacy_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        LockScreenPrivacy.entries.forEach { candidate ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                androidx.compose.material3.RadioButton(
+                    selected = privacy == candidate,
+                    enabled = loaded,
+                    onClick = {
+                        privacy = candidate
+                        scope.launch {
+                            notificationPreferencesRepository.setLockScreenPrivacy(candidate)
+                        }
+                    },
+                )
+                Text(
+                    text = stringResource(
+                        when (candidate) {
+                            LockScreenPrivacy.FULL -> R.string.settings_privacy_full
+                            LockScreenPrivacy.SENDER_ONLY -> R.string.settings_privacy_sender
+                            LockScreenPrivacy.HIDDEN -> R.string.settings_privacy_hidden
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

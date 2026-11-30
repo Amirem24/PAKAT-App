@@ -102,6 +102,13 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun notificationPreferencesRepository(
+        session: DbSession,
+    ): com.pakat.core.domain.repository.NotificationPreferencesRepository =
+        com.pakat.core.data.notifications.NotificationPreferencesRepositoryImpl(session)
+
+    @Provides
+    @Singleton
     fun searchIndexRepository(
         session: DbSession,
         telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
