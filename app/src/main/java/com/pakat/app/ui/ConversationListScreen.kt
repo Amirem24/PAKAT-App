@@ -324,7 +324,7 @@ fun ConversationListScreen(
                 folder == null && !showArchived && mode == InboxMode.CATEGORIZED -> {
                     val grouped = ConversationCategory.entries.map { category ->
                         category to displayed.filter {
-                            ConversationCategorizer.categorize(it, hasQuarantinedMessages = false) == category
+                            ConversationCategorizer.categorize(it, hasQuarantinedMessages = it.hasQuarantinedMessages) == category
                         }
                     }.filter { it.second.isNotEmpty() }
                     LazyColumn(modifier = Modifier.fillMaxSize()) {

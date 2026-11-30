@@ -59,4 +59,12 @@ data class RulePack(
     val packId: String,
     val version: Int,
     val rules: List<Rule>,
+    /**
+     * The versioned transactional-sender list for the OTP Guard's
+     * known-sender criterion (§4.3): sender ids whose messages may be
+     * protected when they ALSO match a transactional template. Ships
+     * empty in the baseline — entries arrive with signed pack updates,
+     * never invented locally.
+     */
+    val transactionalSenders: Set<String> = emptySet(),
 )

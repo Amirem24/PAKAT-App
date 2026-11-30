@@ -30,6 +30,11 @@ data class MessageMetadataEntity(
     val note: String? = null,
     val analyzedAtMillis: Long? = null,
     val discoveredAtMillis: Long,
+    /** Analysis verdict fields (DB v14, spec 02 §8). */
+    val riskScore: Double? = null,
+    val protectedFlag: Boolean = false,
+    val reasonCodesCsv: String? = null,
+    val threadId: Long? = null,
 ) {
     companion object {
         const val TRANSPORT_SMS = "SMS"
@@ -57,4 +62,38 @@ interface MessageMetadataDao {
     /** Quarantined-message counter for the Classic inbox (§7.1). */
     @Query("SELECT COUNT(*) FROM message_metadata WHERE quarantined = 1")
     suspend fun countQuarantined(): Int
+
+    /** Stores one analysis verdict (M3a); written once per message version. */
+    @Query(
+        "UPDATE message_metadata SET aiCategory = :category, labelsCsv = :labelsCsv, " +
+            "riskScore = :riskScore, protectedFlag = :protectedFlag, " +
+            "reasonCodesCsv = :reasonCodesCsv, threadId = :threadId, " +
+            "analyzedAtMillis = :analyzedAtMillis " +
+            "WHERE providerId = :providerId AND transportType = :transportType",
+    )
+    suspend fun updateAnalysis(
+        providerId: Long,
+        transportType: String,
+        category: String?,
+        labelsCsv: String?,
+        riskScore: Double?,
+        protectedFlag: Boolean,
+        reasonCodesCsv: String?,
+        threadId: Long?,
+        analyzedAtMillis: Long,
+    )
+
+    /** Threads containing at least one quarantined message (§7.2). */
+    @Query(
+        "SELECT DISTINCT threadId FROM message_metadata " +
+            "WHERE quarantined = 1 AND threadId IS NOT NULL",
+    )
+    suspend fun quarantinedThreadIds(): List<Long>
+
+    /** Manual per-message quarantine (§8.4 — the only quarantine in Advisory). */
+    @Query(
+        "UPDATE message_metadata SET quarantined = :quarantined " +
+            "WHERE providerId = :providerId AND transportType = :transportType",
+    )
+    suspend fun setQuarantined(providerId: Long, transportType: String, quarantined: Boolean)
 }

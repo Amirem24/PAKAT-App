@@ -46,6 +46,16 @@ interface TelephonyRepository {
     ): List<com.pakat.core.domain.model.IndexableMessage>
 
     /**
+     * SMS + MMS rows for the analysis pipeline (spec 02 §3), newest
+     * first, bounded by [limit]. MMS bodies are subject + text parts
+     * (labels/warnings only for MMS in v1, §8.3.7). Empty on any
+     * Provider failure; never throws.
+     */
+    suspend fun listMessagesForAnalysis(
+        limit: Int,
+    ): List<com.pakat.core.domain.model.AnalysisCandidate>
+
+    /**
      * Marks every unread inbox row from [sender] as read+seen in the Provider
      * (notification "mark as read" action, spec 01 §11.2). Returns the number
      * of rows updated.

@@ -22,4 +22,6 @@ interface DataEntryPoint {
     fun rulePackRepository(): com.pakat.core.data.aicore.RulePackRepository
     fun senderReputationRepository():
         com.pakat.core.domain.repository.SenderReputationRepository
+    fun messageAnalysisRepository():
+        com.pakat.core.data.aicore.MessageAnalysisRepository
 }

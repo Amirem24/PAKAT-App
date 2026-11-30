@@ -30,6 +30,8 @@ data class Conversation(
     val simSubscriptionId: Int? = null,
     /** Resolved contact display name (§10): PAKAT alias, else the device contact name. */
     val contactName: String? = null,
+    /** True when any message in this thread is manually quarantined (§7.2). */
+    val hasQuarantinedMessages: Boolean = false,
 ) {
     val threadId: Long get() = summary.threadId
 

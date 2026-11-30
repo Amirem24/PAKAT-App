@@ -45,10 +45,19 @@ class ConversationRepositoryImpl(
                     deviceContactsRepository?.listContacts()
                 }.getOrNull().orEmpty()
             }
+            // Threads with a manually quarantined message (§7.2) —
+            // feeds the Categorized inbox's quarantine section for real.
+            val quarantinedThreadsDeferred = async {
+                runCatching {
+                    session.awaitDatabase()?.messageMetadataDao()
+                        ?.quarantinedThreadIds()?.toSet()
+                }.getOrNull().orEmpty()
+            }
             val summaries = summariesDeferred.await()
             val overlays = overlaysDeferred.await()
             val profiles = profilesDeferred.await()
             val deviceContacts = deviceContactsDeferred.await()
+            val quarantinedThreads = quarantinedThreadsDeferred.await()
             summaries.map { summary ->
                 val overlay = overlays[summary.threadId]
                 val contactName = if (
@@ -77,6 +86,7 @@ class ConversationRepositoryImpl(
                     customTitle = overlay?.customTitle,
                     simSubscriptionId = overlay?.simSubscriptionId,
                     contactName = contactName,
+                    hasQuarantinedMessages = summary.threadId in quarantinedThreads,
                 )
             }
         }
