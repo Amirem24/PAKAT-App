@@ -35,7 +35,9 @@ class AiCoreInstallerTest {
     }
 
     private fun asset(name: String): ByteArray =
-        context.assets.open(name).readBytes()
+        // Fixture packages live in the TEST apk's assets, not the app's.
+        InstrumentationRegistry.getInstrumentation().context.assets
+            .open(name).readBytes()
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes)
