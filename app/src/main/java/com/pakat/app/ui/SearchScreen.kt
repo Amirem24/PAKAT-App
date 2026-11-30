@@ -33,9 +33,6 @@ import com.pakat.core.domain.model.AddressMatch
 import com.pakat.core.domain.model.SearchHit
 import com.pakat.core.domain.repository.SearchIndexRepository
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Global search (spec 01 §8; M2c step 2) over the encrypted FTS index.
@@ -160,8 +157,7 @@ fun SearchScreen(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault())
-                                .format(Date(hit.timestampMillis)),
+                            text = PakatDates.dateTime(hit.timestampMillis),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
