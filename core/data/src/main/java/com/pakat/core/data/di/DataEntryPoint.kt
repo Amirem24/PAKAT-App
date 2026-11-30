@@ -2,6 +2,7 @@ package com.pakat.core.data.di
 
 import com.pakat.core.data.db.DbSession
 import com.pakat.core.data.reconcile.MetadataReconciler
+import com.pakat.core.domain.repository.SearchIndexRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -15,4 +16,5 @@ import dagger.hilt.components.SingletonComponent
 interface DataEntryPoint {
     fun dbSession(): DbSession
     fun metadataReconciler(): MetadataReconciler
+    fun searchIndexRepository(): SearchIndexRepository
 }
