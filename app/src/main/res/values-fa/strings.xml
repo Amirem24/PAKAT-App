@@ -148,4 +148,7 @@
     <string name="settings_title">تنظیمات</string>
     <string name="settings_tapback_title">ارسال واکنش به‌صورت پیامک (Tapback)</string>
     <string name="settings_tapback_desc">به‌صورت پیش‌فرض خاموش است. وقتی روشن باشد، واکنش روی پیام به‌صورت یک پیامک متنی مثل Loved \"پیام\" برای طرف مقابل هم ارسال می‌شود. برنامه او ممکن است آن را به‌صورت متن ساده نشان دهد.</string>
+    <string name="composer_attach">پیوست</string>
+    <string name="composer_attachment_remove">حذف</string>
+    <string name="composer_attachment_gone">پیوست ذخیره‌شده با این پیش‌نویس دیگر در دسترس نیست و حذف شد. چیزی ارسال نشده است.</string>
 </resources>
