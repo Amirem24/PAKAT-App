@@ -33,9 +33,25 @@ object PakatDatabaseFactory {
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
                 MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
-                MIGRATION_9_10,
+                MIGRATION_9_10, MIGRATION_10_11,
             )
             .build()
+
+    /** v10 → v11: adds the §10 `contact_profiles` table (additive only). */
+    val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `contact_profiles` (" +
+                    "`address` TEXT NOT NULL, " +
+                    "`alias` TEXT, " +
+                    "`favorite` INTEGER NOT NULL, " +
+                    "`category` TEXT, " +
+                    "`trusted` INTEGER NOT NULL, " +
+                    "`notifyPreference` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`address`))",
+            )
+        }
+    }
 
     /** v9 → v10: adds the §8 `message_fts` FTS4 index inside the encrypted DB. */
     val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {

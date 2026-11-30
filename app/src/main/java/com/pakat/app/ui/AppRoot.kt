@@ -18,6 +18,8 @@ import com.pakat.core.domain.repository.DraftRepository
 import com.pakat.core.domain.repository.FolderRepository
 import com.pakat.core.domain.repository.InboxPreferencesRepository
 import com.pakat.core.domain.repository.ReactionRepository
+import com.pakat.core.domain.repository.ContactProfileRepository
+import com.pakat.core.domain.repository.DeviceContactsRepository
 import com.pakat.core.domain.repository.SearchIndexRepository
 import com.pakat.core.domain.repository.SimPreferencesRepository
 import com.pakat.core.domain.repository.TelephonyRepository
@@ -44,6 +46,8 @@ fun AppRoot(
     trashRepository: TrashRepository,
     reactionRepository: ReactionRepository,
     searchIndexRepository: SearchIndexRepository,
+    deviceContactsRepository: DeviceContactsRepository,
+    contactProfileRepository: ContactProfileRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -60,6 +64,8 @@ fun AppRoot(
             trashRepository = trashRepository,
             reactionRepository = reactionRepository,
             searchIndexRepository = searchIndexRepository,
+            deviceContactsRepository = deviceContactsRepository,
+            contactProfileRepository = contactProfileRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -76,6 +82,7 @@ private sealed interface HomeDestination {
     data object Trash : HomeDestination
     data object Settings : HomeDestination
     data object Search : HomeDestination
+    data object Contacts : HomeDestination
 }
 
 @Composable
@@ -90,6 +97,8 @@ private fun HomeRoot(
     trashRepository: TrashRepository,
     reactionRepository: ReactionRepository,
     searchIndexRepository: SearchIndexRepository,
+    deviceContactsRepository: DeviceContactsRepository,
+    contactProfileRepository: ContactProfileRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -109,7 +118,17 @@ private fun HomeRoot(
             onOpenTrash = { destination = HomeDestination.Trash },
             onOpenSettings = { destination = HomeDestination.Settings },
             onOpenSearch = { destination = HomeDestination.Search },
+            onOpenContacts = { destination = HomeDestination.Contacts },
         )
+        HomeDestination.Contacts -> Column {
+            TextButton(onClick = { destination = HomeDestination.List }) {
+                Text(stringResource(R.string.common_back))
+            }
+            ContactsScreen(
+                deviceContactsRepository = deviceContactsRepository,
+                contactProfileRepository = contactProfileRepository,
+            )
+        }
         HomeDestination.Search -> Column {
             TextButton(onClick = { destination = HomeDestination.List }) {
                 Text(stringResource(R.string.common_back))

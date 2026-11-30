@@ -16,6 +16,8 @@ import kotlinx.coroutines.coroutineScope
 class ConversationRepositoryImpl(
     private val telephonyRepository: TelephonyRepository,
     private val session: DbSession,
+    private val deviceContactsRepository:
+        com.pakat.core.domain.repository.DeviceContactsRepository? = null,
 ) : ConversationRepository {
 
     override suspend fun listConversations(): List<Conversation> =
@@ -31,10 +33,41 @@ class ConversationRepositoryImpl(
                     ?.associateBy { it.threadId }
                     .orEmpty()
             }
+            // §10 name sources, also concurrent and fail-soft: PAKAT
+            // profile aliases (DB) win over device contact names.
+            val profilesDeferred = async {
+                runCatching {
+                    session.awaitDatabase()?.contactProfileDao()?.getAll()
+                }.getOrNull().orEmpty()
+            }
+            val deviceContactsDeferred = async {
+                runCatching {
+                    deviceContactsRepository?.listContacts()
+                }.getOrNull().orEmpty()
+            }
             val summaries = summariesDeferred.await()
             val overlays = overlaysDeferred.await()
+            val profiles = profilesDeferred.await()
+            val deviceContacts = deviceContactsDeferred.await()
             summaries.map { summary ->
                 val overlay = overlays[summary.threadId]
+                val contactName = if (
+                    overlay?.customTitle.isNullOrBlank() && summary.addresses.size == 1
+                ) {
+                    val address = summary.addresses.single()
+                    val alias = profiles.firstOrNull { profile ->
+                        com.pakat.core.domain.model.AddressMatch
+                            .matches(profile.address, address)
+                    }?.alias?.takeIf { it.isNotBlank() }
+                    alias ?: deviceContacts.firstOrNull { contact ->
+                        contact.numbers.any { number ->
+                            com.pakat.core.domain.model.AddressMatch
+                                .matches(number, address)
+                        }
+                    }?.displayName?.takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
                 Conversation(
                     summary = summary,
                     pinned = overlay?.pinned ?: false,
@@ -43,6 +76,7 @@ class ConversationRepositoryImpl(
                     folderId = overlay?.folderId,
                     customTitle = overlay?.customTitle,
                     simSubscriptionId = overlay?.simSubscriptionId,
+                    contactName = contactName,
                 )
             }
         }

@@ -159,4 +159,12 @@
     <string name="search_voice">Voice</string>
     <string name="search_voice_unavailable">Voice search is unavailable on this device (no speech service).</string>
     <string name="search_in_chat_hint">Search in this conversation</string>
+    <string name="contacts_title">Contacts</string>
+    <string name="contacts_permission_explainer">PAKAT can show contact names and let you keep your own notes (alias, favorite, trusted) for numbers. It only reads your contacts — it never changes them.</string>
+    <string name="contacts_permission_grant">Allow contacts access</string>
+    <string name="contacts_empty">No contacts found</string>
+    <string name="contacts_alias">Alias (shown instead of the name)</string>
+    <string name="contacts_category">Category</string>
+    <string name="contacts_favorite">Favorite</string>
+    <string name="contacts_trusted">Trusted sender</string>
 </resources>

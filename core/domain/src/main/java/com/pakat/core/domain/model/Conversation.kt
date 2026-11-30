@@ -28,12 +28,15 @@ data class Conversation(
     val folderId: Long? = null,
     val customTitle: String? = null,
     val simSubscriptionId: Int? = null,
+    /** Resolved contact display name (§10): PAKAT alias, else the device contact name. */
+    val contactName: String? = null,
 ) {
     val threadId: Long get() = summary.threadId
 
-    /** What lists display: the custom title when set, else the addresses. */
+    /** What lists display: custom title, else contact name, else the addresses. */
     val displayTitle: String
         get() = customTitle?.takeIf { it.isNotBlank() }
+            ?: contactName?.takeIf { it.isNotBlank() }
             ?: summary.addresses.joinToString(", ")
 }
 
