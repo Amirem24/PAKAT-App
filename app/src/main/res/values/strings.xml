@@ -275,4 +275,13 @@
     <string name="appearance_preview_body">Your verification code is 123456. Never share it with anyone.</string>
     <string name="nav_inbox">Inbox</string>
     <string name="nav_filter">Filter</string>
+    <string name="protection_mode_label">Protection mode</string>
+    <string name="protection_advisory_short">Advisory</string>
+    <string name="protection_protective_short">Protective</string>
+    <string name="protection_advisory_desc">Labels and warnings only — nothing is hidden.</string>
+    <string name="protection_protective_desc">High-risk messages are quarantined automatically. Banking/OTP messages, MMS and trusted contacts are never quarantined.</string>
+    <string name="stats_quarantined_auto">Quarantined automatically</string>
+    <string name="stats_released">Released by you</string>
+    <string name="stats_not_spam">Reported not spam</string>
+    <string name="smart_group_tools">Tools</string>
 </resources>
