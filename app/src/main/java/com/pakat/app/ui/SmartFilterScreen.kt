@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,16 +13,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Update
-import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.pakat.core.designsystem.components.PakatSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,65 +34,64 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.core.designsystem.LocalPakatHaptics
 import com.pakat.core.designsystem.components.PakatCenteredColumn
+import com.pakat.core.designsystem.components.PakatIconTile
 import com.pakat.core.designsystem.components.PakatPageHeader
-import com.pakat.core.designsystem.components.PakatSecondaryButton
+import com.pakat.core.designsystem.components.PakatRowDivider
 import com.pakat.core.designsystem.components.PakatSectionTitle
 import com.pakat.core.designsystem.components.PakatSettingRow
+import com.pakat.core.designsystem.components.PakatSheet
+import com.pakat.core.designsystem.components.PakatSheetDetent
 import com.pakat.core.designsystem.components.PakatSurfaceCard
 import com.pakat.core.designsystem.theme.PakatGradientLevel
-import com.pakat.core.designsystem.theme.pakatPagePadding
 import com.pakat.core.designsystem.theme.pakatCanvas
-import com.pakat.core.designsystem.theme.categoryColors
+import com.pakat.core.designsystem.theme.pakatPagePadding
+import com.pakat.core.designsystem.theme.pakatTokens
+import com.pakat.core.designsystem.uiNumber
+import com.pakat.core.domain.model.ProtectionMode
 import kotlinx.coroutines.launch
 
 /**
- * Smart Filter (override §6.3, UI-7): the protection surface as its
- * own page — Protection mode, AI Core updates and the Personal AI
- * Profile, moved out of Settings unchanged. Everything shown is a
- * real control or a real state: there is deliberately NO master
- * on/off switch and NO sensitivity slider, because neither exists
- * in the engine (thresholds ship inside the signed AI Core pack);
- * the header status line states the actual mode instead.
+ * Smart Filter (UI Override v2 §5.1, Tier A): hero status card with
+ * the Protection Mode value chip + mode sheet, the M3c counters as
+ * a stats card, and the Tools / Privacy groups. The AI Core and
+ * Personal Profile surfaces moved to their own page (AiCoreScreen)
+ * behind the Tools row.
+ *
+ * Named deviation from §5.1: the hero carries no on/off switch —
+ * the baseline has no master filter-off state (Advisory is the
+ * floor; v1's honesty rule, carried by v2 §1 precedence, forbids a
+ * switch that controls nothing). The mode row + sheet is the real
+ * control.
  */
 @Composable
 fun SmartFilterScreen(
     onOpenTestMessage: () -> Unit,
     onOpenPrivacy: () -> Unit,
-    rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
+    onOpenAiCore: () -> Unit,
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
-    aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
     protectionGate: com.pakat.core.data.aicore.ProtectionGate,
-    personalProfileRepository:
-        com.pakat.core.domain.repository.PersonalProfileRepository,
+    rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
 ) {
     val scope = rememberCoroutineScope()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var loaded by remember { mutableStateOf(false) }
+    val haptics = LocalPakatHaptics.current
+    val tokens = MaterialTheme.pakatTokens
 
-    // M3a step 7: AI Core update state (§9.3).
-    var aiConsent by remember { mutableStateOf(false) }
-    var aiWifiOnly by remember { mutableStateOf(true) }
+    var protectionMode by remember { mutableStateOf(ProtectionMode.ADVISORY) }
+    var packEligible by remember { mutableStateOf(false) }
+    var protectionStats by remember { mutableStateOf<Triple<Long, Long, Long>?>(null) }
+    var showModeSheet by remember { mutableStateOf(false) }
     var aiPackId by remember { mutableStateOf("") }
     var aiPackVersion by remember { mutableStateOf(0) }
     var aiInstalledLabel by remember { mutableStateOf<String?>(null) }
-    var aiChangelog by remember { mutableStateOf<List<String>>(emptyList()) }
-    var aiStatus by remember { mutableStateOf<String?>(null) }
-    var aiChecking by remember { mutableStateOf(false) }
-
-    // M3c step 1: Protection mode state (§1.1/§15).
-    var protectionMode by remember {
-        mutableStateOf(
-            com.pakat.core.domain.model.ProtectionMode.ADVISORY,
-        )
-    }
-    var packEligible by remember { mutableStateOf(false) }
-    var protectionStats by remember { mutableStateOf<Triple<Long, Long, Long>?>(null) }
 
     suspend fun refreshProtection() {
         protectionMode = protectionGate.mode()
@@ -112,34 +112,15 @@ fun SmartFilterScreen(
         )
     }
 
-    // M3b step 6: Personal AI Profile state (§6.5).
-    var profileStats by remember {
-        mutableStateOf<
-            com.pakat.core.domain.repository.PersonalProfileStats?,
-            >(null)
-    }
-    var profileStatus by remember { mutableStateOf<String?>(null) }
-
-    suspend fun refreshProfile() {
-        profileStats = personalProfileRepository.stats()
-    }
-
-    suspend fun refreshAiCore() {
-        aiConsent = aiCoreSettingsRepository.consentGiven()
-        aiWifiOnly = aiCoreSettingsRepository.wifiOnly()
+    LaunchedEffect(Unit) {
+        refreshProtection()
         val pack = rulePackRepository.activePack()
         aiPackId = pack.packId
         aiPackVersion = pack.version
         aiInstalledLabel = aiCoreInstaller.installedManifest()?.version
-        aiChangelog = aiCoreSettingsRepository.lastChangelog()
     }
 
-    LaunchedEffect(Unit) {
-        refreshAiCore()
-        refreshProtection()
-        refreshProfile()
-        loaded = true
-    }
+    val protective = protectionMode == ProtectionMode.PROTECTIVE
 
     PakatCenteredColumn(
         modifier = Modifier
@@ -151,364 +132,155 @@ fun SmartFilterScreen(
             title = stringResource(R.string.smart_title),
             subtitle = stringResource(R.string.smart_explainer),
         )
-        // Explicit state label (§6.3): the mode the engine is
-        // actually in, never a decorative status.
-        val protective = protectionMode ==
-            com.pakat.core.domain.model.ProtectionMode.PROTECTIVE
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(top = 12.dp),
-        ) {
-            Box(
-                modifier = Modifier.size(10.dp).clip(CircleShape)
-                    .background(
-                        if (protective) {
-                            MaterialTheme.categoryColors.personal.fill
-                        } else {
-                            MaterialTheme.categoryColors.transactions.fill
-                        },
-                    ),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(
-                    if (protective) {
-                        R.string.smart_status_protective
-                    } else {
-                        R.string.smart_status_advisory
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        // Privacy page entry (UI-9, §6.6).
+
+        // --- Hero status card (§5.1): state tile + label + the
+        // Protection Mode row with its §2.3 value chip.
         Spacer(Modifier.height(16.dp))
         PakatSurfaceCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PakatIconTile(
+                    icon = Icons.Filled.Shield,
+                    containerColor = if (protective) {
+                        tokens.brandPrimary
+                    } else {
+                        tokens.brandPrimarySoft
+                    },
+                    contentColor = if (protective) {
+                        tokens.brandOnPrimary
+                    } else {
+                        tokens.brandPrimaryText
+                    },
+                    large = true,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = stringResource(
+                            if (protective) {
+                                R.string.protection_protective
+                            } else {
+                                R.string.protection_advisory
+                            },
+                        ),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (protective) {
+                                R.string.smart_status_protective
+                            } else {
+                                R.string.smart_status_advisory
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.textSecondary,
+                    )
+                }
+            }
+            PakatRowDivider()
             PakatSettingRow(
-                title = stringResource(R.string.privacy_title),
-                description = stringResource(R.string.smart_privacy_desc),
-                icon = Icons.Filled.Lock,
-                onClick = onOpenPrivacy,
+                title = stringResource(R.string.protection_mode_label),
+                icon = Icons.Filled.Tune,
+                onClick = { showModeSheet = true },
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                if (protective) {
+                                    tokens.brandPrimary
+                                } else {
+                                    tokens.brandPrimarySoft
+                                },
+                            )
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (protective) {
+                                    Icons.Filled.Shield
+                                } else {
+                                    Icons.Filled.Visibility
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = if (protective) {
+                                    tokens.brandOnPrimary
+                                } else {
+                                    tokens.brandPrimaryText
+                                },
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(
+                                    if (protective) {
+                                        R.string.protection_protective_short
+                                    } else {
+                                        R.string.protection_advisory_short
+                                    },
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (protective) {
+                                    tokens.brandOnPrimary
+                                } else {
+                                    tokens.brandPrimaryText
+                                },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = tokens.textSecondary,
+                    )
+                }
+            }
+            if (!packEligible) {
+                Text(
+                    text = stringResource(R.string.protection_not_eligible),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.textSecondary,
                 )
             }
         }
-        // --- Protection mode (M3c, §1.1/§15): the Protective option
-        // exists only while the active AI Core pack is eligible.
-        Spacer(Modifier.height(20.dp))
-        PakatSectionTitle(
-            text = stringResource(R.string.protection_title),
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-        )
-        PakatSurfaceCard {
-        Text(
-            text = stringResource(R.string.protection_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            androidx.compose.material3.RadioButton(
-                selected = protectionMode ==
-                    com.pakat.core.domain.model.ProtectionMode.ADVISORY,
-                onClick = {
-                    scope.launch {
-                        protectionGate.setMode(
-                            com.pakat.core.domain.model.ProtectionMode.ADVISORY,
-                        )
-                        protectionMode =
-                            com.pakat.core.domain.model.ProtectionMode.ADVISORY
-                    }
-                },
-            )
-            Text(
-                text = stringResource(R.string.protection_advisory),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            androidx.compose.material3.RadioButton(
-                selected = protectionMode ==
-                    com.pakat.core.domain.model.ProtectionMode.PROTECTIVE,
-                enabled = packEligible,
-                onClick = {
-                    scope.launch {
-                        protectionGate.setMode(
-                            com.pakat.core.domain.model.ProtectionMode.PROTECTIVE,
-                        )
-                        protectionMode =
-                            com.pakat.core.domain.model.ProtectionMode.PROTECTIVE
-                    }
-                },
-            )
-            Text(
-                text = stringResource(R.string.protection_protective),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (packEligible) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-        }
-        if (!packEligible) {
-            Text(
-                text = stringResource(R.string.protection_not_eligible),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else if (protectionMode ==
-            com.pakat.core.domain.model.ProtectionMode.PROTECTIVE
-        ) {
-            Text(
-                text = stringResource(R.string.protection_active_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+
+        // --- Stats card: the M3c counters as tiles (§5.1, from the
+        // existing counters only — no invented metrics).
         protectionStats?.let { (auto, released, fp) ->
-            if (auto > 0 || released > 0 || fp > 0) {
-                Text(
-                    text = stringResource(
-                        R.string.protection_stats,
-                        auto.toInt(),
-                        released.toInt(),
-                        fp.toInt(),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-
-        }
-
-        // --- AI Core (§9.3): version, consent, transport, manual check.
-        Spacer(Modifier.height(20.dp))
-        PakatSectionTitle(
-            text = stringResource(R.string.aicore_title),
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-        )
-        PakatSurfaceCard {
-        Text(
-            text = stringResource(R.string.aicore_active_pack, aiPackId, aiPackVersion),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        aiInstalledLabel?.let { version ->
-            Text(
-                text = stringResource(R.string.aicore_installed_version, version),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Spacer(Modifier.height(20.dp))
+            PakatSectionTitle(
+                text = stringResource(R.string.protection_title),
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
             )
-        }
-        PakatSettingRow(
-            title = stringResource(R.string.aicore_consent),
-            description = stringResource(R.string.aicore_consent_desc),
-            icon = Icons.Filled.Update,
-            modifier = Modifier.padding(top = 8.dp),
-        ) {
-            PakatSwitch(
-                checked = aiConsent,
-                enabled = loaded,
-                onCheckedChange = { checked ->
-                    aiConsent = checked
-                    scope.launch { aiCoreSettingsRepository.setConsent(checked) }
-                },
-            )
-        }
-        PakatSettingRow(
-            title = stringResource(R.string.aicore_wifi_only),
-            icon = Icons.Filled.Wifi,
-        ) {
-            PakatSwitch(
-                checked = aiWifiOnly,
-                enabled = loaded,
-                onCheckedChange = { checked ->
-                    aiWifiOnly = checked
-                    scope.launch { aiCoreSettingsRepository.setWifiOnly(checked) }
-                },
-            )
-        }
-        PakatSecondaryButton(
-            text = stringResource(
-                if (aiChecking) R.string.aicore_checking else R.string.aicore_check,
-            ),
-            enabled = loaded && !aiChecking,
-            modifier = Modifier.padding(top = 12.dp),
-            onClick = {
-                aiChecking = true
-                aiStatus = null
-                scope.launch {
-                    val outcome = aiCoreUpdater.checkAndUpdate()
-                    aiStatus = when (outcome) {
-                        com.pakat.core.data.aicore.AiCoreUpdater.Outcome.NotConsented ->
-                            context.getString(R.string.aicore_not_consented)
-
-                        com.pakat.core.data.aicore.AiCoreUpdater.Outcome.SkippedMetered ->
-                            context.getString(R.string.aicore_skipped_metered)
-
-                        com.pakat.core.data.aicore.AiCoreUpdater.Outcome.UpToDate ->
-                            context.getString(R.string.aicore_up_to_date)
-
-                        is com.pakat.core.data.aicore.AiCoreUpdater.Outcome.Updated ->
-                            context.getString(R.string.aicore_updated, outcome.version)
-
-                        is com.pakat.core.data.aicore.AiCoreUpdater.Outcome.Failed ->
-                            context.getString(R.string.aicore_failed, outcome.reason)
-                    }
-                    refreshAiCore()
-                    refreshProtection()
-                    aiChecking = false
-                }
-            },
-        )
-        aiStatus?.let { status ->
-            Text(
-                text = status,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (aiChangelog.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.aicore_changelog_title),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            aiChangelog.forEach { line ->
-                Text(
-                    text = "• $line",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        }
-
-        // --- Personal AI Profile (§6.5): stats, export/import, reset.
-        Spacer(Modifier.height(20.dp))
-        PakatSectionTitle(
-            text = stringResource(R.string.profile_title),
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-        )
-        PakatSurfaceCard {
-        Text(
-            text = stringResource(R.string.profile_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        profileStats?.let { stats ->
-            Text(
-                text = stringResource(
-                    R.string.profile_stats,
-                    stats.spamExamples,
-                    stats.hamExamples,
-                    stats.activeFeatures,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            if (stats.frozen) {
-                Text(
-                    text = stringResource(R.string.profile_frozen),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-        val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts
-                .CreateDocument("application/json"),
-        ) { uri ->
-            if (uri != null) {
-                scope.launch {
-                    val json = personalProfileRepository.exportJson()
-                    val written = json != null && runCatching {
-                        context.contentResolver.openOutputStream(uri)
-                            ?.use { it.write(json.toByteArray()) }
-                    }.isSuccess
-                    profileStatus = context.getString(
-                        if (written) {
-                            R.string.profile_exported
-                        } else {
-                            R.string.profile_export_failed
-                        },
+            PakatSurfaceCard {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    StatTile(
+                        value = auto,
+                        label = stringResource(R.string.stats_quarantined_auto),
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatTile(
+                        value = released,
+                        label = stringResource(R.string.stats_released),
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatTile(
+                        value = fp,
+                        label = stringResource(R.string.stats_not_spam),
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
-        val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts
-                .OpenDocument(),
-        ) { uri ->
-            if (uri != null) {
-                scope.launch {
-                    val ok = runCatching {
-                        val text = context.contentResolver
-                            .openInputStream(uri)
-                            ?.readBytes()?.toString(Charsets.UTF_8)
-                        text != null &&
-                            personalProfileRepository.importJson(text)
-                    }.getOrDefault(false)
-                    profileStatus = context.getString(
-                        if (ok) {
-                            R.string.profile_imported
-                        } else {
-                            R.string.profile_import_failed
-                        },
-                    )
-                    refreshProfile()
-                }
-            }
-        }
-        Row {
-            androidx.compose.material3.TextButton(
-                enabled = loaded,
-                onClick = {
-                    exportLauncher.launch("pakat-personal-profile.json")
-                },
-            ) { Text(stringResource(R.string.profile_export)) }
-            androidx.compose.material3.TextButton(
-                enabled = loaded,
-                onClick = {
-                    importLauncher.launch(arrayOf("application/json"))
-                },
-            ) { Text(stringResource(R.string.profile_import)) }
-            androidx.compose.material3.TextButton(
-                enabled = loaded,
-                onClick = {
-                    scope.launch {
-                        personalProfileRepository.reset()
-                        profileStatus =
-                            context.getString(R.string.profile_reset_done)
-                        refreshProfile()
-                    }
-                },
-            ) { Text(stringResource(R.string.profile_reset)) }
-        }
-        profileStatus?.let { status ->
-            Text(
-                text = status,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        }
-        // Test Message sandbox entry (UI-8, §6.4).
+
+        // --- Tools group (§5.1).
         Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.smart_group_tools),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
         PakatSurfaceCard {
             PakatSettingRow(
                 title = stringResource(R.string.test_title),
@@ -519,10 +291,173 @@ fun SmartFilterScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = tokens.textSecondary,
+                )
+            }
+            PakatRowDivider()
+            PakatSettingRow(
+                title = stringResource(R.string.aicore_title),
+                description = aiInstalledLabel?.let { version ->
+                    stringResource(R.string.aicore_installed_version, version)
+                } ?: stringResource(
+                    R.string.aicore_active_pack,
+                    aiPackId,
+                    aiPackVersion,
+                ),
+                icon = Icons.Filled.Memory,
+                onClick = onOpenAiCore,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = tokens.textSecondary,
+                )
+            }
+        }
+
+        // --- Privacy group (§5.1).
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.privacy_title),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        PakatSurfaceCard {
+            PakatSettingRow(
+                title = stringResource(R.string.privacy_title),
+                description = stringResource(R.string.smart_privacy_desc),
+                icon = Icons.Filled.Lock,
+                onClick = onOpenPrivacy,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = tokens.textSecondary,
                 )
             }
         }
         Spacer(Modifier.height(12.dp))
+    }
+
+    if (showModeSheet) {
+        PakatSheet(
+            onDismissRequest = { showModeSheet = false },
+            title = stringResource(R.string.protection_mode_label),
+            detent = PakatSheetDetent.Half,
+        ) {
+            ModeOptionRow(
+                icon = Icons.Filled.Visibility,
+                title = stringResource(R.string.protection_advisory),
+                description = stringResource(R.string.protection_advisory_desc),
+                selected = !protective,
+                enabled = true,
+                onClick = {
+                    haptics.tick()
+                    showModeSheet = false
+                    scope.launch {
+                        protectionGate.setMode(ProtectionMode.ADVISORY)
+                        refreshProtection()
+                    }
+                },
+            )
+            ModeOptionRow(
+                icon = Icons.Filled.Shield,
+                title = stringResource(R.string.protection_protective),
+                description = stringResource(R.string.protection_protective_desc),
+                selected = protective,
+                enabled = packEligible,
+                onClick = {
+                    haptics.tick()
+                    showModeSheet = false
+                    scope.launch {
+                        protectionGate.setMode(ProtectionMode.PROTECTIVE)
+                        refreshProtection()
+                    }
+                },
+            )
+            if (!packEligible) {
+                Text(
+                    text = stringResource(R.string.protection_not_eligible),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.pakatTokens.textSecondary,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** One option row in the Protection Mode sheet (§5.1): 36dp tile,
+ * title, description, check on the current mode. */
+@Composable
+private fun ModeOptionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val tokens = MaterialTheme.pakatTokens
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(com.pakat.core.designsystem.theme.squircle(16.dp))
+            .androidx.compose.foundation.clickable(
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.RadioButton,
+            ) { onClick() }
+            .alpha(if (enabled) 1f else 0.5f)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PakatIconTile(
+            icon = icon,
+            containerColor = tokens.brandPrimarySoft,
+            contentColor = tokens.brandPrimaryText,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.textSecondary,
+            )
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = tokens.brandPrimaryText,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** One stats tile: the counter in UI digits over its caption. */
+@Composable
+private fun StatTile(
+    value: Long,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = uiNumber(value.toString()),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.pakatTokens.textSecondary,
+            textAlign = TextAlign.Center,
+        )
     }
 }

@@ -275,4 +275,13 @@
     <string name="appearance_preview_body">کد تأیید شما ۱۲۳۴۵۶ است. آن را با هیچ‌کس به اشتراک نگذارید.</string>
     <string name="nav_inbox">صندوق ورودی</string>
     <string name="nav_filter">فیلتر</string>
+    <string name="protection_mode_label">حالت محافظت</string>
+    <string name="protection_advisory_short">مشاوره‌ای</string>
+    <string name="protection_protective_short">محافظتی</string>
+    <string name="protection_advisory_desc">فقط برچسب و هشدار — چیزی پنهان نمی‌شود.</string>
+    <string name="protection_protective_desc">پیام‌های پرخطر به‌صورت خودکار قرنطینه می‌شوند. پیام‌های بانکی/رمز یک‌بارمصرف، MMS و مخاطبین مورداعتماد هرگز قرنطینه نمی‌شوند.</string>
+    <string name="stats_quarantined_auto">قرنطینه خودکار</string>
+    <string name="stats_released">آزادشده توسط شما</string>
+    <string name="stats_not_spam">گزارش‌شده «اسپم نیست»</string>
+    <string name="smart_group_tools">ابزارها</string>
 </resources>
