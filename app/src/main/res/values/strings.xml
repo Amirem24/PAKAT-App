@@ -307,4 +307,12 @@
     <string name="compose_recipient">To</string>
     <string name="compose_message">Message</string>
     <string name="compose_sending">Sending…</string>
+    <string name="test_sample_bank">Bank receipt</string>
+    <string name="test_block_sender">Block sender</string>
+    <string name="test_not_junk">Not junk</string>
+    <string name="test_blocked_done">Sender blocked.</string>
+    <string name="test_block_failed">Could not block this sender.</string>
+    <string name="test_notjunk_done">Recorded — the filter learns from your feedback.</string>
+    <string name="test_history">Recent tests</string>
+    <string name="test_clear_history">Clear</string>
 </resources>
