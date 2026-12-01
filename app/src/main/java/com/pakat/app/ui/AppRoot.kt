@@ -1,13 +1,27 @@
 package com.pakat.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import com.pakat.core.designsystem.theme.pakatTokens
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -120,13 +134,12 @@ private sealed interface HomeDestination {
     data class Thread(val threadId: Long) : HomeDestination
     data object Trash : HomeDestination
     data object Search : HomeDestination
-    data object SmartFilter : HomeDestination
     data object TestMessage : HomeDestination
     data object Privacy : HomeDestination
 }
 
 /** The three primary bottom-navigation destinations (override §5). */
-private enum class HomeTab { MESSAGES, CONTACTS, SETTINGS }
+private enum class HomeTab { INBOX, CONTACTS, FILTER, SETTINGS }
 
 @Composable
 private fun HomeRoot(
@@ -157,7 +170,7 @@ private fun HomeRoot(
     onOpenConversationConsumed: () -> Unit = {},
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
-    var tab by remember { mutableStateOf(HomeTab.MESSAGES) }
+    var tab by remember { mutableStateOf(HomeTab.INBOX) }
 
     // Notification deep link: resolve the tapped conversation's
     // sender to its thread and open it. Runs once per request —
@@ -174,7 +187,7 @@ private fun HomeRoot(
                 }
             }
         if (match != null) {
-            tab = HomeTab.MESSAGES
+            tab = HomeTab.INBOX
             destination = HomeDestination.Thread(match.summary.threadId)
         }
         onOpenConversationConsumed()
@@ -201,23 +214,8 @@ private fun HomeRoot(
             }
             TrashScreen(trashRepository = trashRepository)
         }
-        HomeDestination.SmartFilter -> Column {
-            TextButton(onClick = { destination = HomeDestination.List }) {
-                Text(stringResource(R.string.common_back))
-            }
-            SmartFilterScreen(
-                onOpenTestMessage = { destination = HomeDestination.TestMessage },
-                onOpenPrivacy = { destination = HomeDestination.Privacy },
-                rulePackRepository = rulePackRepository,
-                aiCoreInstaller = aiCoreInstaller,
-                aiCoreSettingsRepository = aiCoreSettingsRepository,
-                aiCoreUpdater = aiCoreUpdater,
-                protectionGate = protectionGate,
-                personalProfileRepository = personalProfileRepository,
-            )
-        }
         HomeDestination.TestMessage -> Column {
-            TextButton(onClick = { destination = HomeDestination.SmartFilter }) {
+            TextButton(onClick = { destination = HomeDestination.List }) {
                 Text(stringResource(R.string.common_back))
             }
             TestMessageScreen(
@@ -225,7 +223,7 @@ private fun HomeRoot(
             )
         }
         HomeDestination.Privacy -> Column {
-            TextButton(onClick = { destination = HomeDestination.SmartFilter }) {
+            TextButton(onClick = { destination = HomeDestination.List }) {
                 Text(stringResource(R.string.common_back))
             }
             PrivacyScreen()
@@ -244,55 +242,59 @@ private fun HomeRoot(
         HomeDestination.List -> Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    NavigationBarItem(
-                        selected = tab == HomeTab.MESSAGES,
-                        onClick = { tab = HomeTab.MESSAGES },
-                        icon = {
-                            Icon(
-                                Icons.Filled.Sms,
-                                contentDescription = stringResource(R.string.conv_title),
-                            )
-                        },
-                        label = { Text(stringResource(R.string.conv_title)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                        ),
+                // UI Override v2 §4.3: surface bar, 1dp border.subtle
+                // top divider, 64dp + navigation inset, filled icon +
+                // brand.primaryText when active, text.secondary when
+                // not, no indicator pill.
+                val tokens = MaterialTheme.pakatTokens
+                Column {
+                    androidx.compose.material3.HorizontalDivider(
+                        color = tokens.borderSubtle,
+                        thickness = 1.dp,
                     )
-                    NavigationBarItem(
-                        selected = tab == HomeTab.CONTACTS,
-                        onClick = { tab = HomeTab.CONTACTS },
-                        icon = {
-                            Icon(
-                                Icons.Filled.Contacts,
-                                contentDescription = stringResource(R.string.contacts_title),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(tokens.surface)
+                            .windowInsetsPadding(
+                                androidx.compose.foundation.layout.WindowInsets.navigationBars,
                             )
-                        },
-                        label = { Text(stringResource(R.string.contacts_title)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
-                    NavigationBarItem(
-                        selected = tab == HomeTab.SETTINGS,
-                        onClick = { tab = HomeTab.SETTINGS },
-                        icon = {
-                            Icon(
-                                Icons.Filled.Settings,
-                                contentDescription = stringResource(R.string.settings_title),
-                            )
-                        },
-                        label = { Text(stringResource(R.string.settings_title)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
+                            .height(64.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PakatTabItem(
+                            selected = tab == HomeTab.INBOX,
+                            onClick = { tab = HomeTab.INBOX },
+                            filledIcon = Icons.Filled.Inbox,
+                            outlinedIcon = Icons.Outlined.Inbox,
+                            label = stringResource(R.string.nav_inbox),
+                            tokens = tokens,
+                        )
+                        PakatTabItem(
+                            selected = tab == HomeTab.CONTACTS,
+                            onClick = { tab = HomeTab.CONTACTS },
+                            filledIcon = Icons.Filled.Contacts,
+                            outlinedIcon = Icons.Outlined.Contacts,
+                            label = stringResource(R.string.contacts_title),
+                            tokens = tokens,
+                        )
+                        PakatTabItem(
+                            selected = tab == HomeTab.FILTER,
+                            onClick = { tab = HomeTab.FILTER },
+                            filledIcon = Icons.Filled.Shield,
+                            outlinedIcon = Icons.Outlined.Shield,
+                            label = stringResource(R.string.nav_filter),
+                            tokens = tokens,
+                        )
+                        PakatTabItem(
+                            selected = tab == HomeTab.SETTINGS,
+                            onClick = { tab = HomeTab.SETTINGS },
+                            filledIcon = Icons.Filled.Settings,
+                            outlinedIcon = Icons.Outlined.Settings,
+                            label = stringResource(R.string.settings_title),
+                            tokens = tokens,
+                        )
+                    }
                 }
             },
         ) { padding ->
@@ -301,34 +303,91 @@ private fun HomeRoot(
                     .fillMaxSize()
                     .padding(padding),
             ) {
-                when (tab) {
-                    HomeTab.MESSAGES -> ConversationListScreen(
-                        conversationRepository = conversationRepository,
-                        organisationRepository = organisationRepository,
-                        folderRepository = folderRepository,
-                        inboxPreferencesRepository = inboxPreferencesRepository,
-                        trashRepository = trashRepository,
-                        onOpenThread = { destination = HomeDestination.Thread(it) },
-                        onOpenTrash = { destination = HomeDestination.Trash },
-                        onOpenSettings = { tab = HomeTab.SETTINGS },
-                        onOpenSearch = { destination = HomeDestination.Search },
-                        onOpenContacts = { tab = HomeTab.CONTACTS },
-                    )
-                    HomeTab.CONTACTS -> ContactsScreen(
-                        deviceContactsRepository = deviceContactsRepository,
-                        contactProfileRepository = contactProfileRepository,
-                    )
-                    HomeTab.SETTINGS -> SettingsScreen(
-                        appearance = appearance,
-                        reactionRepository = reactionRepository,
-                        notificationPreferencesRepository = notificationPreferencesRepository,
-                        onOpenSmartFilter = {
-                            tab = HomeTab.SETTINGS
-                            destination = HomeDestination.SmartFilter
-                        },
-                    )
+                // §4.3: tab switches crossfade at M.t.fast and each
+                // tab's saveable state (scroll, drafts of state)
+                // survives switching away and back.
+                val stateHolder =
+                    androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                val reduced = com.pakat.core.designsystem.theme.LocalPakatReducedMotion.current
+                androidx.compose.animation.Crossfade(
+                    targetState = tab,
+                    animationSpec = com.pakat.core.designsystem.theme.PakatMotion
+                        .tweenFast(reduced),
+                    label = "pakatTabCrossfade",
+                ) { currentTab ->
+                    stateHolder.SaveableStateProvider(currentTab) {
+                        when (currentTab) {
+                            HomeTab.INBOX -> ConversationListScreen(
+                                conversationRepository = conversationRepository,
+                                organisationRepository = organisationRepository,
+                                folderRepository = folderRepository,
+                                inboxPreferencesRepository = inboxPreferencesRepository,
+                                trashRepository = trashRepository,
+                                onOpenThread = { destination = HomeDestination.Thread(it) },
+                                onOpenTrash = { destination = HomeDestination.Trash },
+                                onOpenSettings = { tab = HomeTab.SETTINGS },
+                                onOpenSearch = { destination = HomeDestination.Search },
+                                onOpenContacts = { tab = HomeTab.CONTACTS },
+                            )
+                            HomeTab.CONTACTS -> ContactsScreen(
+                                deviceContactsRepository = deviceContactsRepository,
+                                contactProfileRepository = contactProfileRepository,
+                            )
+                            HomeTab.FILTER -> SmartFilterScreen(
+                                onOpenTestMessage = { destination = HomeDestination.TestMessage },
+                                onOpenPrivacy = { destination = HomeDestination.Privacy },
+                                rulePackRepository = rulePackRepository,
+                                aiCoreInstaller = aiCoreInstaller,
+                                aiCoreSettingsRepository = aiCoreSettingsRepository,
+                                aiCoreUpdater = aiCoreUpdater,
+                                protectionGate = protectionGate,
+                                personalProfileRepository = personalProfileRepository,
+                            )
+                            HomeTab.SETTINGS -> SettingsScreen(
+                                appearance = appearance,
+                                reactionRepository = reactionRepository,
+                                notificationPreferencesRepository = notificationPreferencesRepository,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+/** One §4.3 bottom-bar item: 24dp icon over a Caption label. */
+@androidx.compose.runtime.Composable
+private fun androidx.compose.foundation.layout.RowScope.PakatTabItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    filledIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    outlinedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tokens: com.pakat.core.designsystem.theme.PakatTokens,
+) {
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = {
+            Icon(
+                imageVector = if (selected) filledIcon else outlinedIcon,
+                contentDescription = label,
+                modifier = Modifier.size(24.dp),
+            )
+        },
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        },
+        colors = NavigationBarItemDefaults.colors(
+            indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            selectedIconColor = tokens.brandPrimaryText,
+            selectedTextColor = tokens.brandPrimaryText,
+            unselectedIconColor = tokens.textSecondary,
+            unselectedTextColor = tokens.textSecondary,
+        ),
+    )
 }
