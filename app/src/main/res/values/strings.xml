@@ -315,4 +315,25 @@
     <string name="test_notjunk_done">Recorded — the filter learns from your feedback.</string>
     <string name="test_history">Recent tests</string>
     <string name="test_clear_history">Clear</string>
+    <string name="privacy_hero_title">Your messages stay yours</string>
+    <string name="privacy_group_access">What PAKAT accesses</string>
+    <string name="privacy_group_device">What stays on your device</string>
+    <string name="privacy_group_backup">Backup and deletion</string>
+    <string name="privacy_access_title">Messages</string>
+    <string name="privacy_access_desc">PAKAT reads your SMS and MMS to sort them. As your default SMS app, it also sends your messages.</string>
+    <string name="privacy_contacts_desc_v2">With contacts access, PAKAT shows names instead of numbers. It works without it, and contacts are never changed.</string>
+    <string name="privacy_notifications_title">Notifications</string>
+    <string name="privacy_notifications_desc">PAKAT uses notifications only to tell you about new messages.</string>
+    <string name="privacy_ondevice_desc_v2">Filtering runs on your device. Message content is not uploaded for classification.</string>
+    <string name="privacy_learning_title">Learning</string>
+    <string name="privacy_learning_desc">Your confirmations (Not junk / Junk) improve local filtering. Learning data stays on the device.</string>
+    <string name="privacy_backups_title">Backups</string>
+    <string name="privacy_backups_desc">Your phone\'s OS may back up messages. PAKAT does not add its own backups.</string>
+    <string name="privacy_deletion_title">Deleting learning data</string>
+    <string name="privacy_deletion_desc">Deleting learning data removes everything PAKAT learned. Your messages are untouched.</string>
+    <string name="privacy_licenses_row">Open-source licenses</string>
+    <string name="licenses_title">Open-source licenses</string>
+    <string name="licenses_desc">The licenses of the open-source pieces bundled with the app.</string>
+    <string name="licenses_vazirmatn">Vazirmatn font — SIL Open Font License 1.1</string>
+    <string name="licenses_loading">Loading…</string>
 </resources>

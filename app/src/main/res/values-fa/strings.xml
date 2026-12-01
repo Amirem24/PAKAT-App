@@ -315,4 +315,25 @@
     <string name="test_notjunk_done">ثبت شد — فیلتر از بازخورد شما یاد می‌گیرد.</string>
     <string name="test_history">تست‌های اخیر</string>
     <string name="test_clear_history">پاک‌کردن</string>
+    <string name="privacy_hero_title">پیام‌های شما مال شماست</string>
+    <string name="privacy_group_access">پاکت به چه چیزهایی دسترسی دارد</string>
+    <string name="privacy_group_device">چه چیزهایی روی گوشی شما می‌ماند</string>
+    <string name="privacy_group_backup">پشتیبان‌گیری و حذف</string>
+    <string name="privacy_access_title">پیام‌ها</string>
+    <string name="privacy_access_desc">پاکت پیامک‌ها و MMSهای شما را می‌خواند تا دسته‌بندی‌شان کند. به‌عنوان برنامه پیش‌فرض پیامک، پیام‌هایتان را هم ارسال می‌کند.</string>
+    <string name="privacy_contacts_desc_v2">با دسترسی به مخاطبین، پاکت به‌جای شماره نام‌ها را نشان می‌دهد. بدون این دسترسی هم کار می‌کند و مخاطبین هرگز تغییر نمی‌کنند.</string>
+    <string name="privacy_notifications_title">اعلان‌ها</string>
+    <string name="privacy_notifications_desc">پاکت از اعلان‌ها فقط برای خبر دادن از پیام‌های جدید استفاده می‌کند.</string>
+    <string name="privacy_ondevice_desc_v2">فیلترکردن روی خود گوشی انجام می‌شود. محتوای پیام‌ها برای دسته‌بندی بارگذاری نمی‌شود.</string>
+    <string name="privacy_learning_title">یادگیری</string>
+    <string name="privacy_learning_desc">تأییدهای شما (اسپم نیست / اسپم) فیلترکردن محلی را بهتر می‌کند. داده‌های یادگیری روی گوشی می‌ماند.</string>
+    <string name="privacy_backups_title">پشتیبان‌گیری</string>
+    <string name="privacy_backups_desc">سیستم‌عامل گوشی شما ممکن است از پیام‌ها نسخه پشتیبان بگیرد. پاکت خودش پشتیبان جداگانه‌ای اضافه نمی‌کند.</string>
+    <string name="privacy_deletion_title">حذف داده‌های یادگیری</string>
+    <string name="privacy_deletion_desc">حذف داده‌های یادگیری، همه چیزهایی را که پاکت یاد گرفته پاک می‌کند. پیام‌های شما دست‌نخورده می‌مانند.</string>
+    <string name="privacy_licenses_row">مجوزهای متن‌باز</string>
+    <string name="licenses_title">مجوزهای متن‌باز</string>
+    <string name="licenses_desc">مجوزهای بخش‌های متن‌بازی که همراه برنامه آمده‌اند.</string>
+    <string name="licenses_vazirmatn">فونت وزیرمتن — مجوز متن‌باز SIL نسخه ۱٫۱</string>
+    <string name="licenses_loading">در حال بارگذاری…</string>
 </resources>
