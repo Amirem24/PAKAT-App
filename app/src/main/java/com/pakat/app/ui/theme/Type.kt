@@ -44,8 +44,8 @@ val VazirmatnFamily = FontFamily(
     vazirmatn(800),
 )
 
-private val faBoost =
-    if (Locale.getDefault().language == "fa") 2.sp else 0.sp
+private val faBoostSp =
+    if (Locale.getDefault().language == "fa") 2f else 0f
 
 /** The exact 12-style scale (§2.5 table), named as the spec names them. */
 object PakatType {
@@ -88,21 +88,21 @@ object PakatType {
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight(400),
         fontSize = 16.sp,
-        lineHeight = 24.sp + faBoost,
+        lineHeight = (24f + faBoostSp).sp,
         letterSpacing = 0.sp,
     )
     val Body = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight(400),
         fontSize = 15.sp,
-        lineHeight = 22.sp + faBoost,
+        lineHeight = (22f + faBoostSp).sp,
         letterSpacing = 0.sp,
     )
     val BodySmall = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight(400),
         fontSize = 14.sp,
-        lineHeight = 20.sp + faBoost,
+        lineHeight = (20f + faBoostSp).sp,
         letterSpacing = 0.sp,
     )
     val Button = TextStyle(
