@@ -14,6 +14,7 @@ composeBom = "2025.09.00"
 splashscreen = "1.0.1"
 androidxTestExtJunit = "1.2.1"
 junit = "4.13.2"
+orgJson = "20240303"
 uiautomator = "2.3.0"
 # Hilt 2.57.x is the last line supporting AGP 8.x (2.59+ requires AGP 9);
 # KSP is locked to the Kotlin version (2.2.20 → 2.2.20-2.0.4). ADR-0005.
@@ -45,6 +46,7 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }

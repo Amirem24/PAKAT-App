@@ -46,4 +46,11 @@ dependencies {
     // DI bindings for this module (ADR-0005).
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+
+    // JVM unit tests: JUnit + a real org.json (the android.jar stub
+    // throws), so the strict parsers can be exercised off-device —
+    // including the M3b gate-reproduction test over the bundled
+    // model assets and the frozen evaluation split.
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }
