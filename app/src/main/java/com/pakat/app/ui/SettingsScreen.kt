@@ -57,6 +57,9 @@ fun SettingsScreen(
         com.pakat.core.domain.repository.PersonalProfileRepository,
 ) {
     val scope = rememberCoroutineScope()
+    // Hoisted for the whole screen: the AI Core and Profile sections
+    // both use it, and the grouped cards are separate lambdas now.
+    val context = androidx.compose.ui.platform.LocalContext.current
     var tapbackEnabled by remember { mutableStateOf(false) }
     var privacy by remember { mutableStateOf(LockScreenPrivacy.FULL) }
     var loaded by remember { mutableStateOf(false) }
@@ -349,7 +352,6 @@ fun SettingsScreen(
                 },
             )
         }
-        val context = androidx.compose.ui.platform.LocalContext.current
         PakatSecondaryButton(
             text = stringResource(
                 if (aiChecking) R.string.aicore_checking else R.string.aicore_check,
