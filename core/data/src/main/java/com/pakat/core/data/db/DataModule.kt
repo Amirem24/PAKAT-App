@@ -82,13 +82,22 @@ object DataModule {
         rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
         reputationRepository:
             com.pakat.core.domain.repository.SenderReputationRepository,
+        modelRepository: com.pakat.core.data.aicore.ModelRepository,
     ): com.pakat.core.data.aicore.MessageAnalysisRepository =
         com.pakat.core.data.aicore.MessageAnalysisRepository(
             session,
             telephonyRepository,
             rulePackRepository,
             reputationRepository,
+            modelRepository,
         )
+
+    @Provides
+    @Singleton
+    fun modelRepository(
+        @ApplicationContext context: Context,
+    ): com.pakat.core.data.aicore.ModelRepository =
+        com.pakat.core.data.aicore.ModelRepository(context)
 
     @Provides
     @Singleton

@@ -51,13 +51,20 @@ data class MessageVerdict(
     val evidence: List<RuleEvidence> = emptyList(),
     val protectedTransactional: Boolean = false,
     val warningFlags: Set<WarningFlag> = emptySet(),
+    /**
+     * The warning threshold that applies to [risk] (§8.5: thresholds
+     * act on P_final and ship in the AI Core package). Verdicts from
+     * the calibrated path carry the package's T_warning; anything
+     * else uses the M3a default.
+     */
+    val warningThreshold: Double = WARNING_RISK_THRESHOLD,
 ) {
     /** UI-facing reason codes: evidence first, then warning flags (§8.6). */
     val reasonCodes: List<String>
         get() = (evidence.map { it.reasonCode } + warningFlags.map { it.name }).distinct()
 
     val hasWarning: Boolean
-        get() = warningFlags.isNotEmpty() || risk >= WARNING_RISK_THRESHOLD
+        get() = warningFlags.isNotEmpty() || risk >= warningThreshold
 
     companion object {
         /** Fail-open default (§8.3.6): no analysis → Unknown, Inbox. */
