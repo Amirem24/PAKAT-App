@@ -15,7 +15,7 @@ import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.pakat.core.designsystem.components.PakatSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,7 +87,7 @@ fun SettingsScreen(
                 description = stringResource(R.string.settings_tapback_desc),
                 icon = Icons.Filled.EmojiEmotions,
             ) {
-                Switch(
+                PakatSwitch(
                     checked = tapbackEnabled,
                     enabled = loaded,
                     onCheckedChange = { checked ->

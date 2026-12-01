@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.pakat.core.designsystem.components.PakatSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -318,7 +318,7 @@ fun SmartFilterScreen(
             icon = Icons.Filled.Update,
             modifier = Modifier.padding(top = 8.dp),
         ) {
-            Switch(
+            PakatSwitch(
                 checked = aiConsent,
                 enabled = loaded,
                 onCheckedChange = { checked ->
@@ -331,7 +331,7 @@ fun SmartFilterScreen(
             title = stringResource(R.string.aicore_wifi_only),
             icon = Icons.Filled.Wifi,
         ) {
-            Switch(
+            PakatSwitch(
                 checked = aiWifiOnly,
                 enabled = loaded,
                 onCheckedChange = { checked ->
