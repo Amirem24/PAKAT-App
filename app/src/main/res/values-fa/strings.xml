@@ -258,4 +258,19 @@
     <string name="profile_imported">پروفایل وارد شد</string>
     <string name="profile_import_failed">وارد کردن ناموفق — فایل، پروفایل سازگاری نیست</string>
     <string name="profile_reset_done">پروفایل پاک شد</string>
+    <string name="settings_group_appearance">ظاهر</string>
+    <string name="appearance_language">زبان برنامه</string>
+    <string name="appearance_language_system">پیش‌فرض سیستم</string>
+    <string name="appearance_language_fa">فارسی</string>
+    <string name="appearance_language_en">English</string>
+    <string name="appearance_font">فونت</string>
+    <string name="appearance_font_vazir">وزیرمتن</string>
+    <string name="appearance_font_system">پیش‌فرض سیستم</string>
+    <string name="appearance_font_custom">فونت سفارشی</string>
+    <string name="appearance_font_add">افزودن فونت (TTF / OTF)…</string>
+    <string name="appearance_font_import_failed">خواندن آن فایل فونت ممکن نشد.</string>
+    <string name="appearance_text_size">اندازه متن</string>
+    <string name="appearance_preview">پیش‌نمایش</string>
+    <string name="appearance_preview_title">پیامک بانکی</string>
+    <string name="appearance_preview_body">کد تأیید شما ۱۲۳۴۵۶ است. آن را با هیچ‌کس به اشتراک نگذارید.</string>
 </resources>

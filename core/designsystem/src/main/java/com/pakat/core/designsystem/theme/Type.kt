@@ -47,87 +47,88 @@ val VazirmatnFamily = FontFamily(
 private val faBoostSp =
     if (Locale.getDefault().language == "fa") 2f else 0f
 
-/** The exact 12-style scale (§2.5 table), named as the spec names them. */
-object PakatType {
+/** The exact 12-style scale (§2.5 table), named as the spec names them,
+ * built on a caller-chosen family (the Appearance font setting). */
+class PakatTypeScale(family: FontFamily) {
     val TitleLarge = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(800),
         fontSize = 32.sp,
         lineHeight = 40.sp,
         letterSpacing = 0.sp,
     )
     val TitleMedium = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(700),
         fontSize = 24.sp,
         lineHeight = 32.sp,
         letterSpacing = 0.sp,
     )
     val TitleSmall = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(700),
         fontSize = 20.sp,
         lineHeight = 28.sp,
         letterSpacing = 0.sp,
     )
     val Heading = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(600),
         fontSize = 18.sp,
         lineHeight = 26.sp,
         letterSpacing = 0.sp,
     )
     val RowTitle = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(500),
         fontSize = 16.sp,
         lineHeight = 22.sp,
         letterSpacing = 0.sp,
     )
     val BodyLarge = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(400),
         fontSize = 16.sp,
         lineHeight = (24f + faBoostSp).sp,
         letterSpacing = 0.sp,
     )
     val Body = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(400),
         fontSize = 15.sp,
         lineHeight = (22f + faBoostSp).sp,
         letterSpacing = 0.sp,
     )
     val BodySmall = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(400),
         fontSize = 14.sp,
         lineHeight = (20f + faBoostSp).sp,
         letterSpacing = 0.sp,
     )
     val Button = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(600),
         fontSize = 16.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.sp,
     )
     val Chip = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(500),
         fontSize = 13.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.sp,
     )
     val GroupLabel = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(600),
         fontSize = 13.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.sp,
     )
     val Caption = TextStyle(
-        fontFamily = VazirmatnFamily,
+        fontFamily = family,
         fontWeight = FontWeight(500),
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -143,17 +144,27 @@ object PakatType {
  * body* = body ramp, labelLarge = buttons, labelMedium = chips,
  * labelSmall = captions (12sp is the app minimum, §2.5).
  */
-val Typography = Typography(
-    headlineLarge = PakatType.TitleLarge,
-    headlineMedium = PakatType.TitleMedium,
-    headlineSmall = PakatType.TitleSmall,
-    titleLarge = PakatType.Heading,
-    titleMedium = PakatType.RowTitle,
-    titleSmall = PakatType.GroupLabel,
-    bodyLarge = PakatType.BodyLarge,
-    bodyMedium = PakatType.Body,
-    bodySmall = PakatType.BodySmall,
-    labelLarge = PakatType.Button,
-    labelMedium = PakatType.Chip,
-    labelSmall = PakatType.Caption,
-)
+/** The default scale instance (Vazirmatn) — kept for call sites that
+ * reference PakatType.* directly. */
+val PakatType = PakatTypeScale(VazirmatnFamily)
+
+/** Builds the Material 3 typography mapping on [family]. */
+fun pakatTypography(family: FontFamily): Typography {
+    val type = PakatTypeScale(family)
+    return Typography(
+        headlineLarge = type.TitleLarge,
+        headlineMedium = type.TitleMedium,
+        headlineSmall = type.TitleSmall,
+        titleLarge = type.Heading,
+        titleMedium = type.RowTitle,
+        titleSmall = type.GroupLabel,
+        bodyLarge = type.BodyLarge,
+        bodyMedium = type.Body,
+        bodySmall = type.BodySmall,
+        labelLarge = type.Button,
+        labelMedium = type.Chip,
+        labelSmall = type.Caption,
+    )
+}
+
+val Typography = pakatTypography(VazirmatnFamily)

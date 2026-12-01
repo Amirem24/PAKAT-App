@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.FontDownload
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,7 @@ import com.pakat.app.R
 import com.pakat.core.designsystem.components.PakatCenteredColumn
 import com.pakat.core.designsystem.components.PakatPageHeader
 import com.pakat.core.designsystem.components.PakatSectionTitle
+import com.pakat.core.designsystem.components.PakatRowDivider
 import com.pakat.core.designsystem.components.PakatSettingRow
 import com.pakat.core.designsystem.components.PakatSurfaceCard
 import com.pakat.core.designsystem.theme.PakatGradientLevel
@@ -41,6 +44,9 @@ import com.pakat.core.domain.model.LockScreenPrivacy
 import com.pakat.core.domain.repository.NotificationPreferencesRepository
 import com.pakat.core.domain.repository.ReactionRepository
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private const val FONT_OPTION_ADD = "add"
 
 /**
  * Settings (override §6.8 groups, UI-6/UI-7): Messaging (the
@@ -51,6 +57,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun SettingsScreen(
+    appearance: com.pakat.app.appearance.AppearanceController,
     reactionRepository: ReactionRepository,
     notificationPreferencesRepository: NotificationPreferencesRepository,
     onOpenSmartFilter: () -> Unit,
@@ -66,6 +73,53 @@ fun SettingsScreen(
         loaded = true
     }
 
+    // Appearance (owner request, 2026-12-01).
+    var showLanguageSheet by remember { mutableStateOf(false) }
+    var showFontSheet by remember { mutableStateOf(false) }
+    var fontImportError by remember { mutableStateOf(false) }
+    val fontPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            fontImportError = !appearance.importCustomFont(uri)
+        }
+    }
+    val languageOptions = listOf(
+        com.pakat.app.appearance.AppearancePreferences.LANGUAGE_SYSTEM,
+        com.pakat.app.appearance.AppearancePreferences.LANGUAGE_FA,
+        com.pakat.app.appearance.AppearancePreferences.LANGUAGE_EN,
+    )
+    val languageLabels = listOf(
+        stringResource(R.string.appearance_language_system),
+        stringResource(R.string.appearance_language_fa),
+        stringResource(R.string.appearance_language_en),
+    )
+    val languageIndex = languageOptions.indexOf(appearance.language).coerceAtLeast(0)
+    val fontKeys = buildList {
+        add(com.pakat.app.appearance.AppearancePreferences.FONT_VAZIR)
+        add(com.pakat.app.appearance.AppearancePreferences.FONT_SYSTEM)
+        if (appearance.customFontName != null) {
+            add(com.pakat.app.appearance.AppearancePreferences.FONT_CUSTOM)
+        }
+        add(FONT_OPTION_ADD)
+    }
+    val fontLabels = buildList {
+        add(stringResource(R.string.appearance_font_vazir))
+        add(stringResource(R.string.appearance_font_system))
+        if (appearance.customFontName != null) {
+            add(stringResource(R.string.appearance_font_custom) + ": " + appearance.customFontName)
+        }
+        add(stringResource(R.string.appearance_font_add))
+    }
+    val fontIndex = fontKeys.indexOf(appearance.font).coerceAtLeast(0)
+    val fontDescription = when (appearance.font) {
+        com.pakat.app.appearance.AppearancePreferences.FONT_CUSTOM ->
+            appearance.customFontName ?: stringResource(R.string.appearance_font_custom)
+        com.pakat.app.appearance.AppearancePreferences.FONT_SYSTEM ->
+            stringResource(R.string.appearance_font_system)
+        else -> stringResource(R.string.appearance_font_vazir)
+    }
+
     PakatCenteredColumn(
         modifier = Modifier
             .pakatCanvas(PakatGradientLevel.Soft)
@@ -73,6 +127,75 @@ fun SettingsScreen(
             .padding(horizontal = pakatPagePadding(), vertical = 12.dp),
     ) {
         PakatPageHeader(title = stringResource(R.string.settings_title))
+
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.settings_group_appearance),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        PakatSurfaceCard {
+            PakatSettingRow(
+                title = stringResource(R.string.appearance_language),
+                description = languageLabels[languageIndex],
+                icon = Icons.Filled.Language,
+                onClick = { showLanguageSheet = true },
+            )
+            PakatRowDivider()
+            PakatSettingRow(
+                title = stringResource(R.string.appearance_font),
+                description = fontDescription,
+                icon = Icons.Filled.FontDownload,
+                onClick = { showFontSheet = true },
+            )
+            PakatRowDivider()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.appearance_text_size),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = com.pakat.core.designsystem.uiNumber(
+                        "${(appearance.fontScale * 100).roundToInt()}%",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            com.pakat.core.designsystem.components.PakatSlider(
+                value = appearance.fontScale,
+                onValueChange = { appearance.setFontScale(it) },
+                valueRange = com.pakat.app.appearance.AppearancePreferences.MIN_FONT_SCALE..
+                    com.pakat.app.appearance.AppearancePreferences.MAX_FONT_SCALE,
+                steps = 8,
+                valueLabel = { "${(it * 100).roundToInt()}%" },
+            )
+            if (fontImportError) {
+                Text(
+                    text = stringResource(R.string.appearance_font_import_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.appearance_preview),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        PakatSurfaceCard {
+            Text(
+                text = stringResource(R.string.appearance_preview_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.appearance_preview_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         // Override §6.8: clear groups, each a heading + one shared
         // white container — no long list of separate cards.
@@ -166,4 +289,42 @@ fun SettingsScreen(
         }
         Spacer(Modifier.height(12.dp))
     }
+        if (showLanguageSheet) {
+            com.pakat.core.designsystem.components.PakatSelectSheet(
+                title = stringResource(R.string.appearance_language),
+                options = languageLabels,
+                selectedIndex = languageIndex,
+                onSelect = { index ->
+                    showLanguageSheet = false
+                    appearance.setLanguage(languageOptions[index])
+                },
+                onDismissRequest = { showLanguageSheet = false },
+            )
+        }
+        if (showFontSheet) {
+            com.pakat.core.designsystem.components.PakatSelectSheet(
+                title = stringResource(R.string.appearance_font),
+                options = fontLabels,
+                selectedIndex = fontIndex,
+                onSelect = { index ->
+                    showFontSheet = false
+                    val key = fontKeys[index]
+                    if (key == FONT_OPTION_ADD) {
+                        fontPicker.launch(
+                            arrayOf(
+                                "font/ttf",
+                                "font/otf",
+                                "font/*",
+                                "application/x-font-ttf",
+                                "application/x-font-opentype",
+                            ),
+                        )
+                    } else {
+                        appearance.setFont(key)
+                    }
+                },
+                onDismissRequest = { showFontSheet = false },
+            )
+        }
+
 }
