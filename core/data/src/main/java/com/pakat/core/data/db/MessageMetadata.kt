@@ -35,6 +35,8 @@ data class MessageMetadataEntity(
     val protectedFlag: Boolean = false,
     val reasonCodesCsv: String? = null,
     val threadId: Long? = null,
+    /** DB v16 (M3c): this quarantine was automatic (Protective). */
+    val quarantinedAuto: Boolean = false,
 ) {
     companion object {
         const val TRANSPORT_SMS = "SMS"
@@ -98,6 +100,7 @@ interface MessageMetadataDao {
      */
     @Query(
         "UPDATE message_metadata SET quarantined = :quarantined, " +
+            "quarantinedAuto = 0, " +
             "threadId = COALESCE(threadId, :threadId) " +
             "WHERE providerId = :providerId AND transportType = :transportType",
     )
@@ -105,6 +108,23 @@ interface MessageMetadataDao {
         providerId: Long,
         transportType: String,
         quarantined: Boolean,
+        threadId: Long?,
+    )
+
+    /**
+     * Automatic quarantine (M3c, Protective mode): sets the flag
+     * and the auto marker, so a later user release / not-spam can
+     * be counted as feedback about the automation. Manual actions
+     * always clear the marker (the row becomes user-owned).
+     */
+    @Query(
+        "UPDATE message_metadata SET quarantined = 1, quarantinedAuto = 1, " +
+            "threadId = COALESCE(threadId, :threadId) " +
+            "WHERE providerId = :providerId AND transportType = :transportType",
+    )
+    suspend fun setQuarantinedAuto(
+        providerId: Long,
+        transportType: String,
         threadId: Long?,
     )
 

@@ -95,6 +95,11 @@ object DataModule {
         modelRepository: com.pakat.core.data.aicore.ModelRepository,
         personalProfileRepository:
             com.pakat.core.domain.repository.PersonalProfileRepository,
+        protectionGate: com.pakat.core.data.aicore.ProtectionGate,
+        contactProfileRepository:
+            com.pakat.core.domain.repository.ContactProfileRepository,
+        aiCoreSettingsRepository:
+            com.pakat.core.data.aicore.AiCoreSettingsRepository,
     ): com.pakat.core.data.aicore.MessageAnalysisRepository =
         com.pakat.core.data.aicore.MessageAnalysisRepository(
             session,
@@ -103,6 +108,9 @@ object DataModule {
             reputationRepository,
             modelRepository,
             personalProfileRepository,
+            protectionGate,
+            contactProfileRepository,
+            aiCoreSettingsRepository,
         )
 
     @Provides

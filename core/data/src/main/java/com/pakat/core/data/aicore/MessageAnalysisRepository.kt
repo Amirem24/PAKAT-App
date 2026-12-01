@@ -32,6 +32,10 @@ class MessageAnalysisRepository(
     private val modelRepository: ModelRepository,
     private val personalProfileRepository:
         com.pakat.core.domain.repository.PersonalProfileRepository,
+    private val protectionGate: ProtectionGate,
+    private val contactProfileRepository:
+        com.pakat.core.domain.repository.ContactProfileRepository,
+    private val aiCoreSettingsRepository: AiCoreSettingsRepository,
 ) {
 
     /**
@@ -85,9 +89,57 @@ class MessageAnalysisRepository(
                 verdict,
                 candidate.timestampMillis,
             )
+            maybeAutoQuarantine(candidate, verdict, existing?.note)
             stored++
         }
         return stored
+    }
+
+    /**
+     * M3c: in Protective mode, a verdict that passes every §8.3
+     * safety gate quarantines its message automatically — that
+     * message only. Automatic quarantine is NOT user feedback, so
+     * the Personal AI Profile does not learn from it; it learns
+     * when the user later releases the message or reports it
+     * not-spam. Best-effort throughout: a failure here never
+     * affects the stored verdict or the message.
+     */
+    private suspend fun maybeAutoQuarantine(
+        candidate: com.pakat.core.domain.model.AnalysisCandidate,
+        verdict: MessageVerdict,
+        existingNote: String?,
+    ) {
+        runCatching {
+            val artefacts = if (candidate.transportType == "SMS") {
+                modelRepository.active()
+            } else {
+                null
+            }
+            val trusted = contactProfileRepository
+                .profileFor(candidate.address)?.trusted == true
+            val quarantine = com.pakat.core.domain.aicore
+                .AutoQuarantinePolicy.shouldQuarantine(
+                    protectiveActive = protectionGate.protectiveActive(),
+                    transportType = candidate.transportType,
+                    modelPathUsed = artefacts != null,
+                    verdict = verdict,
+                    tQuarantine = artefacts?.calibrator?.tQuarantine
+                        ?: Double.MAX_VALUE,
+                    senderTrusted = trusted,
+                    userMarkedNotSpam = existingNote == NOT_SPAM_NOTE,
+                )
+            if (quarantine) {
+                val db = dbSession.awaitDatabase() ?: return
+                db.messageMetadataDao().setQuarantinedAuto(
+                    candidate.providerId,
+                    candidate.transportType,
+                    candidate.threadId,
+                )
+                aiCoreSettingsRepository.bumpProtectionStat(
+                    AiCoreSettingsRepository.KEY_STAT_AUTO_QUARANTINED,
+                )
+            }
+        }
     }
 
     /**
@@ -240,6 +292,13 @@ class MessageAnalysisRepository(
     suspend fun recordNotSpam(providerId: Long, transportType: String) {
         val db = dbSession.awaitDatabase() ?: return
         val dao = db.messageMetadataDao()
+        // A not-spam report against an automatically quarantined
+        // message is a reported false positive (M3c dashboard).
+        if (dao.get(providerId, transportType)?.quarantinedAuto == true) {
+            aiCoreSettingsRepository.bumpProtectionStat(
+                AiCoreSettingsRepository.KEY_STAT_AUTO_FP,
+            )
+        }
         if (dao.get(providerId, transportType) == null) {
             dao.insertIfAbsent(
                 MessageMetadataEntity(
@@ -277,7 +336,15 @@ class MessageAnalysisRepository(
                 ),
             )
         }
+        // Releasing an automatically quarantined message is both
+        // a ham signal (below) and a dashboard event (M3c).
+        val wasAuto = dao.get(providerId, transportType)?.quarantinedAuto == true
         dao.setQuarantined(providerId, transportType, quarantined, threadId)
+        if (wasAuto && !quarantined) {
+            aiCoreSettingsRepository.bumpProtectionStat(
+                AiCoreSettingsRepository.KEY_STAT_AUTO_RELEASED,
+            )
+        }
         // Manual quarantine is the profile's spam signal; removing
         // a message from quarantine is a ham signal (§6.2).
         learnFromFeedback(providerId, transportType, isSpam = quarantined)

@@ -46,6 +46,18 @@ class AiCoreSettingsRepository(
         mode: com.pakat.core.domain.model.ProtectionMode,
     ) = write(KEY_PROTECTION_MODE, mode.name)
 
+    // Protective-mode dashboard counters (M3c, doc 04 §M3c item 5):
+    // event counts, not message states — auto-quarantines applied,
+    // user releases of auto-quarantined messages, and not-spam
+    // reports against them (reported false positives).
+    suspend fun bumpProtectionStat(key: String) {
+        val current = read(key)?.toLongOrNull() ?: 0L
+        write(key, (current + 1).toString())
+    }
+
+    suspend fun protectionStat(key: String): Long =
+        read(key)?.toLongOrNull() ?: 0L
+
     private suspend fun read(key: String): String? =
         runCatching { dbSession.awaitDatabase()?.appSettingsDao()?.get(key) }
             .getOrNull()
@@ -62,6 +74,9 @@ class AiCoreSettingsRepository(
         const val KEY_WIFI_ONLY = "aicore.wifi_only"
         const val KEY_CHANGELOG = "aicore.last_changelog"
         const val KEY_PROTECTION_MODE = "aicore.protection_mode"
+        const val KEY_STAT_AUTO_QUARANTINED = "protection.stat_auto_quarantined"
+        const val KEY_STAT_AUTO_RELEASED = "protection.stat_auto_released"
+        const val KEY_STAT_AUTO_FP = "protection.stat_auto_fp"
     }
 }
 
