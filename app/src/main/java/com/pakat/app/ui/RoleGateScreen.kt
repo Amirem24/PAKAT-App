@@ -15,19 +15,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
 import com.pakat.app.role.SmsRoleUiState
+import com.pakat.app.ui.components.PakatPrimaryButton
+import com.pakat.app.ui.components.PakatSecondaryButton
+import com.pakat.app.ui.components.PakatSurfaceCard
+import com.pakat.app.ui.theme.canvasBrush
 
 /**
  * Pre-role explainer screen (spec 01 §5.1, spec 04 M0 item 2).
@@ -49,6 +55,7 @@ fun RoleGateScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.canvasBrush)
             .verticalScroll(rememberScrollState())
             .padding(WindowInsets.safeDrawing.asPaddingValues())
             .padding(24.dp),
@@ -56,11 +63,12 @@ fun RoleGateScreen(
     ) {
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
         )
         Text(
             text = stringResource(R.string.m0_gate_title),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineMedium,
         )
         Text(
             text = stringResource(R.string.m0_gate_intro),
@@ -97,22 +105,22 @@ fun RoleGateScreen(
             HintText(text = stringResource(R.string.m0_gate_later_hint))
         }
 
-        BulletRow(text = stringResource(R.string.m0_gate_bullet_role))
-        BulletRow(text = stringResource(R.string.m0_gate_bullet_privacy))
-        BulletRow(text = stringResource(R.string.m0_gate_bullet_change))
+        PakatSurfaceCard {
+            BulletRow(text = stringResource(R.string.m0_gate_bullet_role))
+            BulletRow(text = stringResource(R.string.m0_gate_bullet_privacy))
+            BulletRow(text = stringResource(R.string.m0_gate_bullet_change))
+        }
 
-        Button(
+        PakatPrimaryButton(
+            text = stringResource(R.string.m0_gate_cta),
             onClick = onRequestRole,
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(text = stringResource(R.string.m0_gate_cta))
-        }
-        OutlinedButton(
+        )
+        PakatSecondaryButton(
+            text = stringResource(R.string.m0_gate_later),
             onClick = onLater,
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(text = stringResource(R.string.m0_gate_later))
-        }
+        )
 
         Text(
             text = stringResource(R.string.m0_gate_footer),
@@ -136,12 +144,22 @@ private fun BulletRow(text: String) {
     Row(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(vertical = 6.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape),
-        )
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp),
+            )
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,

@@ -1,5 +1,6 @@
 package com.pakat.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.app.ui.theme.canvasBrush
 
 /** Shown when PackageManager reports no telephony feature (spec 01 §5.3). */
 @Composable
@@ -23,13 +25,14 @@ fun UnsupportedDeviceScreen(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.canvasBrush)
             .padding(WindowInsets.safeDrawing.asPaddingValues())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = stringResource(R.string.m0_unsupported_title),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineMedium,
         )
         Text(
             text = stringResource(R.string.m0_unsupported_body),
