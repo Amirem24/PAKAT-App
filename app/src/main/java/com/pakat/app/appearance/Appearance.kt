@@ -157,7 +157,7 @@ class AppearanceController(context: Context) {
             val copied = appContext.contentResolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
             }
-            if (copied == null || copied == 0) return false
+            if (copied == null || copied == 0L) return false
             customFontName = queryDisplayName(uri) ?: "Custom font"
             prefs.customFontName = customFontName
             customFamilyCache = null
