@@ -226,6 +226,7 @@
     <string name="protection_advisory">مشاوره‌ای — برچسب و هشدار</string>
     <string name="protection_protective">محافظتی — قرنطینه خودکار</string>
     <string name="protection_not_eligible">حالت محافظتی در دسترس نیست: پک فعال AI Core گیت دقت را پاس نکرده است، پس حالت مشاوره‌ای در اثر است.</string>
+    <string name="protection_stats">قرنطینه خودکار: %1$d · آزادشده توسط تو: %2$d · مثبت کاذب گزارش‌شده: %3$d</string>
     <string name="protection_active_note">حالت محافظتی روشن است. هر وقت بخواهی می‌توانی به مشاوره‌ای برگردی؛ پیام‌های قرنطینه‌شده در نمای قرنطینه می‌مانند.</string>
     <string name="aicore_title">هسته هوشمند (قوانین اسپم)</string>
     <string name="aicore_active_pack">بسته فعال: %1$s نسخه %2$d</string>

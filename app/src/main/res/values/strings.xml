@@ -226,6 +226,7 @@
     <string name="protection_advisory">Advisory — labels and warnings</string>
     <string name="protection_protective">Protective — automatic quarantine</string>
     <string name="protection_not_eligible">Protective is not available: the active AI Core pack has not passed the precision gate, so Advisory is in effect.</string>
+    <string name="protection_stats">Auto-quarantined: %1$d · Released by you: %2$d · Reported false positives: %3$d</string>
     <string name="protection_active_note">Protective is on. You can return to Advisory at any time; quarantined messages stay in the quarantine view.</string>
     <string name="aicore_title">AI Core (spam rules)</string>
     <string name="aicore_active_pack">Active pack: %1$s v%2$d</string>
