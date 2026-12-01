@@ -25,6 +25,11 @@ interface TelephonyRepository {
      */
     suspend fun insertReceivedSms(sms: IncomingSms): InsertOutcome
 
+    /** [insertReceivedSms] with the new row's Provider id attached. */
+    suspend fun insertReceivedSmsDetailed(
+        sms: IncomingSms,
+    ): com.pakat.core.domain.model.InsertResult
+
     /** Capability/count snapshot; failures are reported inside the result. */
     suspend fun providerStats(): ProviderStats
 

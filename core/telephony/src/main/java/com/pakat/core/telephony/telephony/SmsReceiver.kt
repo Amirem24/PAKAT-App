@@ -134,12 +134,18 @@ class SmsReceiver : BroadcastReceiver() {
 
                     // Provider insert first (fail-open): a failure is reported
                     // as FAILED, never thrown into the receive path (§6.1).
-                    val outcome = runCatching {
-                        entryPoint.telephonyRepository().insertReceivedSms(sms)
+                    val result = runCatching {
+                        entryPoint.telephonyRepository()
+                            .insertReceivedSmsDetailed(sms)
                     }.onFailure { throwable ->
                         // Masked logging only — no message body or number (§15).
                         Log.w(TAG, "Provider insert failed (receipt stays fail-open)", throwable)
-                    }.getOrDefault(InsertOutcome.FAILED)
+                    }.getOrDefault(
+                        com.pakat.core.domain.model.InsertResult(
+                            InsertOutcome.FAILED,
+                        ),
+                    )
+                    val outcome = result.outcome
 
                     ReceivedSmsLog.record(
                         ReceivedSms(
@@ -153,7 +159,16 @@ class SmsReceiver : BroadcastReceiver() {
                     )
 
                     entryPoint.incomingSmsNotifier()
-                        .notifyIncomingSms(sms.sender, sms.body, sms.timestampMillis)
+                        .notifyIncomingSms(
+                            sms.sender,
+                            sms.body,
+                            sms.timestampMillis,
+                            providerId = if (outcome == InsertOutcome.INSERTED) {
+                                result.providerId
+                            } else {
+                                null
+                            },
+                        )
                 }
             } finally {
                 pendingResult.finish()

@@ -47,52 +47,80 @@ class MessageAnalysisRepository(
     suspend fun analyzePending(limit: Int = DEFAULT_BATCH): Int {
         val db = dbSession.awaitDatabase() ?: return 0
         val dao = db.messageMetadataDao()
-        val pack = rulePackRepository.activePack()
-        val now = System.currentTimeMillis()
         var stored = 0
         for (candidate in telephonyRepository.listMessagesForAnalysis(limit)) {
             val existing = dao.get(candidate.providerId, candidate.transportType)
             if (existing?.analyzedAtMillis != null) continue
-            if (existing == null) {
-                dao.insertIfAbsent(
-                    MessageMetadataEntity(
-                        providerId = candidate.providerId,
-                        transportType = candidate.transportType,
-                        discoveredAtMillis = now,
-                        threadId = candidate.threadId,
-                    ),
-                )
-            }
-            val verdict = computeVerdict(
-                candidate.address,
-                candidate.body,
-                now,
-                candidate.transportType,
-            )
-            dao.updateAnalysis(
-                providerId = candidate.providerId,
-                transportType = candidate.transportType,
-                category = verdict.category.name,
-                labelsCsv = verdict.warningFlags
-                    .joinToString(",") { it.name }
-                    .ifEmpty { null },
-                riskScore = verdict.risk,
-                protectedFlag = verdict.protectedTransactional,
-                reasonCodesCsv = verdict.reasonCodes
-                    .joinToString(",")
-                    .ifEmpty { null },
-                threadId = candidate.threadId,
-                analyzedAtMillis = now,
-            )
-            reputationRepository.recordVerdict(
-                candidate.address,
-                verdict,
-                candidate.timestampMillis,
-            )
-            maybeAutoQuarantine(candidate, verdict, existing?.note)
+            analyzeCandidate(candidate, existing, dao)
             stored++
         }
         return stored
+    }
+
+    /**
+     * Analyses one SMS by Provider id right now (M3c step 3): the
+     * Protective notification path calls this for the just-arrived
+     * message so an auto-quarantine can suppress its notification
+     * (§8.4). Returns true when the message is automatically
+     * quarantined (including by an earlier analysis). Fail-soft:
+     * any problem returns false and the caller notifies normally.
+     */
+    suspend fun analyzeOne(providerId: Long): Boolean = runCatching {
+        val db = dbSession.awaitDatabase() ?: return false
+        val dao = db.messageMetadataDao()
+        val existing = dao.get(providerId, "SMS")
+        if (existing?.analyzedAtMillis != null) {
+            return existing.quarantined && existing.quarantinedAuto
+        }
+        val candidate = telephonyRepository
+            .messageForFeedback(providerId) ?: return false
+        analyzeCandidate(candidate, existing, dao)
+    }.getOrDefault(false)
+
+    /** One message through the pipeline; true when auto-quarantined. */
+    private suspend fun analyzeCandidate(
+        candidate: com.pakat.core.domain.model.AnalysisCandidate,
+        existing: MessageMetadataEntity?,
+        dao: com.pakat.core.data.db.MessageMetadataDao,
+    ): Boolean {
+        val now = System.currentTimeMillis()
+        if (existing == null) {
+            dao.insertIfAbsent(
+                MessageMetadataEntity(
+                    providerId = candidate.providerId,
+                    transportType = candidate.transportType,
+                    discoveredAtMillis = now,
+                    threadId = candidate.threadId,
+                ),
+            )
+        }
+        val verdict = computeVerdict(
+            candidate.address,
+            candidate.body,
+            now,
+            candidate.transportType,
+        )
+        dao.updateAnalysis(
+            providerId = candidate.providerId,
+            transportType = candidate.transportType,
+            category = verdict.category.name,
+            labelsCsv = verdict.warningFlags
+                .joinToString(",") { it.name }
+                .ifEmpty { null },
+            riskScore = verdict.risk,
+            protectedFlag = verdict.protectedTransactional,
+            reasonCodesCsv = verdict.reasonCodes
+                .joinToString(",")
+                .ifEmpty { null },
+            threadId = candidate.threadId,
+            analyzedAtMillis = now,
+        )
+        reputationRepository.recordVerdict(
+            candidate.address,
+            verdict,
+            candidate.timestampMillis,
+        )
+        return maybeAutoQuarantine(candidate, verdict, existing?.note)
     }
 
     /**
@@ -108,39 +136,38 @@ class MessageAnalysisRepository(
         candidate: com.pakat.core.domain.model.AnalysisCandidate,
         verdict: MessageVerdict,
         existingNote: String?,
-    ) {
-        runCatching {
-            val artefacts = if (candidate.transportType == "SMS") {
-                modelRepository.active()
-            } else {
-                null
-            }
-            val trusted = contactProfileRepository
-                .profileFor(candidate.address)?.trusted == true
-            val quarantine = com.pakat.core.domain.aicore
-                .AutoQuarantinePolicy.shouldQuarantine(
-                    protectiveActive = protectionGate.protectiveActive(),
-                    transportType = candidate.transportType,
-                    modelPathUsed = artefacts != null,
-                    verdict = verdict,
-                    tQuarantine = artefacts?.calibrator?.tQuarantine
-                        ?: Double.MAX_VALUE,
-                    senderTrusted = trusted,
-                    userMarkedNotSpam = existingNote == NOT_SPAM_NOTE,
-                )
-            if (quarantine) {
-                val db = dbSession.awaitDatabase() ?: return
-                db.messageMetadataDao().setQuarantinedAuto(
-                    candidate.providerId,
-                    candidate.transportType,
-                    candidate.threadId,
-                )
-                aiCoreSettingsRepository.bumpProtectionStat(
-                    AiCoreSettingsRepository.KEY_STAT_AUTO_QUARANTINED,
-                )
-            }
+    ): Boolean = runCatching {
+        val artefacts = if (candidate.transportType == "SMS") {
+            modelRepository.active()
+        } else {
+            null
         }
-    }
+        val trusted = contactProfileRepository
+            .profileFor(candidate.address)?.trusted == true
+        val quarantine = com.pakat.core.domain.aicore
+            .AutoQuarantinePolicy.shouldQuarantine(
+                protectiveActive = protectionGate.protectiveActive(),
+                transportType = candidate.transportType,
+                modelPathUsed = artefacts != null,
+                verdict = verdict,
+                tQuarantine = artefacts?.calibrator?.tQuarantine
+                    ?: Double.MAX_VALUE,
+                senderTrusted = trusted,
+                userMarkedNotSpam = existingNote == NOT_SPAM_NOTE,
+            )
+        if (quarantine) {
+            val db = dbSession.awaitDatabase() ?: return@runCatching false
+            db.messageMetadataDao().setQuarantinedAuto(
+                candidate.providerId,
+                candidate.transportType,
+                candidate.threadId,
+            )
+            aiCoreSettingsRepository.bumpProtectionStat(
+                AiCoreSettingsRepository.KEY_STAT_AUTO_QUARANTINED,
+            )
+        }
+        quarantine
+    }.getOrDefault(false)
 
     /**
      * The full verdict computation for one message (guard → engine →
