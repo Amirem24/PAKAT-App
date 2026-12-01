@@ -1,6 +1,7 @@
 package com.pakat.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
@@ -402,9 +404,9 @@ private fun ModeOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(com.pakat.core.designsystem.theme.squircle(16.dp))
-            .androidx.compose.foundation.clickable(
+            .clickable(
                 enabled = enabled,
-                role = androidx.compose.ui.semantics.Role.RadioButton,
+                role = Role.RadioButton,
             ) { onClick() }
             .alpha(if (enabled) 1f else 0.5f)
             .padding(horizontal = 8.dp, vertical = 10.dp),
