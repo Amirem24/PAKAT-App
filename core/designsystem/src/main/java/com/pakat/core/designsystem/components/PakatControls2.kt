@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -55,7 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.pakat.core.designsystem.LocalPakatHaptics
-import com.pakat.core.designsystem.isolateLtr
+import com.pakat.core.designsystem.BidiUtils
 import com.pakat.core.designsystem.theme.LocalPakatReducedMotion
 import com.pakat.core.designsystem.theme.PakatMotion
 import com.pakat.core.designsystem.theme.PakatShapeTokens
@@ -217,7 +218,7 @@ fun PakatSlider(
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                     ) {
                         Text(
-                            text = isolateLtr(valueLabel(value)),
+                            text = BidiUtils.isolateLtr(valueLabel(value)),
                             style = MaterialTheme.typography.labelSmall,
                             color = tokens.textPrimary,
                         )
