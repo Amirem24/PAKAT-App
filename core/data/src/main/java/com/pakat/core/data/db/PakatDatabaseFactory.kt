@@ -34,6 +34,7 @@ object PakatDatabaseFactory {
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
                 MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
                 MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
+                MIGRATION_14_15,
             )
             .build()
 
@@ -305,5 +306,18 @@ val MIGRATION_13_14 = object : androidx.room.migration.Migration(13, 14) {
         )
         db.execSQL("ALTER TABLE `message_metadata` ADD COLUMN `reasonCodesCsv` TEXT")
         db.execSQL("ALTER TABLE `message_metadata` ADD COLUMN `threadId` INTEGER")
+    }
+}
+
+/** v14 → v15 (M3b step 6): Personal AI Profile FTRL accumulators. */
+val MIGRATION_14_15 = object : androidx.room.migration.Migration(14, 15) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `personal_profile_weights` (" +
+                "`featureIndex` INTEGER NOT NULL, " +
+                "`z` REAL NOT NULL, " +
+                "`n` REAL NOT NULL, " +
+                "PRIMARY KEY(`featureIndex`))",
+        )
     }
 }

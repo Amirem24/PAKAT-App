@@ -56,6 +56,16 @@ interface TelephonyRepository {
     ): List<com.pakat.core.domain.model.AnalysisCandidate>
 
     /**
+     * One SMS row by Provider id, for Personal Profile feedback
+     * learning (spec 02 §6.2): the learner needs the sender + body
+     * of the exact message the user judged. SMS only (MMS never
+     * enters ML, §5.3); null when the row is gone or unreadable.
+     */
+    suspend fun messageForFeedback(
+        providerId: Long,
+    ): com.pakat.core.domain.model.AnalysisCandidate?
+
+    /**
      * Marks every unread inbox row from [sender] as read+seen in the Provider
      * (notification "mark as read" action, spec 01 §11.2). Returns the number
      * of rows updated.

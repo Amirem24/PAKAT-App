@@ -103,6 +103,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var notificationPreferencesRepository: com.pakat.core.domain.repository.NotificationPreferencesRepository
 
+    @Inject
+    lateinit var personalProfileRepository: com.pakat.core.domain.repository.PersonalProfileRepository
+
     private val telephonySupported: Boolean by lazy { SmsRoleManager.isTelephonySupported(this) }
 
     private var roleUiState by mutableStateOf(SmsRoleUiState.UNKNOWN)
@@ -167,6 +170,7 @@ class MainActivity : ComponentActivity() {
                         aiCoreInstaller = aiCoreInstaller,
                         aiCoreSettingsRepository = aiCoreSettingsRepository,
                         aiCoreUpdater = aiCoreUpdater,
+                        personalProfileRepository = personalProfileRepository,
                         searchIndexRepository = searchIndexRepository,
                         deviceContactsRepository = deviceContactsRepository,
                         contactProfileRepository = contactProfileRepository,

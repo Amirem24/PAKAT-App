@@ -85,12 +85,26 @@ object DataModule {
         reputationRepository:
             com.pakat.core.domain.repository.SenderReputationRepository,
         modelRepository: com.pakat.core.data.aicore.ModelRepository,
+        personalProfileRepository:
+            com.pakat.core.domain.repository.PersonalProfileRepository,
     ): com.pakat.core.data.aicore.MessageAnalysisRepository =
         com.pakat.core.data.aicore.MessageAnalysisRepository(
             session,
             telephonyRepository,
             rulePackRepository,
             reputationRepository,
+            modelRepository,
+            personalProfileRepository,
+        )
+
+    @Provides
+    @Singleton
+    fun personalProfileRepository(
+        session: DbSession,
+        modelRepository: com.pakat.core.data.aicore.ModelRepository,
+    ): com.pakat.core.domain.repository.PersonalProfileRepository =
+        com.pakat.core.data.personal.PersonalProfileRepositoryImpl(
+            session,
             modelRepository,
         )
 

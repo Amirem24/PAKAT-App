@@ -57,6 +57,8 @@ fun AppRoot(
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
+    personalProfileRepository:
+        com.pakat.core.domain.repository.PersonalProfileRepository,
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -82,6 +84,7 @@ fun AppRoot(
             aiCoreInstaller = aiCoreInstaller,
             aiCoreSettingsRepository = aiCoreSettingsRepository,
             aiCoreUpdater = aiCoreUpdater,
+            personalProfileRepository = personalProfileRepository,
         )
         else -> RoleGateScreen(
             state = state,
@@ -122,6 +125,8 @@ private fun HomeRoot(
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
+    personalProfileRepository:
+        com.pakat.core.domain.repository.PersonalProfileRepository,
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
 
@@ -172,6 +177,7 @@ private fun HomeRoot(
                 aiCoreInstaller = aiCoreInstaller,
                 aiCoreSettingsRepository = aiCoreSettingsRepository,
                 aiCoreUpdater = aiCoreUpdater,
+                personalProfileRepository = personalProfileRepository,
             )
         }
         HomeDestination.Trash -> Column {

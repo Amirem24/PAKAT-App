@@ -30,6 +30,8 @@ class MessageAnalysisRepository(
     private val rulePackRepository: RulePackRepository,
     private val reputationRepository: SenderReputationRepository,
     private val modelRepository: ModelRepository,
+    private val personalProfileRepository:
+        com.pakat.core.domain.repository.PersonalProfileRepository,
 ) {
 
     /**
@@ -116,11 +118,44 @@ class MessageAnalysisRepository(
             guard = guard,
             model = output,
             calibrator = artefacts.calibrator,
-            // The personal offset (§6) is wired in M3b step 6; until
-            // then delta is 0 and P_final is the calibrated risk.
-            deltaPersonal = 0.0,
+            // The Personal AI Profile's bounded offset (§6.3): the
+            // profile repository already returns 0 when frozen or
+            // untrained; the fusion clamps to ±D_max regardless.
+            deltaPersonal = personalProfileRepository.deltaFor(
+                sender,
+                body,
+                artefacts.limits.dMax,
+            ),
             dMax = artefacts.limits.dMax,
         )
+    }
+
+    /**
+     * Feeds one explicit user judgement into the Personal AI
+     * Profile (§6.2). SMS only (MMS never enters ML), and protected
+     * transactional messages are excluded from training (§6.2) —
+     * the profile must never learn to distrust a bank. Learning is
+     * best-effort: it never fails the user's action.
+     */
+    private suspend fun learnFromFeedback(
+        providerId: Long,
+        transportType: String,
+        isSpam: Boolean,
+    ) {
+        if (transportType != "SMS") return
+        runCatching {
+            val db = dbSession.awaitDatabase() ?: return
+            val row = db.messageMetadataDao().get(providerId, transportType)
+            if (row?.protectedFlag == true) return
+            val candidate = telephonyRepository
+                .messageForFeedback(providerId) ?: return
+            if (candidate.body.isBlank()) return
+            personalProfileRepository.recordFeedback(
+                candidate.address,
+                candidate.body,
+                isSpam,
+            )
+        }
     }
 
     /** Rebuilds a stored verdict for display (why-page, badges). */
@@ -199,9 +234,8 @@ class MessageAnalysisRepository(
 
     /**
      * Records the user's "not spam" feedback for one message: the
-     * warning is dismissed and the feedback is stored on the row.
-     * (Learning a personal offset from feedback is M3b §6; M3a only
-     * records it and honours the dismissal.)
+     * warning is dismissed, the feedback is stored on the row, and
+     * the Personal AI Profile learns a ham example (§6.2).
      */
     suspend fun recordNotSpam(providerId: Long, transportType: String) {
         val db = dbSession.awaitDatabase() ?: return
@@ -216,6 +250,7 @@ class MessageAnalysisRepository(
             )
         }
         dao.updateNote(providerId, transportType, NOT_SPAM_NOTE)
+        learnFromFeedback(providerId, transportType, isSpam = false)
     }
 
     suspend fun quarantinedThreadIds(): Set<Long> {
@@ -243,6 +278,9 @@ class MessageAnalysisRepository(
             )
         }
         dao.setQuarantined(providerId, transportType, quarantined, threadId)
+        // Manual quarantine is the profile's spam signal; removing
+        // a message from quarantine is a ham signal (§6.2).
+        learnFromFeedback(providerId, transportType, isSpam = quarantined)
     }
 
     companion object {

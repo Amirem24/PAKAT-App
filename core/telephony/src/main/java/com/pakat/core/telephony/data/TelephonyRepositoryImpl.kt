@@ -144,6 +144,38 @@ class TelephonyRepositoryImpl @Inject constructor(
             messages
         }
 
+    override suspend fun messageForFeedback(
+        providerId: Long,
+    ): com.pakat.core.domain.model.AnalysisCandidate? =
+        withContext(Dispatchers.IO) {
+            ProviderAccessAudit.record("TelephonyRepository.messageForFeedback")
+            runCatching {
+                resolver.query(
+                    Telephony.Sms.CONTENT_URI,
+                    arrayOf(
+                        BaseColumns._ID,
+                        Telephony.Sms.THREAD_ID,
+                        Telephony.Sms.ADDRESS,
+                        Telephony.Sms.BODY,
+                        Telephony.Sms.DATE,
+                    ),
+                    "${BaseColumns._ID} = ?",
+                    arrayOf(providerId.toString()),
+                    null,
+                )?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@runCatching null
+                    com.pakat.core.domain.model.AnalysisCandidate(
+                        providerId = cursor.getLong(0),
+                        transportType = "SMS",
+                        threadId = cursor.getLong(1),
+                        address = cursor.getString(2) ?: "",
+                        body = cursor.getString(3) ?: "",
+                        timestampMillis = cursor.getLong(4),
+                    )
+                }
+            }.getOrNull()
+        }
+
     override suspend fun listMessagesForAnalysis(
         limit: Int,
     ): List<com.pakat.core.domain.model.AnalysisCandidate> =
