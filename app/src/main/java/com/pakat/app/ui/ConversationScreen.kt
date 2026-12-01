@@ -955,11 +955,11 @@ fun ConversationScreen(
     }
 }
 
-/** Override §3.2 color for a verdict category (chip/banner accents). */
+/** V2 §2.2 token triplet for a verdict category (chip/banner accents). */
 @Composable
-private fun verdictChipColor(
+private fun verdictChipTokens(
     category: com.pakat.core.domain.model.MessageCategory,
-): androidx.compose.ui.graphics.Color = when (category) {
+): com.pakat.app.ui.theme.PakatCategory = when (category) {
     com.pakat.core.domain.model.MessageCategory.PERSONAL -> MaterialTheme.categoryColors.personal
     com.pakat.core.domain.model.MessageCategory.BANKING_OTP,
     com.pakat.core.domain.model.MessageCategory.SERVICE,
@@ -1039,11 +1039,11 @@ private fun MessageBubble(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Category chip: dot + label in the §3.2 color,
                     // same language as the inbox rows.
-                    val chipColor = verdictChipColor(verdict.category)
+                    val chipTokens = verdictChipTokens(verdict.category)
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(chipColor.copy(alpha = 0.10f))
+                            .background(chipTokens.tint)
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1051,13 +1051,13 @@ private fun MessageBubble(
                             modifier = Modifier
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(chipColor),
+                                .background(chipTokens.fill),
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(
                             text = stringResource(labelRes),
                             style = MaterialTheme.typography.labelSmall,
-                            color = chipColor,
+                            color = chipTokens.text,
                         )
                     }
                     // The why-dialog explains EVERY category, not only
@@ -1087,14 +1087,14 @@ private fun MessageBubble(
                     modifier = Modifier
                         .padding(top = 6.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(junk.copy(alpha = 0.10f))
+                        .background(junk.tint)
                         .padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         Icons.Filled.WarningAmber,
                         contentDescription = null,
-                        tint = junk,
+                        tint = junk.fill,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))

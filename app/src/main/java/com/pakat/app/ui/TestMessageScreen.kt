@@ -34,7 +34,8 @@ import com.pakat.app.ui.components.PakatPageHeader
 import com.pakat.app.ui.components.PakatPrimaryButton
 import com.pakat.app.ui.components.PakatSectionTitle
 import com.pakat.app.ui.components.PakatSurfaceCard
-import com.pakat.app.ui.theme.canvasBrush
+import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatCanvas
 import com.pakat.app.ui.theme.categoryColors
 import com.pakat.core.domain.model.MessageCategory
 import com.pakat.core.domain.model.MessageVerdict
@@ -89,7 +90,7 @@ fun TestMessageScreen(
 
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(MaterialTheme.canvasBrush)
+            .pakatCanvas(PakatGradientLevel.Aurora)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
@@ -184,7 +185,7 @@ fun TestMessageScreen(
                     verdict.hasWarning -> Text(
                         text = stringResource(R.string.test_result_warning),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.categoryColors.junk,
+                        color = MaterialTheme.categoryColors.junk.text,
                     )
                     else -> Text(
                         text = stringResource(R.string.test_result_normal),

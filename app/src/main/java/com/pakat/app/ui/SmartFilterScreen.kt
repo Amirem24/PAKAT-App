@@ -42,7 +42,8 @@ import com.pakat.app.ui.components.PakatSecondaryButton
 import com.pakat.app.ui.components.PakatSectionTitle
 import com.pakat.app.ui.components.PakatSettingRow
 import com.pakat.app.ui.components.PakatSurfaceCard
-import com.pakat.app.ui.theme.canvasBrush
+import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatCanvas
 import com.pakat.app.ui.theme.categoryColors
 import kotlinx.coroutines.launch
 
@@ -140,7 +141,7 @@ fun SmartFilterScreen(
 
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(MaterialTheme.canvasBrush)
+            .pakatCanvas(PakatGradientLevel.Aurora)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
@@ -160,9 +161,9 @@ fun SmartFilterScreen(
                 modifier = Modifier.size(10.dp).clip(CircleShape)
                     .background(
                         if (protective) {
-                            MaterialTheme.categoryColors.personal
+                            MaterialTheme.categoryColors.personal.fill
                         } else {
-                            MaterialTheme.categoryColors.transactions
+                            MaterialTheme.categoryColors.transactions.fill
                         },
                     ),
             )

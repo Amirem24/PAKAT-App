@@ -4,12 +4,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.pakat.app.R
+import com.pakat.app.ui.theme.PakatCategory
 import com.pakat.app.ui.theme.categoryColors
 import com.pakat.core.domain.model.MessageCategory
 
-/** Category colour from the override palette (§3.2). */
+/** Category token triplet from the v2 palette (§2.2). */
 @Composable
-fun verdictCategoryColor(category: MessageCategory?): Color = when (category) {
+fun verdictCategoryTokens(category: MessageCategory?): PakatCategory = when (category) {
     MessageCategory.PERSONAL -> MaterialTheme.categoryColors.personal
     MessageCategory.BANKING_OTP, MessageCategory.SERVICE ->
         MaterialTheme.categoryColors.transactions
@@ -18,6 +19,11 @@ fun verdictCategoryColor(category: MessageCategory?): Color = when (category) {
         MaterialTheme.categoryColors.junk
     else -> MaterialTheme.categoryColors.unknown
 }
+
+/** Category Fill colour (§2.2) — dots and icon tints only. */
+@Composable
+fun verdictCategoryColor(category: MessageCategory?): Color =
+    verdictCategoryTokens(category).fill
 
 /** String resource for a verdict category label, or null for no label. */
 fun categoryLabelRes(category: MessageCategory?): Int? = when (category) {

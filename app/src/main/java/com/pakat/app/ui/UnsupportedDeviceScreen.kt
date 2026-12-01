@@ -17,7 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
-import com.pakat.app.ui.theme.canvasBrush
+import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatCanvas
 
 /** Shown when PackageManager reports no telephony feature (spec 01 §5.3). */
 @Composable
@@ -25,7 +26,7 @@ fun UnsupportedDeviceScreen(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.canvasBrush)
+            .pakatCanvas(PakatGradientLevel.Aurora)
             .padding(WindowInsets.safeDrawing.asPaddingValues())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

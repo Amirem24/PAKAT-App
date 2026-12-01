@@ -25,6 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatCanvas
 import com.pakat.core.domain.model.TrashEntry
 import com.pakat.core.domain.model.TrashOutcome
 import com.pakat.core.domain.repository.TrashRepository
@@ -55,7 +57,7 @@ fun TrashScreen(
 
     LaunchedEffect(Unit) { reload() }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().pakatCanvas(PakatGradientLevel.Header)) {
         Text(
             text = stringResource(R.string.trash_title),
             style = MaterialTheme.typography.titleLarge,

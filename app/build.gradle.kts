@@ -125,6 +125,10 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    // First :app unit-test source set (UI v2 §2.9 TokenContrastTest).
+    // CI runs `testDebugUnitTest`, which includes :app's unit tests.
+    testImplementation(libs.junit)
+
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(libs.kotlinx.coroutines.android)
