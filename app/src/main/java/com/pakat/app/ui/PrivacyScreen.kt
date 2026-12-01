@@ -26,7 +26,8 @@ import com.pakat.app.ui.components.PakatPageHeader
 import com.pakat.app.ui.components.PakatRowDivider
 import com.pakat.app.ui.components.PakatSettingRow
 import com.pakat.app.ui.components.PakatSurfaceCard
-import com.pakat.app.ui.theme.canvasBrush
+import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatCanvas
 
 private data class PrivacyStatement(
     val icon: ImageVector,
@@ -80,7 +81,7 @@ private val STATEMENTS = listOf(
 fun PrivacyScreen() {
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(MaterialTheme.canvasBrush)
+            .pakatCanvas(PakatGradientLevel.Aurora)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {

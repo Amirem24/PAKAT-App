@@ -10,82 +10,275 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * PAKAT theme — TextSentry-style override spec §3/§9.
+ * PAKAT theme — UI Override v2 §2.
  * All design tokens live here and in Color.kt; screens consume
- * MaterialTheme roles plus the category-color extension below and
- * never hard-code hex values.
+ * MaterialTheme roles plus the v2 token set below ([PakatTokens]) and
+ * never hard-code hex values. Dynamic Color is never called (§2.1).
  */
+
+/** One message category as a Fill / Text / Tint triplet (§2.2). */
+data class PakatCategory(
+    val fill: Color,
+    val text: Color,
+    val tint: Color,
+)
+
+/** Semantic message-category tokens (§2.2), theme-aware. */
+data class PakatCategoryColors(
+    val personal: PakatCategory,
+    val transactions: PakatCategory,
+    val promotions: PakatCategory,
+    val junk: PakatCategory,
+    val unknown: PakatCategory,
+)
+
+/** A filter-state's tile background + content (icon/label) colors (§2.3). */
+data class PakatStateColors(
+    val tile: Color,
+    val content: Color,
+)
+
+/** Filter-state semantics (§2.3) — icon + label, never color alone. */
+data class PakatFilterStates(
+    val active: PakatStateColors,
+    val advisory: PakatStateColors,
+    val protective: PakatStateColors,
+    val disabled: PakatStateColors,
+    val updating: PakatStateColors,
+    val error: PakatStateColors,
+)
+
+/**
+ * Rule semantics (§2.3): rule types do NOT reuse category colors.
+ * Allow = primarySoft tile + primaryText icon; Block = surfaceSubtle
+ * tile + text.primary icon (neutral). Red is destructive/error only.
+ */
+data class PakatRuleColors(
+    val allowTile: Color,
+    val allowIcon: Color,
+    val blockTile: Color,
+    val blockIcon: Color,
+)
+
+/** The full v2 token set for one theme (§2.1–§2.3). */
+data class PakatTokens(
+    val isDark: Boolean,
+    val brandPrimary: Color,
+    val brandPrimaryPressed: Color,
+    val brandPrimarySoft: Color,
+    val brandPrimaryText: Color,
+    val brandOnPrimary: Color,
+    val canvas: Color,
+    val surface: Color,
+    val surfaceRaised: Color,
+    val surfaceSubtle: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textDisabled: Color,
+    val borderSubtle: Color,
+    val borderStrong: Color,
+    val dangerFill: Color,
+    val dangerText: Color,
+    val scrim: Color,
+    val categories: PakatCategoryColors,
+    val filterStates: PakatFilterStates,
+    val rules: PakatRuleColors,
+)
+
+val LightCategoryColors = PakatCategoryColors(
+    personal = PakatCategory(
+        CategoryPersonalFillLight, CategoryPersonalTextLight, CategoryPersonalTintLight,
+    ),
+    transactions = PakatCategory(
+        CategoryTransactionsFillLight, CategoryTransactionsTextLight, CategoryTransactionsTintLight,
+    ),
+    promotions = PakatCategory(
+        CategoryPromotionsFillLight, CategoryPromotionsTextLight, CategoryPromotionsTintLight,
+    ),
+    junk = PakatCategory(CategoryJunkFillLight, CategoryJunkTextLight, CategoryJunkTintLight),
+    unknown = PakatCategory(
+        CategoryUnknownFillLight, CategoryUnknownTextLight, CategoryUnknownTintLight,
+    ),
+)
+
+val DarkCategoryColors = PakatCategoryColors(
+    personal = PakatCategory(
+        CategoryPersonalFillDark, CategoryPersonalTextDark,
+        CategoryPersonalFillDark.copy(alpha = CategoryTintDarkAlpha),
+    ),
+    transactions = PakatCategory(
+        CategoryTransactionsFillDark, CategoryTransactionsTextDark,
+        CategoryTransactionsFillDark.copy(alpha = CategoryTintDarkAlpha),
+    ),
+    promotions = PakatCategory(
+        CategoryPromotionsFillDark, CategoryPromotionsTextDark,
+        CategoryPromotionsFillDark.copy(alpha = CategoryTintDarkAlpha),
+    ),
+    junk = PakatCategory(
+        CategoryJunkFillDark, CategoryJunkTextDark,
+        CategoryJunkFillDark.copy(alpha = CategoryTintDarkAlpha),
+    ),
+    unknown = PakatCategory(
+        CategoryUnknownFillDark, CategoryUnknownTextDark,
+        CategoryUnknownFillDark.copy(alpha = CategoryTintDarkAlpha),
+    ),
+)
+
+val LightTokens = PakatTokens(
+    isDark = false,
+    brandPrimary = BrandPrimary,
+    brandPrimaryPressed = BrandPrimaryPressed,
+    brandPrimarySoft = BrandPrimarySoftLight,
+    brandPrimaryText = BrandPrimaryTextLight,
+    brandOnPrimary = BrandOnPrimary,
+    canvas = CanvasLight,
+    surface = SurfaceLight,
+    surfaceRaised = SurfaceRaisedLight,
+    surfaceSubtle = SurfaceSubtleLight,
+    textPrimary = TextPrimaryLight,
+    textSecondary = TextSecondaryLight,
+    textDisabled = TextDisabledLight,
+    borderSubtle = BorderSubtleLight,
+    borderStrong = BorderStrongLight,
+    dangerFill = DangerFill,
+    dangerText = DangerTextLight,
+    scrim = ScrimLight,
+    categories = LightCategoryColors,
+    filterStates = PakatFilterStates(
+        active = PakatStateColors(BrandPrimarySoftLight, BrandPrimaryTextLight),
+        advisory = PakatStateColors(BrandPrimarySoftLight, BrandPrimaryTextLight),
+        protective = PakatStateColors(BrandPrimary, BrandOnPrimary),
+        disabled = PakatStateColors(SurfaceSubtleLight, TextSecondaryLight),
+        updating = PakatStateColors(BrandPrimarySoftLight, BrandPrimaryTextLight),
+        error = PakatStateColors(CategoryJunkTintLight, DangerTextLight),
+    ),
+    rules = PakatRuleColors(
+        allowTile = BrandPrimarySoftLight,
+        allowIcon = BrandPrimaryTextLight,
+        blockTile = SurfaceSubtleLight,
+        blockIcon = TextPrimaryLight,
+    ),
+)
+
+val DarkTokens = PakatTokens(
+    isDark = true,
+    brandPrimary = BrandPrimary,
+    brandPrimaryPressed = BrandPrimaryPressed,
+    brandPrimarySoft = BrandPrimarySoftDark,
+    brandPrimaryText = BrandPrimaryTextDark,
+    brandOnPrimary = BrandOnPrimary,
+    canvas = CanvasDark,
+    surface = SurfaceDark,
+    surfaceRaised = SurfaceRaisedDark,
+    surfaceSubtle = SurfaceSubtleDark,
+    textPrimary = TextPrimaryDark,
+    textSecondary = TextSecondaryDark,
+    textDisabled = TextDisabledDark,
+    borderSubtle = BorderSubtleDark,
+    borderStrong = BorderStrongDark,
+    dangerFill = DangerFill,
+    dangerText = DangerTextDark,
+    scrim = ScrimDark,
+    categories = DarkCategoryColors,
+    filterStates = PakatFilterStates(
+        active = PakatStateColors(BrandPrimarySoftDark, BrandPrimaryTextDark),
+        advisory = PakatStateColors(BrandPrimarySoftDark, BrandPrimaryTextDark),
+        protective = PakatStateColors(BrandPrimary, BrandOnPrimary),
+        disabled = PakatStateColors(SurfaceSubtleDark, TextSecondaryDark),
+        updating = PakatStateColors(BrandPrimarySoftDark, BrandPrimaryTextDark),
+        error = PakatStateColors(
+            CategoryJunkFillDark.copy(alpha = CategoryTintDarkAlpha), DangerTextDark,
+        ),
+    ),
+    rules = PakatRuleColors(
+        allowTile = BrandPrimarySoftDark,
+        allowIcon = BrandPrimaryTextDark,
+        blockTile = SurfaceSubtleDark,
+        blockIcon = TextPrimaryDark,
+    ),
+)
 
 val LightColorScheme = lightColorScheme(
     primary = BrandPrimary,
     onPrimary = BrandOnPrimary,
-    primaryContainer = BrandPrimarySoft,
-    onPrimaryContainer = Color(0xFF0B3D75),
-    secondary = Color(0xFF5A6B7F),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = BrandPrimarySoft,
-    onSecondaryContainer = Color(0xFF0B3D75),
-    tertiary = CategoryTransactions,
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFEFE9FB),
-    onTertiaryContainer = Color(0xFF2E1A5E),
+    primaryContainer = BrandPrimarySoftLight,
+    onPrimaryContainer = BrandPrimaryTextLight,
+    secondary = BrandPrimaryTextLight,
+    onSecondary = BrandOnPrimary,
+    secondaryContainer = BrandPrimarySoftLight,
+    onSecondaryContainer = BrandPrimaryTextLight,
+    tertiary = CategoryTransactionsFillLight,
+    onTertiary = BrandOnPrimary,
+    tertiaryContainer = CategoryTransactionsTintLight,
+    onTertiaryContainer = CategoryTransactionsTextLight,
     background = CanvasLight,
     onBackground = TextPrimaryLight,
     surface = SurfaceLight,
     onSurface = TextPrimaryLight,
     surfaceVariant = SurfaceSubtleLight,
     onSurfaceVariant = TextSecondaryLight,
-    surfaceContainerLowest = SurfaceLight,
-    surfaceContainerLow = Color(0xFFFBFBFD),
+    surfaceContainerLowest = CanvasLight,
+    surfaceContainerLow = SurfaceLight,
     surfaceContainer = SurfaceSubtleLight,
-    surfaceContainerHigh = Color(0xFFECEEF3),
-    surfaceContainerHighest = Color(0xFFE6E8EF),
-    outline = BorderSubtleLight,
+    surfaceContainerHigh = SurfaceSubtleLight,
+    surfaceContainerHighest = SurfaceSubtleLight,
+    surfaceDim = SurfaceSubtleLight,
+    surfaceBright = SurfaceLight,
+    outline = BorderStrongLight,
     outlineVariant = BorderSubtleLight,
-    error = Color(0xFFD64550),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFDECEC),
-    onErrorContainer = Color(0xFF7A1F24),
+    scrim = ScrimLight,
+    inverseSurface = TextPrimaryLight,
+    inverseOnSurface = SurfaceLight,
+    inversePrimary = BrandPrimarySoftDark,
+    error = DangerTextLight,
+    onError = BrandOnPrimary,
+    errorContainer = CategoryJunkTintLight,
+    onErrorContainer = DangerTextLight,
 )
 
 val DarkColorScheme = darkColorScheme(
-    primary = BrandPrimaryDark,
-    onPrimary = Color(0xFF0A2A4A),
+    primary = BrandPrimary,
+    onPrimary = BrandOnPrimary,
     primaryContainer = BrandPrimarySoftDark,
-    onPrimaryContainer = Color(0xFFCFE6FF),
-    secondary = Color(0xFF9FB2C8),
-    onSecondary = Color(0xFF16222E),
+    onPrimaryContainer = BrandPrimaryTextDark,
+    secondary = BrandPrimaryTextDark,
+    onSecondary = CanvasDark,
     secondaryContainer = BrandPrimarySoftDark,
-    onSecondaryContainer = Color(0xFFCFE6FF),
-    tertiary = CategoryTransactionsDark,
-    onTertiary = Color(0xFF241543),
-    tertiaryContainer = Color(0xFF322357),
-    onTertiaryContainer = Color(0xFFE4DBFC),
+    onSecondaryContainer = BrandPrimaryTextDark,
+    tertiary = CategoryTransactionsFillDark,
+    onTertiary = CanvasDark,
+    tertiaryContainer = CategoryTransactionsFillDark.copy(alpha = CategoryTintDarkAlpha),
+    onTertiaryContainer = CategoryTransactionsTextDark,
     background = CanvasDark,
     onBackground = TextPrimaryDark,
     surface = SurfaceDark,
     onSurface = TextPrimaryDark,
     surfaceVariant = SurfaceSubtleDark,
     onSurfaceVariant = TextSecondaryDark,
-    surfaceContainerLowest = Color(0xFF0E1017),
+    surfaceContainerLowest = CanvasDark,
     surfaceContainerLow = SurfaceDark,
     surfaceContainer = SurfaceSubtleDark,
-    surfaceContainerHigh = Color(0xFF282C3B),
-    surfaceContainerHighest = Color(0xFF303545),
-    outline = BorderSubtleDark,
+    surfaceContainerHigh = SurfaceSubtleDark,
+    surfaceContainerHighest = SurfaceSubtleDark,
+    surfaceDim = CanvasDark,
+    surfaceBright = SurfaceRaisedDark,
+    outline = BorderStrongDark,
     outlineVariant = BorderSubtleDark,
-    error = Color(0xFFF0858A),
-    onError = Color(0xFF4A0E12),
-    errorContainer = Color(0xFF3A1D20),
-    onErrorContainer = Color(0xFFF6C6C9),
+    scrim = ScrimDark,
+    inverseSurface = TextPrimaryDark,
+    inverseOnSurface = TextPrimaryLight,
+    inversePrimary = BrandPrimarySoftLight,
+    error = DangerTextDark,
+    onError = CanvasDark,
+    errorContainer = CategoryJunkFillDark.copy(alpha = CategoryTintDarkAlpha),
+    onErrorContainer = DangerTextDark,
 )
 
-/** Shapes — override §3.6: cards 20–24, inputs/rows 14–18, buttons 16. */
+/** Shapes — v1 radii stay until V2-2 lands the exact §2.7 table. */
 val PakatShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(14.dp),
@@ -94,47 +287,19 @@ val PakatShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp),
 )
 
-/** Semantic message-category colors (§3.2), theme-aware. */
-data class PakatCategoryColors(
-    val personal: Color,
-    val transactions: Color,
-    val promotions: Color,
-    val junk: Color,
-    val unknown: Color,
-)
-
-val LightCategoryColors = PakatCategoryColors(
-    personal = CategoryPersonal,
-    transactions = CategoryTransactions,
-    promotions = CategoryPromotions,
-    junk = CategoryJunk,
-    unknown = CategoryUnknown,
-)
-
-val DarkCategoryColors = PakatCategoryColors(
-    personal = CategoryPersonalDark,
-    transactions = CategoryTransactionsDark,
-    promotions = CategoryPromotionsDark,
-    junk = CategoryJunkDark,
-    unknown = CategoryUnknownDark,
-)
+val LocalPakatTokens = staticCompositionLocalOf { LightTokens }
 
 val LocalPakatCategoryColors = staticCompositionLocalOf { LightCategoryColors }
 
-/** The pastel canvas gradient (§3.3); dark theme gets a subtle navy glow. */
-val LocalPakatCanvasBrush = staticCompositionLocalOf {
-    Brush.linearGradient(listOf(PastelPink, PastelLilac, PastelBlue))
-}
+val MaterialTheme.pakatTokens: PakatTokens
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPakatTokens.current
 
 val MaterialTheme.categoryColors: PakatCategoryColors
     @Composable
     @ReadOnlyComposable
     get() = LocalPakatCategoryColors.current
-
-val MaterialTheme.canvasBrush: Brush
-    @Composable
-    @ReadOnlyComposable
-    get() = LocalPakatCanvasBrush.current
 
 @Composable
 fun PAKATTheme(
@@ -142,15 +307,10 @@ fun PAKATTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val categoryColors = if (darkTheme) DarkCategoryColors else LightCategoryColors
-    val canvasBrush = if (darkTheme) {
-        Brush.linearGradient(listOf(Color(0xFF171A26), Color(0xFF141824), Color(0xFF12161F)))
-    } else {
-        Brush.linearGradient(listOf(PastelPink, PastelLilac, PastelBlue))
-    }
+    val tokens = if (darkTheme) DarkTokens else LightTokens
     CompositionLocalProvider(
-        LocalPakatCategoryColors provides categoryColors,
-        LocalPakatCanvasBrush provides canvasBrush,
+        LocalPakatTokens provides tokens,
+        LocalPakatCategoryColors provides tokens.categories,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

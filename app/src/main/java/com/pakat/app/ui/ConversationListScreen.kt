@@ -58,7 +58,9 @@ import androidx.lifecycle.LifecycleOwner
 import com.pakat.app.R
 import com.pakat.app.ui.components.PakatCategoryChip
 import com.pakat.app.ui.components.PakatPageHeader
+import com.pakat.app.ui.theme.PakatGradientLevel
 import com.pakat.app.ui.theme.categoryColors
+import com.pakat.app.ui.theme.pakatCanvas
 import com.pakat.core.domain.model.CombinedFilter
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.model.ConversationCategorizer
@@ -169,7 +171,8 @@ fun ConversationListScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.pakatCanvas(PakatGradientLevel.Header),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             if (selection.isEmpty() && folder == null && !showArchived) {
                 InboxHeader(
@@ -599,9 +602,11 @@ private fun InboxHeader(
     }
 }
 
-/** Override §3.2 color for a conversation-list category. */
+/** V2 §2.2 token triplet for a conversation-list category. */
 @Composable
-private fun categoryColor(category: ConversationCategory): androidx.compose.ui.graphics.Color =
+private fun categoryTokens(
+    category: ConversationCategory,
+): com.pakat.app.ui.theme.PakatCategory =
     when (category) {
         ConversationCategory.PERSONAL -> MaterialTheme.categoryColors.personal
         ConversationCategory.BANKING_OTP, ConversationCategory.SERVICE ->
@@ -610,11 +615,11 @@ private fun categoryColor(category: ConversationCategory): androidx.compose.ui.g
         ConversationCategory.SPAM_QUARANTINE -> MaterialTheme.categoryColors.junk
     }
 
-/** Override §3.2 color for a stored message verdict category. */
+/** V2 §2.2 token triplet for a stored message verdict category. */
 @Composable
-private fun verdictColor(
+private fun verdictTokens(
     category: com.pakat.core.domain.model.MessageCategory?,
-): androidx.compose.ui.graphics.Color = when (category) {
+): com.pakat.app.ui.theme.PakatCategory = when (category) {
     com.pakat.core.domain.model.MessageCategory.PERSONAL -> MaterialTheme.categoryColors.personal
     com.pakat.core.domain.model.MessageCategory.BANKING_OTP,
     com.pakat.core.domain.model.MessageCategory.SERVICE,
@@ -654,9 +659,11 @@ private fun CategoryChipsRow(
             Spacer(Modifier.width(8.dp))
             PakatCategoryChip(
                 label = stringResource(categoryLabel(category)),
-                color = categoryColor(category),
+                color = categoryTokens(category).fill,
                 selected = selected == category,
                 onClick = { onSelect(category) },
+                containerColor = categoryTokens(category).tint,
+                textColor = categoryTokens(category).text,
             )
         }
     }
@@ -691,13 +698,13 @@ private fun QuarantineEntryRow(count: Int, onClick: () -> Unit) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(junk.copy(alpha = 0.12f)),
+                .background(junk.tint),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Filled.Shield,
                 contentDescription = null,
-                tint = junk,
+                tint = junk.fill,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -934,7 +941,7 @@ private fun ConversationRow(
         conversation,
         hasQuarantinedMessages = conversation.hasQuarantinedMessages,
     )
-    val avatarColor = categoryColor(rowCategory)
+    val avatarTokens = categoryTokens(rowCategory)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -954,13 +961,13 @@ private fun ConversationRow(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(avatarColor.copy(alpha = 0.14f)),
+                .background(avatarTokens.tint),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = conversation.displayTitle.trim().firstOrNull()?.uppercase() ?: "?",
                 style = MaterialTheme.typography.titleMedium,
-                color = avatarColor,
+                color = avatarTokens.text,
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -984,12 +991,12 @@ private fun ConversationRow(
             // verdict, as a small tinted chip in its category color.
             val verdictLabelRes = categoryLabelRes(conversation.verdictCategory)
             if (verdictLabelRes != null) {
-                val chipColor = verdictColor(conversation.verdictCategory)
+                val chipTokens = verdictTokens(conversation.verdictCategory)
                 Row(
                     modifier = Modifier
                         .padding(top = 5.dp)
                         .clip(CircleShape)
-                        .background(chipColor.copy(alpha = 0.10f))
+                        .background(chipTokens.tint)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -997,13 +1004,13 @@ private fun ConversationRow(
                         modifier = Modifier
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(chipColor),
+                            .background(chipTokens.fill),
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
                         text = stringResource(verdictLabelRes),
                         style = MaterialTheme.typography.labelSmall,
-                        color = chipColor,
+                        color = chipTokens.text,
                     )
                 }
             }

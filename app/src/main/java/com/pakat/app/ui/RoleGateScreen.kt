@@ -33,7 +33,8 @@ import com.pakat.app.role.SmsRoleUiState
 import com.pakat.app.ui.components.PakatPrimaryButton
 import com.pakat.app.ui.components.PakatSecondaryButton
 import com.pakat.app.ui.components.PakatSurfaceCard
-import com.pakat.app.ui.theme.canvasBrush
+import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatCanvas
 
 /**
  * Pre-role explainer screen (spec 01 §5.1, spec 04 M0 item 2).
@@ -55,7 +56,7 @@ fun RoleGateScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.canvasBrush)
+            .pakatCanvas(PakatGradientLevel.Aurora)
             .verticalScroll(rememberScrollState())
             .padding(WindowInsets.safeDrawing.asPaddingValues())
             .padding(24.dp),

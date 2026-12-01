@@ -33,6 +33,8 @@ import com.pakat.app.ui.components.PakatPageHeader
 import com.pakat.app.ui.components.PakatSectionTitle
 import com.pakat.app.ui.components.PakatSettingRow
 import com.pakat.app.ui.components.PakatSurfaceCard
+import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatCanvas
 import com.pakat.core.domain.model.LockScreenPrivacy
 import com.pakat.core.domain.repository.NotificationPreferencesRepository
 import com.pakat.core.domain.repository.ReactionRepository
@@ -64,6 +66,7 @@ fun SettingsScreen(
 
     Column(
         modifier = Modifier.fillMaxSize()
+            .pakatCanvas(PakatGradientLevel.Soft)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {

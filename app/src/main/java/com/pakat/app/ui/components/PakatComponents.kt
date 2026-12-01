@@ -229,9 +229,22 @@ fun PakatCategoryChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color? = null,
+    textColor: Color? = null,
 ) {
-    val container = if (selected) color.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface
-    val content = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant
+    // Category call sites pass the §2.2 triplet explicitly (fill as the
+    // dot, tint as the selected container, text as the label colour);
+    // other callers keep the derived alpha tint of the accent colour.
+    val container = if (selected) {
+        containerColor ?: color.copy(alpha = 0.14f)
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val content = if (selected) {
+        textColor ?: color
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Box(
         modifier = modifier
             .clip(CircleShape)

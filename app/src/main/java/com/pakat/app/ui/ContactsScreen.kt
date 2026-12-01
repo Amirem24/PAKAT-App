@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatCanvas
 import com.pakat.core.domain.model.ContactProfile
 import com.pakat.core.domain.model.DeviceContact
 import com.pakat.core.domain.repository.ContactProfileRepository
@@ -66,7 +68,7 @@ fun ContactsScreen(
         if (granted) reload()
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().pakatCanvas(PakatGradientLevel.Header).padding(16.dp)) {
         Text(
             text = stringResource(R.string.contacts_title),
             style = MaterialTheme.typography.titleLarge,
