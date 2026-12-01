@@ -190,6 +190,14 @@ fun ConversationListScreen(
         topBar = {
             if (selection.isEmpty() && folder == null && !showArchived) {
                 InboxHeader(
+                    titleOverride = if (
+                        mode == InboxMode.CATEGORIZED &&
+                        categoryFilter != null
+                    ) {
+                        stringResource(categoryLabel(categoryFilter!!))
+                    } else {
+                        null
+                    },
                     mode = mode,
                     onModeChange = { candidate ->
                         mode = candidate
@@ -336,6 +344,7 @@ fun ConversationListScreen(
                     CategoryChipsRow(
                         selected = categoryFilter,
                         onSelect = { categoryFilter = it },
+                        quarantineCount = quarantineCount,
                     )
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         grouped.forEach { (category, conversations) ->
@@ -585,12 +594,24 @@ private fun InboxHeader(
     onOpenSearch: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenTrash: () -> Unit,
+    titleOverride: String? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    PakatPageHeader(
-        title = stringResource(R.string.conv_title),
-        modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+    // §5.5 large-title header: Title.Large, switching to the
+    // active category's name while a chip filter is on. (The
+    // §3.10 scroll-collapse compact bar is not wired here — the
+    // header sits above three different list branches; recorded
+    // as a named deviation of this step.)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        com.pakat.core.designsystem.components.PakatLargeTitle(
+            title = titleOverride ?: stringResource(R.string.conv_title),
+            modifier = Modifier.weight(1f),
+        )
         IconButton(onClick = onOpenSearch) {
             Icon(
                 Icons.Filled.Search,
@@ -680,6 +701,7 @@ private fun verdictTokens(
 private fun CategoryChipsRow(
     selected: ConversationCategory?,
     onSelect: (ConversationCategory?) -> Unit,
+    quarantineCount: Int = 0,
 ) {
     Row(
         modifier = Modifier
@@ -696,14 +718,27 @@ private fun CategoryChipsRow(
         )
         ConversationCategory.entries.forEach { category ->
             Spacer(Modifier.width(8.dp))
-            PakatCategoryChip(
-                label = stringResource(categoryLabel(category)),
-                color = categoryTokens(category).fill,
-                selected = selected == category,
-                onClick = { onSelect(category) },
-                containerColor = categoryTokens(category).tint,
-                textColor = categoryTokens(category).text,
-            )
+            Box {
+                PakatCategoryChip(
+                    label = stringResource(categoryLabel(category)),
+                    color = categoryTokens(category).fill,
+                    selected = selected == category,
+                    onClick = { onSelect(category) },
+                    containerColor = categoryTokens(category).tint,
+                    textColor = categoryTokens(category).text,
+                )
+                // §5.5: the Quarantine chip carries the pending
+                // count badge (baseline folds Junk into the same
+                // SPAM_QUARANTINE list, so one badge serves both).
+                if (category == ConversationCategory.SPAM_QUARANTINE &&
+                    quarantineCount > 0
+                ) {
+                    com.pakat.core.designsystem.components.PakatCountBadge(
+                        count = quarantineCount,
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    )
+                }
+            }
         }
     }
 }
