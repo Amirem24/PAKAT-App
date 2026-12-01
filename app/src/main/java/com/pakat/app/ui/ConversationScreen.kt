@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,8 +20,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -35,7 +44,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.app.ui.theme.categoryColors
 import com.pakat.app.notif.OpenConversationTracker
 import com.pakat.app.work.ScheduledSendScheduler
 import com.pakat.core.domain.model.ScheduledMessage
@@ -332,15 +345,49 @@ fun ConversationScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(conversation?.displayTitle.orEmpty()) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = conversation?.displayTitle?.trim()
+                                    ?.firstOrNull()?.uppercase() ?: "?",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = conversation?.displayTitle.orEmpty(),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                },
                 navigationIcon = {
-                    TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                        )
+                    }
                 },
                 actions = {
-                    TextButton(onClick = { chatSearchOpen = !chatSearchOpen }) {
-                        Text(stringResource(R.string.search_title))
+                    IconButton(onClick = { chatSearchOpen = !chatSearchOpen }) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.search_title),
+                        )
                     }
                 },
             )
@@ -399,12 +446,20 @@ fun ConversationScreen(
                 }
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(modifier = Modifier.weight(1f)) {
-                        OutlinedTextField(
+                        TextField(
                             value = text,
                             onValueChange = { text = it },
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(stringResource(R.string.composer_hint)) },
                             maxLines = 5,
+                            shape = RoundedCornerShape(24.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                                unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                                disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                            ),
                         )
                         Row {
                             TextButton(
@@ -896,6 +951,23 @@ fun ConversationScreen(
     }
 }
 
+/** Override §3.2 color for a verdict category (chip/banner accents). */
+@Composable
+private fun verdictChipColor(
+    category: com.pakat.core.domain.model.MessageCategory,
+): androidx.compose.ui.graphics.Color = when (category) {
+    com.pakat.core.domain.model.MessageCategory.PERSONAL -> MaterialTheme.categoryColors.personal
+    com.pakat.core.domain.model.MessageCategory.BANKING_OTP,
+    com.pakat.core.domain.model.MessageCategory.SERVICE,
+    -> MaterialTheme.categoryColors.transactions
+    com.pakat.core.domain.model.MessageCategory.PROMOTION ->
+        MaterialTheme.categoryColors.promotions
+    com.pakat.core.domain.model.MessageCategory.SCAM,
+    com.pakat.core.domain.model.MessageCategory.PHISHING,
+    -> MaterialTheme.categoryColors.junk
+    com.pakat.core.domain.model.MessageCategory.UNKNOWN -> MaterialTheme.categoryColors.unknown
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageBubble(
@@ -907,27 +979,39 @@ private fun MessageBubble(
     onLongPress: () -> Unit,
 ) {
     val alignment = if (message.outgoing) Alignment.End else Alignment.Start
-    val colors = if (message.outgoing) {
-        MaterialTheme.colorScheme.primaryContainer
+    // Override §6.2: subtle distinction, no saturated bubble fills —
+    // outgoing soft blue, incoming white with a hairline border on
+    // the pastel canvas; soft controlled radii.
+    val bubbleShape = RoundedCornerShape(20.dp)
+    val bubbleModifier = if (message.outgoing) {
+        Modifier
+            .clip(bubbleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer)
     } else {
-        MaterialTheme.colorScheme.surfaceVariant
+        Modifier
+            .clip(bubbleShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, bubbleShape)
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = alignment,
     ) {
         Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors)
+            modifier = bubbleModifier
                 .combinedClickable(onClick = {}, onLongClick = onLongPress)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 13.dp, vertical = 9.dp),
         ) {
             Text(
                 text = message.body.ifBlank {
                     if (message.transport == "mms") stringResource(R.string.thread_mms_placeholder) else ""
                 },
                 style = MaterialTheme.typography.bodyLarge,
+                color = if (message.outgoing) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -948,20 +1032,29 @@ private fun MessageBubble(
             val labelRes = categoryLabelRes(verdict.category)
             if (labelRes != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (
-                            verdict.category ==
-                            com.pakat.core.domain.model.MessageCategory.PHISHING ||
-                            verdict.category ==
-                            com.pakat.core.domain.model.MessageCategory.SCAM
-                        ) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
+                    // Category chip: dot + label in the §3.2 color,
+                    // same language as the inbox rows.
+                    val chipColor = verdictChipColor(verdict.category)
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(chipColor.copy(alpha = 0.10f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(chipColor),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chipColor,
+                        )
+                    }
                     // The why-dialog explains EVERY category, not only
                     // warnings: a promotion label without its reason
                     // codes is a dead end (device bug, 2026-12-01).
@@ -981,11 +1074,29 @@ private fun MessageBubble(
                 }
             }
             if (verdict.hasWarning) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Override §6.2: the warning is a subtle banner in a
+                // muted red tone — icon + text, never color alone —
+                // with the why action inside it.
+                val junk = MaterialTheme.categoryColors.junk
+                Row(
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(junk.copy(alpha = 0.10f))
+                        .padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.WarningAmber,
+                        contentDescription = null,
+                        tint = junk,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.warn_suspicious),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     TextButton(onClick = onWhyClick) {
                         Text(
