@@ -1,4 +1,4 @@
-package com.pakat.app.ui.theme
+package com.pakat.core.designsystem.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -8,7 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.pakat.app.R
+import com.pakat.core.designsystem.R
 import java.util.Locale
 
 /**

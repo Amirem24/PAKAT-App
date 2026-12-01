@@ -1,4 +1,4 @@
-package com.pakat.app.ui
+package com.pakat.core.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration

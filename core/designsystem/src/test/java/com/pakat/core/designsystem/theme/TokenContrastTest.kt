@@ -1,4 +1,4 @@
-package com.pakat.app.ui.theme
+package com.pakat.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance

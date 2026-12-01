@@ -24,7 +24,7 @@ import com.pakat.core.telephony.role.SmsRoleManager
 import com.pakat.app.notif.Notifications
 import com.pakat.app.role.SmsRoleUiState
 import com.pakat.app.ui.AppRoot
-import com.pakat.app.ui.theme.PAKATTheme
+import com.pakat.core.designsystem.theme.PAKATTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

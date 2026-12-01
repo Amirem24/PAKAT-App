@@ -21,6 +21,7 @@
     <!-- The only network user is the consent-gated AI Core updater
          (spec 02 §9): inert until the user opts in. Analysis is local. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Spec 01 §5.3: runtime check via PackageManager.FEATURE_TELEPHONY; devices without

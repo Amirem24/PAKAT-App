@@ -64,7 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
-import com.pakat.app.ui.theme.categoryColors
+import com.pakat.core.designsystem.theme.categoryColors
 import com.pakat.app.notif.OpenConversationTracker
 import com.pakat.app.work.ScheduledSendScheduler
 import com.pakat.core.domain.model.ScheduledMessage
@@ -959,7 +959,7 @@ fun ConversationScreen(
 @Composable
 private fun verdictChipTokens(
     category: com.pakat.core.domain.model.MessageCategory,
-): com.pakat.app.ui.theme.PakatCategory = when (category) {
+): com.pakat.core.designsystem.theme.PakatCategory = when (category) {
     com.pakat.core.domain.model.MessageCategory.PERSONAL -> MaterialTheme.categoryColors.personal
     com.pakat.core.domain.model.MessageCategory.BANKING_OTP,
     com.pakat.core.domain.model.MessageCategory.SERVICE,

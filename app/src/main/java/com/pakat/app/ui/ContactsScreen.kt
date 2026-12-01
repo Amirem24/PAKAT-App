@@ -29,8 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
-import com.pakat.app.ui.theme.PakatGradientLevel
-import com.pakat.app.ui.theme.pakatCanvas
+import com.pakat.core.designsystem.theme.PakatGradientLevel
+import com.pakat.core.designsystem.theme.pakatCanvas
 import com.pakat.core.domain.model.ContactProfile
 import com.pakat.core.domain.model.DeviceContact
 import com.pakat.core.domain.repository.ContactProfileRepository

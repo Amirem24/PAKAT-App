@@ -56,11 +56,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.pakat.app.R
-import com.pakat.app.ui.components.PakatCategoryChip
-import com.pakat.app.ui.components.PakatPageHeader
-import com.pakat.app.ui.theme.PakatGradientLevel
-import com.pakat.app.ui.theme.categoryColors
-import com.pakat.app.ui.theme.pakatCanvas
+import com.pakat.core.designsystem.components.PakatCategoryChip
+import com.pakat.core.designsystem.components.PakatPageHeader
+import com.pakat.core.designsystem.theme.PakatGradientLevel
+import com.pakat.core.designsystem.theme.categoryColors
+import com.pakat.core.designsystem.theme.pakatCanvas
 import com.pakat.core.domain.model.CombinedFilter
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.model.ConversationCategorizer
@@ -606,7 +606,7 @@ private fun InboxHeader(
 @Composable
 private fun categoryTokens(
     category: ConversationCategory,
-): com.pakat.app.ui.theme.PakatCategory =
+): com.pakat.core.designsystem.theme.PakatCategory =
     when (category) {
         ConversationCategory.PERSONAL -> MaterialTheme.categoryColors.personal
         ConversationCategory.BANKING_OTP, ConversationCategory.SERVICE ->
@@ -619,7 +619,7 @@ private fun categoryTokens(
 @Composable
 private fun verdictTokens(
     category: com.pakat.core.domain.model.MessageCategory?,
-): com.pakat.app.ui.theme.PakatCategory = when (category) {
+): com.pakat.core.designsystem.theme.PakatCategory = when (category) {
     com.pakat.core.domain.model.MessageCategory.PERSONAL -> MaterialTheme.categoryColors.personal
     com.pakat.core.domain.model.MessageCategory.BANKING_OTP,
     com.pakat.core.domain.model.MessageCategory.SERVICE,
