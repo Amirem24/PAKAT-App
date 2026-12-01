@@ -284,4 +284,22 @@
     <string name="stats_released">آزادشده توسط شما</string>
     <string name="stats_not_spam">گزارش‌شده «اسپم نیست»</string>
     <string name="smart_group_tools">ابزارها</string>
+    <string name="common_undo">بازگردانی</string>
+    <string name="rules_title">قوانین</string>
+    <string name="rules_add">افزودن قانون</string>
+    <string name="rules_filter_all">همه</string>
+    <string name="rules_allow">اجازه</string>
+    <string name="rules_block">مسدود</string>
+    <string name="rules_allow_desc">همیشه در صندوق ورودی</string>
+    <string name="rules_block_desc">هرگز در صندوق ورودی نیست</string>
+    <string name="rules_value_label">شماره تلفن یا شناسه فرستنده</string>
+    <string name="rules_empty_all">هنوز قانونی نیست</string>
+    <string name="rules_empty_allow">هنوز قانون اجازه‌ای نیست</string>
+    <string name="rules_empty_block">هنوز قانون مسدودی نیست</string>
+    <string name="rules_deleted">قانون حذف شد</string>
+    <string name="rules_delete">حذف قانون</string>
+    <string name="rules_blocked_on">مسدود شده در %1$s</string>
+    <string name="rules_role_needed">برای مسدودکردن، پاکت باید برنامه پیش‌فرض پیامک باشد.</string>
+    <string name="rules_row_desc">فهرست‌های اجازه و مسدود فرستنده‌ها</string>
+    <string name="smart_group_filtering">فیلترکردن</string>
 </resources>

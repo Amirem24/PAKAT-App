@@ -120,6 +120,9 @@ class MainActivity : ComponentActivity() {
     lateinit var contactProfileRepository: com.pakat.core.domain.repository.ContactProfileRepository
 
     @Inject
+    lateinit var systemBlockService: com.pakat.core.domain.block.SystemBlockService
+
+    @Inject
     lateinit var notificationPreferencesRepository: com.pakat.core.domain.repository.NotificationPreferencesRepository
 
     @Inject
@@ -218,6 +221,7 @@ class MainActivity : ComponentActivity() {
                         searchIndexRepository = searchIndexRepository,
                         deviceContactsRepository = deviceContactsRepository,
                         contactProfileRepository = contactProfileRepository,
+                        systemBlockService = systemBlockService,
                         notificationPreferencesRepository = notificationPreferencesRepository,
                         openConversationSender = openConversationSender,
                         onOpenConversationConsumed = {

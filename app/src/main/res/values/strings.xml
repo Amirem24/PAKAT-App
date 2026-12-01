@@ -284,4 +284,22 @@
     <string name="stats_released">Released by you</string>
     <string name="stats_not_spam">Reported not spam</string>
     <string name="smart_group_tools">Tools</string>
+    <string name="common_undo">Undo</string>
+    <string name="rules_title">Rules</string>
+    <string name="rules_add">Add rule</string>
+    <string name="rules_filter_all">All</string>
+    <string name="rules_allow">Allow</string>
+    <string name="rules_block">Block</string>
+    <string name="rules_allow_desc">Always in inbox</string>
+    <string name="rules_block_desc">Never in inbox</string>
+    <string name="rules_value_label">Phone number or sender ID</string>
+    <string name="rules_empty_all">No rules yet</string>
+    <string name="rules_empty_allow">No allow rules yet</string>
+    <string name="rules_empty_block">No block rules yet</string>
+    <string name="rules_deleted">Rule deleted</string>
+    <string name="rules_delete">Delete rule</string>
+    <string name="rules_blocked_on">Blocked on %1$s</string>
+    <string name="rules_role_needed">Blocking needs PAKAT to be your default SMS app.</string>
+    <string name="rules_row_desc">Allow and block lists for senders</string>
+    <string name="smart_group_filtering">Filtering</string>
 </resources>
