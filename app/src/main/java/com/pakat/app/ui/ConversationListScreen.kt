@@ -2,6 +2,7 @@ package com.pakat.app.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
@@ -47,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +62,8 @@ import com.pakat.app.R
 import com.pakat.core.designsystem.components.PakatCategoryChip
 import com.pakat.core.designsystem.components.PakatPageHeader
 import com.pakat.core.designsystem.theme.PakatGradientLevel
+import com.pakat.core.designsystem.theme.pakatPressScale
+import com.pakat.core.designsystem.theme.pakatTokens
 import com.pakat.core.designsystem.theme.categoryColors
 import com.pakat.core.designsystem.theme.pakatCanvas
 import com.pakat.core.domain.model.CombinedFilter
@@ -98,6 +103,9 @@ fun ConversationListScreen(
     folderRepository: FolderRepository,
     inboxPreferencesRepository: InboxPreferencesRepository,
     trashRepository: TrashRepository,
+    telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
+    simPreferencesRepository: com.pakat.core.domain.repository.SimPreferencesRepository,
+    deviceContactsRepository: com.pakat.core.domain.repository.DeviceContactsRepository,
     onOpenThread: (Long) -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -117,6 +125,7 @@ fun ConversationListScreen(
     // Override §6.1 category chips: in the Categorized layout a chip
     // narrows the sections to one category; null shows them all.
     var categoryFilter by remember { mutableStateOf<ConversationCategory?>(null) }
+    var showCompose by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
     var showAddToFolder by remember { mutableStateOf(false) }
     var folderToEdit by remember { mutableStateOf<Folder?>(null) }
@@ -173,6 +182,11 @@ fun ConversationListScreen(
     Scaffold(
         modifier = Modifier.pakatCanvas(PakatGradientLevel.Header),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        floatingActionButton = {
+            if (selection.isEmpty() && folder == null && !showArchived) {
+                ComposeFab(onClick = { showCompose = true })
+            }
+        },
         topBar = {
             if (selection.isEmpty() && folder == null && !showArchived) {
                 InboxHeader(
@@ -389,6 +403,31 @@ fun ConversationListScreen(
             }
         }
     }
+
+    if (showCompose) {
+        ComposeMessageSheet(
+            telephonyRepository = telephonyRepository,
+            simPreferencesRepository = simPreferencesRepository,
+            deviceContactsRepository = deviceContactsRepository,
+            onDismiss = { showCompose = false },
+            onSent = { recipient ->
+                showCompose = false
+                scope.launch {
+                    reload()
+                    val match = runCatching {
+                        conversationRepository.listConversations()
+                    }.getOrDefault(emptyList()).firstOrNull { conversation ->
+                        conversation.summary.addresses.any { address ->
+                            com.pakat.core.domain.model.AddressMatch
+                                .matches(address, recipient)
+                        }
+                    }
+                    if (match != null) onOpenThread(match.summary.threadId)
+                }
+            },
+        )
+    }
+
 
     if (showNewFolder) {
         NewFolderDialog(
@@ -1052,3 +1091,41 @@ private fun ConversationRow(
 /** Today → time; this year → day/month; older → full date (§2 entry point; fa renders Jalali). */
 private fun formatListTime(timestampMillis: Long): String =
     PakatDates.listTimestamp(timestampMillis)
+
+/**
+ * The compose FAB (UI Override v2 §5.5): 56dp, squircle radius 18,
+ * brand primary, pencil glyph, e2 elevation; §3.1 press scale.
+ */
+@Composable
+private fun ComposeFab(onClick: () -> Unit) {
+    val tokens = MaterialTheme.pakatTokens
+    val interaction = remember {
+        androidx.compose.foundation.interaction.MutableInteractionSource()
+    }
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .shadow(
+                com.pakat.core.designsystem.theme.PakatElevation.e2,
+                com.pakat.core.designsystem.theme.squircle(18.dp),
+            )
+            .background(
+                tokens.brandPrimary,
+                com.pakat.core.designsystem.theme.squircle(18.dp),
+            )
+            .pakatPressScale(interaction, 0.94f)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = androidx.compose.ui.semantics.Role.Button,
+            ) { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Edit,
+            contentDescription = stringResource(R.string.compose_title),
+            tint = tokens.brandOnPrimary,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}

@@ -303,4 +303,8 @@
     <string name="rules_row_desc">فهرست‌های اجازه و مسدود فرستنده‌ها</string>
     <string name="smart_group_filtering">فیلترکردن</string>
     <string name="rules_empty_desc">قوانینی که اضافه کنید اینجا دیده می‌شوند.</string>
+    <string name="compose_title">پیام جدید</string>
+    <string name="compose_recipient">گیرنده</string>
+    <string name="compose_message">متن پیام</string>
+    <string name="compose_sending">در حال ارسال…</string>
 </resources>
