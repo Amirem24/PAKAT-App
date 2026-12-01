@@ -17,7 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +56,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.pakat.app.R
+import com.pakat.app.ui.components.PakatCategoryChip
+import com.pakat.app.ui.components.PakatPageHeader
+import com.pakat.app.ui.theme.categoryColors
 import com.pakat.core.domain.model.CombinedFilter
 import com.pakat.core.domain.model.Conversation
 import com.pakat.core.domain.model.ConversationCategorizer
@@ -103,7 +113,9 @@ fun ConversationListScreen(
     var quarantineCount by remember { mutableStateOf(0) }
     var activeFolder by remember { mutableStateOf<Folder?>(null) }
     var combinedFilter by remember { mutableStateOf(CombinedFilter.ALL) }
-    var showLayoutMenu by remember { mutableStateOf(false) }
+    // Override §6.1 category chips: in the Categorized layout a chip
+    // narrows the sections to one category; null shows them all.
+    var categoryFilter by remember { mutableStateOf<ConversationCategory?>(null) }
     var showNewFolder by remember { mutableStateOf(false) }
     var showAddToFolder by remember { mutableStateOf(false) }
     var folderToEdit by remember { mutableStateOf<Folder?>(null) }
@@ -158,7 +170,26 @@ fun ConversationListScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            if (selection.isEmpty() && folder == null && !showArchived) {
+                InboxHeader(
+                    mode = mode,
+                    onModeChange = { candidate ->
+                        mode = candidate
+                        scope.launch {
+                            inboxPreferencesRepository.setInboxMode(candidate)
+                        }
+                    },
+                    onOpenSearch = onOpenSearch,
+                    onOpenArchive = {
+                        showArchived = true
+                        selection = emptySet()
+                    },
+                    onOpenTrash = onOpenTrash,
+                    onOpenDiagnostics = onOpenDiagnostics,
+                )
+            } else {
             TopAppBar(
                 title = {
                     Text(
@@ -228,64 +259,21 @@ fun ConversationListScreen(
                         TextButton(onClick = { activeFolder = null }) {
                             Text(stringResource(R.string.action_close))
                         }
-                    } else {
-                        Box {
-                            TextButton(onClick = { showLayoutMenu = true }) {
-                                Text(stringResource(R.string.layout_label))
-                            }
-                            DropdownMenu(
-                                expanded = showLayoutMenu,
-                                onDismissRequest = { showLayoutMenu = false },
-                            ) {
-                                InboxMode.entries.forEach { candidate ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                stringResource(modeLabel(candidate)) +
-                                                    if (candidate == mode) " ✓" else "",
-                                            )
-                                        },
-                                        onClick = {
-                                            showLayoutMenu = false
-                                            mode = candidate
-                                            scope.launch {
-                                                inboxPreferencesRepository.setInboxMode(candidate)
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                    } else if (showArchived) {
+                        // The plain inbox states use InboxHeader; this
+                        // bar only remains for selection/folder/archive.
                         TextButton(
                             onClick = {
-                                showArchived = !showArchived
+                                showArchived = false
                                 selection = emptySet()
                             },
                         ) {
-                            Text(
-                                stringResource(
-                                    if (showArchived) R.string.conv_title else R.string.archive_title,
-                                ),
-                            )
-                        }
-                        TextButton(onClick = onOpenTrash) {
-                            Text(stringResource(R.string.trash_title))
-                        }
-                        TextButton(onClick = onOpenDiagnostics) {
-                            Text(stringResource(R.string.conv_diagnostics))
-                        }
-                        TextButton(onClick = onOpenSettings) {
-                            Text(stringResource(R.string.settings_title))
-                        }
-                        TextButton(onClick = onOpenSearch) {
-                            Text(stringResource(R.string.search_title))
-                        }
-                        TextButton(onClick = onOpenContacts) {
-                            Text(stringResource(R.string.contacts_title))
+                            Text(stringResource(R.string.conv_title))
                         }
                     }
                 },
             )
+            }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -322,11 +310,18 @@ fun ConversationListScreen(
                 }
 
                 folder == null && !showArchived && mode == InboxMode.CATEGORIZED -> {
-                    val grouped = ConversationCategory.entries.map { category ->
-                        category to displayed.filter {
-                            ConversationCategorizer.categorize(it, hasQuarantinedMessages = it.hasQuarantinedMessages) == category
-                        }
-                    }.filter { it.second.isNotEmpty() }
+                    val grouped = ConversationCategory.entries
+                        .filter { categoryFilter == null || it == categoryFilter }
+                        .map { category ->
+                            category to displayed.filter {
+                                ConversationCategorizer.categorize(it, hasQuarantinedMessages = it.hasQuarantinedMessages) == category
+                            }
+                        }.filter { it.second.isNotEmpty() }
+                    Column(modifier = Modifier.fillMaxSize()) {
+                    CategoryChipsRow(
+                        selected = categoryFilter,
+                        onSelect = { categoryFilter = it },
+                    )
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         grouped.forEach { (category, conversations) ->
                             item(key = "cat-$category") {
@@ -341,6 +336,7 @@ fun ConversationListScreen(
                                 )
                             }
                         }
+                    }
                     }
                 }
 
@@ -537,29 +533,182 @@ private fun categoryLabel(category: ConversationCategory): Int = when (category)
     ConversationCategory.SPAM_QUARANTINE -> R.string.cat_spam
 }
 
+/**
+ * Override §6.1 header: large "Messages" title, Search and a More
+ * menu (layout modes, archive, trash, diagnostics). Settings and
+ * Contacts live in the bottom navigation now.
+ */
+@Composable
+private fun InboxHeader(
+    mode: InboxMode,
+    onModeChange: (InboxMode) -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenArchive: () -> Unit,
+    onOpenTrash: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    PakatPageHeader(
+        title = stringResource(R.string.conv_title),
+        modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+    ) {
+        IconButton(onClick = onOpenSearch) {
+            Icon(
+                Icons.Filled.Search,
+                contentDescription = stringResource(R.string.search_title),
+            )
+        }
+        Box {
+            IconButton(onClick = { showMenu = true }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = null)
+            }
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+            ) {
+                InboxMode.entries.forEach { candidate ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(modeLabel(candidate)) +
+                                    if (candidate == mode) " ✓" else "",
+                            )
+                        },
+                        onClick = {
+                            showMenu = false
+                            onModeChange(candidate)
+                        },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.archive_title)) },
+                    onClick = {
+                        showMenu = false
+                        onOpenArchive()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.trash_title)) },
+                    onClick = {
+                        showMenu = false
+                        onOpenTrash()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.conv_diagnostics)) },
+                    onClick = {
+                        showMenu = false
+                        onOpenDiagnostics()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Override §3.2 color for a conversation-list category. */
+@Composable
+private fun categoryColor(category: ConversationCategory): androidx.compose.ui.graphics.Color =
+    when (category) {
+        ConversationCategory.PERSONAL -> MaterialTheme.categoryColors.personal
+        ConversationCategory.BANKING_OTP, ConversationCategory.SERVICE ->
+            MaterialTheme.categoryColors.transactions
+        ConversationCategory.PROMOTIONS -> MaterialTheme.categoryColors.promotions
+        ConversationCategory.SPAM_QUARANTINE -> MaterialTheme.categoryColors.junk
+    }
+
+/** Override §3.2 color for a stored message verdict category. */
+@Composable
+private fun verdictColor(
+    category: com.pakat.core.domain.model.MessageCategory?,
+): androidx.compose.ui.graphics.Color = when (category) {
+    com.pakat.core.domain.model.MessageCategory.PERSONAL -> MaterialTheme.categoryColors.personal
+    com.pakat.core.domain.model.MessageCategory.BANKING_OTP,
+    com.pakat.core.domain.model.MessageCategory.SERVICE,
+    -> MaterialTheme.categoryColors.transactions
+    com.pakat.core.domain.model.MessageCategory.PROMOTION ->
+        MaterialTheme.categoryColors.promotions
+    com.pakat.core.domain.model.MessageCategory.SCAM,
+    com.pakat.core.domain.model.MessageCategory.PHISHING,
+    -> MaterialTheme.categoryColors.junk
+    else -> MaterialTheme.categoryColors.unknown
+}
+
+/**
+ * Override §6.1 category chips over the Categorized layout: All
+ * plus one chip per category, each carrying its §3.2 color as a
+ * dot/tint — the label text always stays visible.
+ */
+@Composable
+private fun CategoryChipsRow(
+    selected: ConversationCategory?,
+    onSelect: (ConversationCategory?) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PakatCategoryChip(
+            label = stringResource(R.string.filter_all),
+            color = MaterialTheme.colorScheme.primary,
+            selected = selected == null,
+            onClick = { onSelect(null) },
+        )
+        ConversationCategory.entries.forEach { category ->
+            Spacer(Modifier.width(8.dp))
+            PakatCategoryChip(
+                label = stringResource(categoryLabel(category)),
+                color = categoryColor(category),
+                selected = selected == category,
+                onClick = { onSelect(category) },
+            )
+        }
+    }
+}
+
 @Composable
 private fun SectionHeader(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
     )
 }
 
 @Composable
 private fun QuarantineEntryRow(count: Int, onClick: () -> Unit) {
+    val junk = MaterialTheme.categoryColors.junk
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
             .combinedClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(junk.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.Shield,
+                contentDescription = null,
+                tint = junk,
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.quarantine_entry),
@@ -568,7 +717,7 @@ private fun QuarantineEntryRow(count: Int, onClick: () -> Unit) {
             Text(
                 text = stringResource(R.string.quarantine_count, count),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -617,25 +766,28 @@ private fun CombinedFilterRow(filter: CombinedFilter, onFilterChange: (CombinedF
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilterChip(
+        PakatCategoryChip(
+            label = stringResource(R.string.filter_all),
+            color = MaterialTheme.colorScheme.primary,
             selected = filter == CombinedFilter.ALL,
             onClick = { onFilterChange(CombinedFilter.ALL) },
-            label = { Text(stringResource(R.string.filter_all)) },
         )
         Spacer(Modifier.width(8.dp))
-        FilterChip(
+        PakatCategoryChip(
+            label = stringResource(R.string.filter_unread),
+            color = MaterialTheme.colorScheme.primary,
             selected = filter == CombinedFilter.UNREAD,
             onClick = { onFilterChange(CombinedFilter.UNREAD) },
-            label = { Text(stringResource(R.string.filter_unread)) },
         )
         Spacer(Modifier.width(8.dp))
-        FilterChip(
+        PakatCategoryChip(
+            label = stringResource(R.string.filter_pinned),
+            color = MaterialTheme.colorScheme.primary,
             selected = filter == CombinedFilter.PINNED,
             onClick = { onFilterChange(CombinedFilter.PINNED) },
-            label = { Text(stringResource(R.string.filter_pinned)) },
         )
     }
 }
@@ -785,17 +937,40 @@ private fun ConversationRow(
     onLongClick: () -> Unit,
 ) {
     val summary = conversation.summary
+    val rowCategory = ConversationCategorizer.categorize(
+        conversation,
+        hasQuarantinedMessages = conversation.hasQuarantinedMessages,
+    )
+    val avatarColor = categoryColor(rowCategory)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(18.dp))
             .background(
-                if (selected) MaterialTheme.colorScheme.secondaryContainer
+                if (selected) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surface,
             )
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Avatar: soft category-tinted circle with the title's
+        // initial (§6.1 — category color stays a small indicator).
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(avatarColor.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = conversation.displayTitle.trim().firstOrNull()?.uppercase() ?: "?",
+                style = MaterialTheme.typography.titleMedium,
+                color = avatarColor,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = conversation.displayTitle,
@@ -812,23 +987,32 @@ private fun ConversationRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            // M3a Advisory badge: the thread's strongest stored verdict.
+            // M3a Advisory badge: the thread's strongest stored
+            // verdict, as a small tinted chip in its category color.
             val verdictLabelRes = categoryLabelRes(conversation.verdictCategory)
             if (verdictLabelRes != null) {
-                Text(
-                    text = stringResource(verdictLabelRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (
-                        conversation.verdictCategory ==
-                        com.pakat.core.domain.model.MessageCategory.PHISHING ||
-                        conversation.verdictCategory ==
-                        com.pakat.core.domain.model.MessageCategory.SCAM
-                    ) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
+                val chipColor = verdictColor(conversation.verdictCategory)
+                Row(
+                    modifier = Modifier
+                        .padding(top = 5.dp)
+                        .clip(CircleShape)
+                        .background(chipColor.copy(alpha = 0.10f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(chipColor),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(verdictLabelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chipColor,
+                    )
+                }
             }
         }
         Spacer(Modifier.width(12.dp))
