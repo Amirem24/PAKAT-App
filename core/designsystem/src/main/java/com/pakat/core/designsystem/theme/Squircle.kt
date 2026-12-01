@@ -2,7 +2,7 @@ package com.pakat.core.designsystem.theme
 
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.DpCornerSize
+import androidx.compose.foundation.shape.CornerSize as CornerSizeFactory
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -24,18 +24,32 @@ import kotlin.math.sin
  * so it can occupy the MaterialTheme shape slots. The outline is a
  * pure function of (size, radii, smoothing).
  */
-class SquircleShape(
-    topStart: Dp = 0.dp,
-    topEnd: Dp = 0.dp,
-    bottomEnd: Dp = 0.dp,
-    bottomStart: Dp = 0.dp,
-    val smoothing: Float = 0.6f,
+class SquircleShape private constructor(
+    topStart: CornerSize,
+    topEnd: CornerSize,
+    bottomEnd: CornerSize,
+    bottomStart: CornerSize,
+    val smoothing: Float,
 ) : CornerBasedShape(
-    topStart = DpCornerSize(topStart),
-    topEnd = DpCornerSize(topEnd),
-    bottomEnd = DpCornerSize(bottomEnd),
-    bottomStart = DpCornerSize(bottomStart),
+    topStart = topStart,
+    topEnd = topEnd,
+    bottomEnd = bottomEnd,
+    bottomStart = bottomStart,
 ) {
+
+    constructor(
+        topStart: Dp = 0.dp,
+        topEnd: Dp = 0.dp,
+        bottomEnd: Dp = 0.dp,
+        bottomStart: Dp = 0.dp,
+        smoothing: Float = 0.6f,
+    ) : this(
+        CornerSizeFactory(topStart),
+        CornerSizeFactory(topEnd),
+        CornerSizeFactory(bottomEnd),
+        CornerSizeFactory(bottomStart),
+        smoothing,
+    )
 
     constructor(radius: Dp, smoothing: Float = 0.6f) :
         this(radius, radius, radius, radius, smoothing)
@@ -94,10 +108,10 @@ class SquircleShape(
         bottomEnd: CornerSize,
         bottomStart: CornerSize,
     ): CornerBasedShape = SquircleShape(
-        topStart = (topStart as? DpCornerSize)?.dp ?: 0.dp,
-        topEnd = (topEnd as? DpCornerSize)?.dp ?: 0.dp,
-        bottomEnd = (bottomEnd as? DpCornerSize)?.dp ?: 0.dp,
-        bottomStart = (bottomStart as? DpCornerSize)?.dp ?: 0.dp,
+        topStart = topStart,
+        topEnd = topEnd,
+        bottomEnd = bottomEnd,
+        bottomStart = bottomStart,
         smoothing = smoothing,
     )
 
