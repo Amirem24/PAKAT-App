@@ -49,6 +49,7 @@ import com.pakat.core.domain.repository.TrashRepository
  */
 @Composable
 fun AppRoot(
+    appearance: com.pakat.app.appearance.AppearanceController,
     state: SmsRoleUiState,
     telephonySupported: Boolean,
     telephonyRepository: TelephonyRepository,
@@ -81,6 +82,7 @@ fun AppRoot(
     when {
         !telephonySupported -> UnsupportedDeviceScreen()
         state == SmsRoleUiState.HELD -> HomeRoot(
+            appearance = appearance,
             telephonyRepository = telephonyRepository,
             conversationRepository = conversationRepository,
             organisationRepository = organisationRepository,
@@ -128,6 +130,7 @@ private enum class HomeTab { MESSAGES, CONTACTS, SETTINGS }
 
 @Composable
 private fun HomeRoot(
+    appearance: com.pakat.app.appearance.AppearanceController,
     telephonyRepository: TelephonyRepository,
     conversationRepository: ConversationRepository,
     organisationRepository: ConversationOrganisationRepository,
@@ -316,6 +319,7 @@ private fun HomeRoot(
                         contactProfileRepository = contactProfileRepository,
                     )
                     HomeTab.SETTINGS -> SettingsScreen(
+                        appearance = appearance,
                         reactionRepository = reactionRepository,
                         notificationPreferencesRepository = notificationPreferencesRepository,
                         onOpenSmartFilter = {

@@ -25,6 +25,11 @@ import com.pakat.app.notif.Notifications
 import com.pakat.app.role.SmsRoleUiState
 import com.pakat.app.ui.AppRoot
 import com.pakat.core.designsystem.theme.PAKATTheme
+import com.pakat.app.appearance.AppearanceController
+import com.pakat.app.appearance.wrapAppearanceLocale
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -40,6 +45,16 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    private val appearanceController by lazy {
+        AppearanceController(this).also { controller ->
+            controller.onLanguageChanged = { recreate() }
+        }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(wrapAppearanceLocale(newBase))
+    }
 
     @Inject
     lateinit var smsRole: SmsRoleManager
@@ -167,12 +182,20 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            PAKATTheme {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = baseDensity.density,
+                    fontScale = baseDensity.fontScale * appearanceController.fontScale,
+                ),
+            ) {
+            PAKATTheme(fontFamily = appearanceController.fontFamily) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     AppRoot(
+                        appearance = appearanceController,
                         state = roleUiState,
                         telephonySupported = telephonySupported,
                         telephonyRepository = telephonyRepository,
@@ -212,6 +235,7 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 }
+            }
             }
         }
     }

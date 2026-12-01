@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pakat.core.designsystem.LocalPakatHaptics
 import com.pakat.core.designsystem.rememberPakatHaptics
@@ -312,6 +313,7 @@ val MaterialTheme.categoryColors: PakatCategoryColors
 @Composable
 fun PAKATTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    fontFamily: FontFamily = VazirmatnFamily,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
@@ -325,7 +327,7 @@ fun PAKATTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = pakatTypography(fontFamily),
             shapes = PakatShapes,
             content = content,
         )
