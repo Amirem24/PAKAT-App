@@ -31,14 +31,35 @@ class AppIncomingSmsNotifier @Inject constructor(
     private val conversationRepository: ConversationRepository,
     private val contactProfileRepository: ContactProfileRepository,
     private val notificationPreferencesRepository: NotificationPreferencesRepository,
+    private val messageAnalysisRepository:
+        com.pakat.core.data.aicore.MessageAnalysisRepository,
+    private val protectionGate: com.pakat.core.data.aicore.ProtectionGate,
 ) : IncomingSmsNotifier {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    override fun notifyIncomingSms(sender: String, body: String, timestampMillis: Long) {
+    override fun notifyIncomingSms(
+        sender: String,
+        body: String,
+        timestampMillis: Long,
+        providerId: Long?,
+    ) {
         scope.launch {
             if (conversationRepository.isMutedForAddress(sender)) return@launch
             if (OpenConversationTracker.isOpenFor(sender)) return@launch
+            // M3c (§8.4): in Protective mode an auto-quarantined
+            // message gets NO normal notification. Analyse exactly
+            // this message first; any failure falls through to the
+            // normal notification (fail-open).
+            if (providerId != null &&
+                runCatching { protectionGate.protectiveActive() }
+                    .getOrDefault(false)
+            ) {
+                val quarantined = runCatching {
+                    messageAnalysisRepository.analyzeOne(providerId)
+                }.getOrDefault(false)
+                if (quarantined) return@launch
+            }
             val preference = contactProfileRepository.profileFor(sender)
                 ?.notifyPreference
                 ?: ContactNotifyPreference.DEFAULT

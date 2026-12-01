@@ -15,6 +15,16 @@ data class IncomingSms(
 /** Outcome of a Provider insert attempt (spec 01 §6.1 delivery rules). */
 enum class InsertOutcome { INSERTED, DUPLICATE, FAILED }
 
+/**
+ * An insert outcome plus the new Provider row id when the outcome
+ * is INSERTED (M3c: the notification path needs the id to run the
+ * pre-notification Protective analysis on exactly this message).
+ */
+data class InsertResult(
+    val outcome: InsertOutcome,
+    val providerId: Long? = null,
+)
+
 /** Read-capability snapshot of the Telephony Provider (diagnostics + reconciliation). */
 data class ProviderStats(
     val queryOk: Boolean,

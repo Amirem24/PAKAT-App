@@ -35,10 +35,17 @@ class TelephonyRepositoryImpl @Inject constructor(
     private val resolver: ContentResolver = context.contentResolver
 
     override suspend fun insertReceivedSms(sms: IncomingSms): InsertOutcome =
+        insertReceivedSmsDetailed(sms).outcome
+
+    override suspend fun insertReceivedSmsDetailed(
+        sms: IncomingSms,
+    ): com.pakat.core.domain.model.InsertResult =
         withContext(Dispatchers.IO) {
             ProviderAccessAudit.record("TelephonyRepository.insertReceivedSms")
             if (isLikelyDuplicate(sms)) {
-                return@withContext InsertOutcome.DUPLICATE
+                return@withContext com.pakat.core.domain.model.InsertResult(
+                    InsertOutcome.DUPLICATE,
+                )
             }
             val values = ContentValues().apply {
                 put(Telephony.Sms.ADDRESS, sms.sender)
@@ -52,7 +59,14 @@ class TelephonyRepositoryImpl @Inject constructor(
             val uri = runCatching {
                 resolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
             }.getOrNull()
-            if (uri != null) InsertOutcome.INSERTED else InsertOutcome.FAILED
+            if (uri != null) {
+                com.pakat.core.domain.model.InsertResult(
+                    InsertOutcome.INSERTED,
+                    uri.lastPathSegment?.toLongOrNull(),
+                )
+            } else {
+                com.pakat.core.domain.model.InsertResult(InsertOutcome.FAILED)
+            }
         }
 
     override suspend fun providerStats(): ProviderStats = withContext(Dispatchers.IO) {
