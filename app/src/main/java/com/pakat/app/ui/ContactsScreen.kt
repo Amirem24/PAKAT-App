@@ -14,7 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import com.pakat.core.designsystem.components.PakatSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -159,14 +159,14 @@ fun ContactsScreen(
                             text = stringResource(R.string.contacts_favorite),
                             modifier = Modifier.weight(1f),
                         )
-                        Switch(checked = favorite, onCheckedChange = { favorite = it })
+                        PakatSwitch(checked = favorite, onCheckedChange = { favorite = it })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.contacts_trusted),
                             modifier = Modifier.weight(1f),
                         )
-                        Switch(checked = trusted, onCheckedChange = { trusted = it })
+                        PakatSwitch(checked = trusted, onCheckedChange = { trusted = it })
                     }
                     Text(
                         text = stringResource(R.string.contacts_notify),

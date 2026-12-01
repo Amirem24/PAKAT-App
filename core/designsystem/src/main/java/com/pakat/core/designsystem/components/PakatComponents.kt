@@ -169,19 +169,14 @@ fun PakatPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Button(
+    PakatButton(
+        text = text,
         onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        variant = PakatButtonVariant.Filled,
+        size = PakatButtonSize.Large,
         enabled = enabled,
-        shape = MaterialTheme.shapes.medium,
-        interactionSource = interactionSource,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .pakatPressScale(interactionSource, pressedScale = 0.97f),
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
-    }
+    )
 }
 
 /** Secondary action — light surface with a subtle outline (§4.3). */
@@ -192,19 +187,14 @@ fun PakatSecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    OutlinedButton(
+    PakatButton(
+        text = text,
         onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        variant = PakatButtonVariant.Tinted,
+        size = PakatButtonSize.Large,
         enabled = enabled,
-        shape = MaterialTheme.shapes.medium,
-        interactionSource = interactionSource,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .pakatPressScale(interactionSource, pressedScale = 0.97f),
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
-    }
+    )
 }
 
 /**
