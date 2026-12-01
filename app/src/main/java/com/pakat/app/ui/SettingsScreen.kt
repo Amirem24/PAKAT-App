@@ -60,7 +60,6 @@ fun SettingsScreen(
     appearance: com.pakat.app.appearance.AppearanceController,
     reactionRepository: ReactionRepository,
     notificationPreferencesRepository: NotificationPreferencesRepository,
-    onOpenSmartFilter: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var tapbackEnabled by remember { mutableStateOf(false) }
@@ -266,28 +265,6 @@ fun SettingsScreen(
 
         }
 
-        // The Smart Filter page (UI-7) carries Protection, AI Core
-        // and the Personal Profile now; Settings keeps the entry.
-        Spacer(Modifier.height(20.dp))
-        PakatSectionTitle(
-            text = stringResource(R.string.aicore_title),
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-        )
-        PakatSurfaceCard {
-            PakatSettingRow(
-                title = stringResource(R.string.smart_title),
-                description = stringResource(R.string.settings_smartfilter_desc),
-                icon = Icons.Filled.Shield,
-                onClick = onOpenSmartFilter,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
     }
         if (showLanguageSheet) {
             com.pakat.core.designsystem.components.PakatSelectSheet(

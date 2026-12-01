@@ -273,4 +273,6 @@
     <string name="appearance_preview">پیش‌نمایش</string>
     <string name="appearance_preview_title">پیامک بانکی</string>
     <string name="appearance_preview_body">کد تأیید شما ۱۲۳۴۵۶ است. آن را با هیچ‌کس به اشتراک نگذارید.</string>
+    <string name="nav_inbox">صندوق ورودی</string>
+    <string name="nav_filter">فیلتر</string>
 </resources>

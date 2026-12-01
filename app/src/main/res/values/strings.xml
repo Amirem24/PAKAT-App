@@ -273,4 +273,6 @@
     <string name="appearance_preview">Preview</string>
     <string name="appearance_preview_title">Bank message</string>
     <string name="appearance_preview_body">Your verification code is 123456. Never share it with anyone.</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_filter">Filter</string>
 </resources>
