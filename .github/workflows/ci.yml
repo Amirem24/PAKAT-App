@@ -97,8 +97,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-universal-debug.apk pakat-0.1.0-m0-debug.apk
-          cp "$(ls app/build/outputs/apk/release/*arm64-v8a*.apk | head -1)" pakat-0.1.0-m0-release-arm64.apk
+          PAKAT_VERSION="$(grep '^pakatVersionName=' gradle.properties | cut -d= -f2)"
+          cp app/build/outputs/apk/debug/app-universal-debug.apk "pakat-${PAKAT_VERSION}-debug.apk"
+          cp "$(ls app/build/outputs/apk/release/*arm64-v8a*.apk | head -1)" "pakat-${PAKAT_VERSION}-release-arm64.apk"
           if ! gh release view m0-dev > /dev/null 2>&1; then
             gh release create m0-dev --prerelease \
               --title "M0 dev build (rolling)" \
@@ -106,8 +107,8 @@ jobs:
           fi
           gh release edit m0-dev \
             --notes "Rolling dev APKs for device gates. Replaced on every push to main. This asset: commit ${GITHUB_SHA}."
-          gh release upload m0-dev pakat-0.1.0-m0-debug.apk --clobber
-          gh release upload m0-dev pakat-0.1.0-m0-release-arm64.apk --clobber
+          gh release upload m0-dev "pakat-${PAKAT_VERSION}-debug.apk" --clobber
+          gh release upload m0-dev "pakat-${PAKAT_VERSION}-release-arm64.apk" --clobber
 
   instrumented:
     name: Instrumented tests (API 30 emulator)

@@ -58,6 +58,18 @@ with the same `./gradlew` (see `.github/workflows/ci.yml`).
 **Toolchain pins** (AGP / Kotlin / Compose BOM in `gradle/libs.versions.toml`) are the
 M0 scaffold baseline, verified by the first green CI run — see ADR-0003.
 
+## Versioning
+
+The app version lives in exactly one place: `pakatVersionName` / `pakatVersionCode`
+in `gradle.properties`. CI names the rolling `m0-dev` assets from it
+(`pakat-<versionName>-…apk`) — never hard-code a version anywhere else.
+
+- Minor (`0.X.0`) bumps per milestone generation (M0 = 0.1 … M3/UI era = 0.4);
+  patch (`0.X.Y`) per step or fix.
+- `versionCode` increases with every published build and is bumped in the same PR
+  that changes user-visible behaviour.
+- `1.0.0` is reserved for the M4 release.
+
 ## Repository rules (enforced)
 
 - No real SMS content, OTPs, phone numbers or contact data in code, fixtures, CI or docs —
