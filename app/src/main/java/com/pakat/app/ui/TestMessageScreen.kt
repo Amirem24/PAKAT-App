@@ -135,17 +135,18 @@ fun TestMessageScreen(
             PakatPrimaryButton(
                 text = stringResource(R.string.test_analyze),
                 enabled = body.isNotBlank() && !analyzing,
-            ) {
-                analyzing = true
-                scope.launch {
-                    result = messageAnalysisRepository.computeVerdict(
-                        sender = sender.trim(),
-                        body = body,
-                        nowMillis = System.currentTimeMillis(),
-                    )
-                    analyzing = false
-                }
-            }
+                onClick = {
+                    analyzing = true
+                    scope.launch {
+                        result = messageAnalysisRepository.computeVerdict(
+                            sender = sender.trim(),
+                            body = body,
+                            nowMillis = System.currentTimeMillis(),
+                        )
+                        analyzing = false
+                    }
+                },
+            )
         }
 
         result?.let { verdict ->
