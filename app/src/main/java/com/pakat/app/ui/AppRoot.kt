@@ -139,6 +139,7 @@ private sealed interface HomeDestination {
     data object Search : HomeDestination
     data object TestMessage : HomeDestination
     data object Privacy : HomeDestination
+    data object Licenses : HomeDestination
     data object AiCore : HomeDestination
     data object Rules : HomeDestination
 }
@@ -255,7 +256,17 @@ private fun HomeRoot(
             TextButton(onClick = { destination = HomeDestination.List }) {
                 Text(stringResource(R.string.common_back))
             }
-            PrivacyScreen()
+            PrivacyScreen(
+                onOpenLicenses = {
+                    destination = HomeDestination.Licenses
+                },
+            )
+        }
+        HomeDestination.Licenses -> Column {
+            TextButton(onClick = { destination = HomeDestination.Privacy }) {
+                Text(stringResource(R.string.common_back))
+            }
+            LicensesScreen()
         }
         is HomeDestination.Thread -> ConversationScreen(
             threadId = current.threadId,
