@@ -303,4 +303,8 @@
     <string name="rules_row_desc">Allow and block lists for senders</string>
     <string name="smart_group_filtering">Filtering</string>
     <string name="rules_empty_desc">Rules you add appear here.</string>
+    <string name="compose_title">New message</string>
+    <string name="compose_recipient">To</string>
+    <string name="compose_message">Message</string>
+    <string name="compose_sending">Sending…</string>
 </resources>
