@@ -109,7 +109,12 @@
     <string name="reaction_picker_title">React</string>
     <string name="reaction_remove">Remove reaction</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_group_messaging">Messaging</string>
+        <string name="smart_title">Smart Filter</string>
+    <string name="smart_explainer">Message analysis runs on your device. Message contents are not sent anywhere; the only network use is the signed AI Core update you approve below.</string>
+    <string name="smart_status_advisory">Active — Advisory: suspicious messages are labelled, nothing is hidden</string>
+    <string name="smart_status_protective">Active — Protective: high-risk messages are quarantined automatically</string>
+    <string name="settings_smartfilter_desc">Protection mode, AI Core updates and your personal profile</string>
+<string name="settings_group_messaging">Messaging</string>
     <string name="settings_group_notifications">Notifications</string>
     <string name="settings_tapback_title">Send reactions as SMS (Tapback)</string>
     <string name="settings_tapback_desc">Off by default. When on, reacting to a message also sends a text like Loved \"message\" to the other person. Their app may show it as a plain text.</string>

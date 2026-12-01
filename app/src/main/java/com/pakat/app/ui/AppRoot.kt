@@ -118,6 +118,7 @@ private sealed interface HomeDestination {
     data class Thread(val threadId: Long) : HomeDestination
     data object Trash : HomeDestination
     data object Search : HomeDestination
+    data object SmartFilter : HomeDestination
 }
 
 /** The three primary bottom-navigation destinations (override §5). */
@@ -194,6 +195,19 @@ private fun HomeRoot(
                 Text(stringResource(R.string.common_back))
             }
             TrashScreen(trashRepository = trashRepository)
+        }
+        HomeDestination.SmartFilter -> Column {
+            TextButton(onClick = { destination = HomeDestination.List }) {
+                Text(stringResource(R.string.common_back))
+            }
+            SmartFilterScreen(
+                rulePackRepository = rulePackRepository,
+                aiCoreInstaller = aiCoreInstaller,
+                aiCoreSettingsRepository = aiCoreSettingsRepository,
+                aiCoreUpdater = aiCoreUpdater,
+                protectionGate = protectionGate,
+                personalProfileRepository = personalProfileRepository,
+            )
         }
         is HomeDestination.Thread -> ConversationScreen(
             threadId = current.threadId,
@@ -286,12 +300,10 @@ private fun HomeRoot(
                     HomeTab.SETTINGS -> SettingsScreen(
                         reactionRepository = reactionRepository,
                         notificationPreferencesRepository = notificationPreferencesRepository,
-                        rulePackRepository = rulePackRepository,
-                        aiCoreInstaller = aiCoreInstaller,
-                        aiCoreSettingsRepository = aiCoreSettingsRepository,
-                        aiCoreUpdater = aiCoreUpdater,
-                        protectionGate = protectionGate,
-                        personalProfileRepository = personalProfileRepository,
+                        onOpenSmartFilter = {
+                            tab = HomeTab.SETTINGS
+                            destination = HomeDestination.SmartFilter
+                        },
                     )
                 }
             }
