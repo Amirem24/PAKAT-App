@@ -774,11 +774,11 @@ fun ConversationScreen(
         val conv = conversation
         PakatSheet(
             onDismissRequest = { senderSheetOpen = false },
-            title = conv?.displayTitle,
+            title = conv?.displayTitle.orEmpty(),
             detent = PakatSheetDetent.Standard,
         ) {
-            val singleAddress = conv?.addresses?.singleOrNull()
-            conv?.addresses?.forEach { address ->
+            val singleAddress = addresses.singleOrNull()
+            addresses.forEach { address ->
                 Text(
                     text = BidiUtils.isolateLtr(address),
                     style = MaterialTheme.typography.bodyLarge,
