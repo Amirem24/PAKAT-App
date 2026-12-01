@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -65,6 +67,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
 import com.pakat.core.designsystem.theme.categoryColors
+import com.pakat.core.designsystem.BidiUtils
+import com.pakat.core.designsystem.components.PakatAvatar
+import com.pakat.core.designsystem.components.PakatButton
+import com.pakat.core.designsystem.components.PakatButtonVariant
+import com.pakat.core.designsystem.components.PakatSheet
+import com.pakat.core.designsystem.components.PakatSheetDetent
+import com.pakat.core.designsystem.components.PakatSwitch
+import com.pakat.core.designsystem.theme.pakatTokens
+import com.pakat.core.designsystem.theme.squircle
+import com.pakat.core.domain.block.SystemBlockService
+import com.pakat.core.domain.model.ContactProfile
+import com.pakat.core.domain.repository.ContactProfileRepository
 import com.pakat.app.notif.OpenConversationTracker
 import com.pakat.app.work.ScheduledSendScheduler
 import com.pakat.core.domain.model.ScheduledMessage
@@ -122,6 +136,8 @@ fun ConversationScreen(
     reactionRepository: ReactionRepository,
     scheduledMessageRepository: ScheduledMessageRepository,
     messageAnalysisRepository: com.pakat.core.data.aicore.MessageAnalysisRepository,
+    contactProfileRepository: ContactProfileRepository,
+    systemBlockService: SystemBlockService,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -142,6 +158,9 @@ fun ConversationScreen(
     var simMenuOpen by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
+    // V2-9b: optimistic outgoing SMS bubbles + the sender sheet.
+    var pending by remember { mutableStateOf<List<PendingSend>>(emptyList()) }
+    var senderSheetOpen by remember { mutableStateOf(false) }
 
     var reactions by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
     var reactionTarget by remember { mutableStateOf<ThreadMessage?>(null) }
@@ -342,9 +361,28 @@ fun ConversationScreen(
         }
     }
 
+    // §3.13 day separators + optimistic pending bubbles, one
+    // display list for the thread column.
+    val displayItems = remember(messages, pending) {
+        buildList {
+            var lastDay: java.time.LocalDate? = null
+            messages.forEach { message ->
+                val day = java.time.Instant.ofEpochMilli(message.timestampMillis)
+                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                if (day != lastDay) {
+                    add(ThreadDisplayItem.Day(message.timestampMillis, day.toString()))
+                    lastDay = day
+                }
+                add(ThreadDisplayItem.Msg(message))
+            }
+            pending.forEach { add(ThreadDisplayItem.Pending(it)) }
+        }
+    }
     val listState = rememberLazyListState()
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    LaunchedEffect(displayItems.size) {
+        if (displayItems.isNotEmpty()) {
+            listState.animateScrollToItem(displayItems.lastIndex)
+        }
     }
 
     Scaffold(
@@ -355,21 +393,18 @@ fun ConversationScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = conversation?.displayTitle?.trim()
-                                    ?.firstOrNull()?.uppercase() ?: "?",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                    // Tapping the header opens the sender sheet
+                    // (addresses + Allow/Block for 1:1 threads).
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { senderSheetOpen = true }
+                            .padding(end = 8.dp, top = 2.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PakatAvatar(
+                            label = conversation?.displayTitle ?: "?",
+                        )
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = conversation?.displayTitle.orEmpty(),
@@ -564,11 +599,25 @@ fun ConversationScreen(
                                     } else {
                                         val destination = addresses.firstOrNull()
                                             ?: return@Button
+                                        // Optimistic (§5.5/V2-9b): the
+                                        // bubble appears at once; the
+                                        // Sent event swaps it for the
+                                        // real Provider row, a failure
+                                        // removes it and restores the
+                                        // text for a retry.
+                                        val entry = PendingSend(
+                                            id = System.nanoTime(),
+                                            body = body,
+                                        )
+                                        pending = pending + entry
+                                        text = ""
                                         SmsSender.send(context, destination, body, subId) { event ->
                                             when (event) {
                                                 is SmsSender.SendEvent.Sent -> {
                                                     sending = false
-                                                    text = ""
+                                                    pending = pending.filterNot {
+                                                        it.id == entry.id
+                                                    }
                                                     scope.launch {
                                                         telephonyRepository.insertSentSms(destination, body, subId)
                                                         draftId?.let { draftRepository.deleteDraft(it) }
@@ -580,6 +629,12 @@ fun ConversationScreen(
                                                 }
                                                 is SmsSender.SendEvent.Failed -> {
                                                     sending = false
+                                                    pending = pending.filterNot {
+                                                        it.id == entry.id
+                                                    }
+                                                    if (text.isBlank()) {
+                                                        text = entry.body
+                                                    }
                                                     sendError = event.reason
                                                 }
                                                 else -> Unit
@@ -684,17 +739,106 @@ fun ConversationScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                items(messages, key = { "${it.transport}:${it.id}" }) { message ->
-                    MessageBubble(
-                        message = message,
-                        reaction = reactions[message.id],
-                        verdict = verdicts[verdictKey(message)],
-                        quarantined = verdictKey(message) in quarantinedKeys,
-                        quarantinedAuto = verdictKey(message) in quarantinedAutoKeys,
-                        onWhyClick = { whyTarget = message },
-                        onLongPress = { reactionTarget = message },
+                items(
+                    displayItems,
+                    key = { item ->
+                        when (item) {
+                            is ThreadDisplayItem.Day -> "day-${item.dayKey}"
+                            is ThreadDisplayItem.Msg ->
+                                "${item.message.transport}:${item.message.id}"
+                            is ThreadDisplayItem.Pending ->
+                                "pending-${item.entry.id}"
+                        }
+                    },
+                ) { item ->
+                    when (item) {
+                        is ThreadDisplayItem.Day -> DaySeparator(item.labelMillis)
+                        is ThreadDisplayItem.Msg -> MessageBubble(
+                            message = item.message,
+                            reaction = reactions[item.message.id],
+                            verdict = verdicts[verdictKey(item.message)],
+                            quarantined = verdictKey(item.message) in quarantinedKeys,
+                            quarantinedAuto = verdictKey(item.message) in quarantinedAutoKeys,
+                            onWhyClick = { whyTarget = item.message },
+                            onLongPress = { reactionTarget = item.message },
+                        )
+                        is ThreadDisplayItem.Pending -> PendingBubble(item.entry)
+                    }
+                }
+            }
+        }
+    }
+
+    // Sender sheet (V2-9b): addresses, plus Allow / Block for a
+    // 1:1 thread — the same stores the Rules page edits.
+    if (senderSheetOpen) {
+        val conv = conversation
+        PakatSheet(
+            onDismissRequest = { senderSheetOpen = false },
+            title = conv?.displayTitle.orEmpty(),
+            detent = PakatSheetDetent.Standard,
+        ) {
+            val singleAddress = addresses.singleOrNull()
+            addresses.forEach { address ->
+                Text(
+                    text = BidiUtils.isolateLtr(address),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Spacer(Modifier.height(4.dp))
+            }
+            if (singleAddress != null) {
+                var trusted by remember(singleAddress) {
+                    mutableStateOf(false)
+                }
+                LaunchedEffect(singleAddress) {
+                    trusted = contactProfileRepository
+                        .profileFor(singleAddress)?.trusted == true
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.rules_allow),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = stringResource(R.string.rules_allow_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.pakatTokens.textSecondary,
+                        )
+                    }
+                    PakatSwitch(
+                        checked = trusted,
+                        onCheckedChange = { value ->
+                            trusted = value
+                            scope.launch {
+                                val existing = contactProfileRepository
+                                    .profileFor(singleAddress)
+                                contactProfileRepository.save(
+                                    (existing ?: ContactProfile(
+                                        address = singleAddress,
+                                    )).copy(trusted = value),
+                                )
+                            }
+                        },
                     )
                 }
+                Spacer(Modifier.height(16.dp))
+                PakatButton(
+                    text = stringResource(R.string.test_block_sender),
+                    onClick = {
+                        scope.launch {
+                            systemBlockService.block(
+                                singleAddress,
+                                reason = null,
+                                userConfirmed = true,
+                            )
+                            senderSheetOpen = false
+                        }
+                    },
+                    variant = PakatButtonVariant.Neutral,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -972,6 +1116,63 @@ private fun verdictChipTokens(
     com.pakat.core.domain.model.MessageCategory.UNKNOWN -> MaterialTheme.categoryColors.unknown
 }
 
+/** One optimistic outgoing SMS (V2-9b). */
+private data class PendingSend(val id: Long, val body: String)
+
+private sealed interface ThreadDisplayItem {
+    data class Day(val labelMillis: Long, val dayKey: String) : ThreadDisplayItem
+    data class Msg(val message: ThreadMessage) : ThreadDisplayItem
+    data class Pending(val entry: PendingSend) : ThreadDisplayItem
+}
+
+/** §3.13 day separator: a centred Caption pill on surfaceSubtle. */
+@Composable
+private fun DaySeparator(labelMillis: Long) {
+    val tokens = MaterialTheme.pakatTokens
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = PakatDates.date(labelMillis),
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.textSecondary,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(tokens.surfaceSubtle)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** The optimistic bubble: the §3.13 sent style + a sending caption. */
+@Composable
+private fun PendingBubble(entry: PendingSend) {
+    val tokens = MaterialTheme.pakatTokens
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.End,
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(squircle(20.dp))
+                .background(tokens.brandPrimary)
+                .padding(horizontal = 13.dp, vertical = 9.dp),
+        ) {
+            Text(
+                text = entry.body,
+                style = MaterialTheme.typography.bodyLarge,
+                color = tokens.brandOnPrimary,
+            )
+        }
+        Text(
+            text = stringResource(R.string.compose_sending),
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.textSecondary,
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageBubble(
@@ -984,19 +1185,20 @@ private fun MessageBubble(
     onLongPress: () -> Unit,
 ) {
     val alignment = if (message.outgoing) Alignment.End else Alignment.Start
-    // Override §6.2: subtle distinction, no saturated bubble fills —
-    // outgoing soft blue, incoming white with a hairline border on
-    // the pastel canvas; soft controlled radii.
-    val bubbleShape = RoundedCornerShape(20.dp)
+    // UI Override v2 §3.13 supersedes the v1 soft-fill rule: sent
+    // bubbles are brand primary with on-primary text; received are
+    // surface with a subtle border; squircle radius 20.
+    val tokens = MaterialTheme.pakatTokens
+    val bubbleShape = squircle(20.dp)
     val bubbleModifier = if (message.outgoing) {
         Modifier
             .clip(bubbleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(tokens.brandPrimary)
     } else {
         Modifier
             .clip(bubbleShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, bubbleShape)
+            .background(tokens.surface)
+            .border(1.dp, tokens.borderSubtle, bubbleShape)
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1013,9 +1215,9 @@ private fun MessageBubble(
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (message.outgoing) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                    tokens.brandOnPrimary
                 } else {
-                    MaterialTheme.colorScheme.onSurface
+                    tokens.textPrimary
                 },
             )
         }

@@ -277,6 +277,8 @@ private fun HomeRoot(
             reactionRepository = reactionRepository,
             scheduledMessageRepository = scheduledMessageRepository,
             messageAnalysisRepository = messageAnalysisRepository,
+            contactProfileRepository = contactProfileRepository,
+            systemBlockService = systemBlockService,
             onBack = { destination = HomeDestination.List },
         )
         HomeDestination.List -> Scaffold(
