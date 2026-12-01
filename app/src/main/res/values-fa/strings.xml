@@ -20,45 +20,8 @@
     <string name="m0_unsupported_body">این دستگاه قابلیت تلفنی ندارد. پاکت به گوشی اندرویدی دارای SMS نیاز دارد.</string>
 
     <!-- M0 diagnostics -->
-    <string name="m0_diag_title">ابزار بررسی M0</string>
-    <string name="m0_diag_subtitle">نقش پیامک پیش‌فرض فعال است. این بررسی‌ها قرارداد واقعی مخابراتی اندروید را روی همین دستگاه اعتبارسنجی می‌کنند.</string>
-    <string name="m0_diag_role_card">نقش پیامک پیش‌فرض</string>
-    <string name="m0_diag_role_held">در اختیار پاکت است — با RoleManager راستی‌آزمایی شد</string>
-    <string name="m0_diag_perms_card">مجوزهای زمان اجرا</string>
-    <string name="m0_diag_perms_note">نقش پیامک پیش‌فرض مجموعه مجوزهای SMS/MMS را اعطا می‌کند. وجود مجوز در مانیفست به‌تنهایی کافی نیست (سند ۰۴ — بند ۵).</string>
-    <string name="m0_diag_request_notif">درخواست</string>
-    <string name="m0_diag_provider_card">بررسی مخزن پیامک</string>
-    <string name="m0_diag_provider_query">پرس‌وجو از مخزن</string>
-    <string name="m0_diag_provider_result">ردیف‌های پیامک: %1$d کل / %2$d ورودی</string>
-    <string name="m0_diag_provider_error">پرس‌وجو ناموفق: %1$s</string>
-    <string name="m0_diag_send_card">ارسال پیامک آزمایشی</string>
-    <string name="m0_diag_sendpath_query">بررسی مسیر ارسال</string>
-    <string name="m0_diag_send_sim_label">ارسال از سیم‌کارت (این دستگاه سیم پیش‌فرض پیامک ندارد — یکی را انتخاب کنید)</string>
-    <string name="m0_diag_send_sim">سیم %1$d · ساب %2$d</string>
-    <string name="m0_diag_sendpath_result">پکیج پیش‌فرض پیامک: %1$s\nسابسکریپشن پیش‌فرض پیامک: %2$d\nسابسکریپشن‌های فعال: %3$s</string>
-    <string name="m0_diag_send_destination">شماره مقصد</string>
-    <string name="m0_diag_send_body">متن پیام</string>
-    <string name="m0_diag_send_cta">ارسال پیامک آزمایشی</string>
-    <string name="m0_diag_send_disclaimer">«ارسال شد» یعنی رادیو پیام را پذیرفته است. «تحویل شد» فقط با رسیدن گزارش معتبر شبکه نمایش داده می‌شود.</string>
-    <string name="m0_diag_inbox_card">پیام‌های اخیر (از Provider)</string>
-    <string name="m0_diag_inbox_note">از Telephony Provider خوانده می‌شود — مرجع اصلی داده. این فهرست بعد از بسته‌شدن اپ و ری‌استارت هم می‌ماند؛ گزارش پردازش بالا نمی‌ماند.</string>
-    <string name="m0_diag_inbox_refresh">بازخوانی</string>
-    <string name="m0_diag_inbox_loading">در حال بارگذاری…</string>
-    <string name="m0_diag_inbox_empty">هنوز پیامی در اینباکس Provider نیست.</string>
-    <string name="m0_diag_receive_card">گزارش دریافت (این پردازش)</string>
-    <string name="m0_diag_receive_empty">هنوز پیامی در این پردازش دریافت نشده. برای اعتبارسنجی مسیر دریافت، پیامی به این دستگاه بفرستید.</string>
-    <string name="m0_diag_receive_inserted">مخزن: درج شد</string>
-    <string name="m0_diag_receive_duplicate">مخزن: تکراری</string>
-    <string name="m0_diag_receive_failed">مخزن: ناموفق</string>
-    <string name="m0_diag_footer">صفحه بررسی M0 — صندوق ورودی واقعی در M2b می‌آید. داده نمایش‌داده‌شده هرگز از این دستگاه خارج نمی‌شود.</string>
-    <string name="granted">داده شد</string>
-    <string name="denied">رد شد</string>
 
     <!-- M0 send events -->
-    <string name="send_event_sending">در حال ارسال…</string>
-    <string name="send_event_sent">ارسال شد (رادیو پذیرفت)</string>
-    <string name="send_event_delivered">تحویل شد (گزارش شبکه دریافت شد)</string>
-    <string name="send_event_failed">ناموفق: %1$s</string>
 
     <!-- M0 SENDTO stub -->
     <string name="m0_sendto_title">پیام جدید (نسخه آزمایشی M0)</string>
@@ -80,8 +43,8 @@
     <!-- M2b conversation UI -->
     <string name="conv_title">پیام‌ها</string>
     <string name="conv_empty">هنوز گفتگویی نیست</string>
-    <string name="conv_diagnostics">عیب‌یابی</string>
     <string name="common_back">بازگشت</string>
+    <string name="common_more">بیشتر</string>
     <string name="composer_hint">پیام</string>
     <string name="composer_send">ارسال</string>
     <string name="composer_sim_gone">سیم‌کارت ذخیره‌شده برای این گفتگو دیگر در دسترس نیست. برای ارسال یک سیم‌کارت انتخاب کنید — برنامه هرگز بی‌صدا سیم‌کارت را عوض نمی‌کند.</string>
