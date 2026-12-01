@@ -247,6 +247,8 @@ private fun HomeRoot(
             }
             TestMessageScreen(
                 messageAnalysisRepository = messageAnalysisRepository,
+                systemBlockService = systemBlockService,
+                personalProfileRepository = personalProfileRepository,
             )
         }
         HomeDestination.Privacy -> Column {

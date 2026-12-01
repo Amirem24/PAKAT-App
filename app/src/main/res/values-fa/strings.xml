@@ -307,4 +307,12 @@
     <string name="compose_recipient">گیرنده</string>
     <string name="compose_message">متن پیام</string>
     <string name="compose_sending">در حال ارسال…</string>
+    <string name="test_sample_bank">رسید بانکی</string>
+    <string name="test_block_sender">مسدودکردن فرستنده</string>
+    <string name="test_not_junk">اسپم نیست</string>
+    <string name="test_blocked_done">فرستنده مسدود شد.</string>
+    <string name="test_block_failed">مسدودکردن این فرستنده ممکن نشد.</string>
+    <string name="test_notjunk_done">ثبت شد — فیلتر از بازخورد شما یاد می‌گیرد.</string>
+    <string name="test_history">تست‌های اخیر</string>
+    <string name="test_clear_history">پاک‌کردن</string>
 </resources>
