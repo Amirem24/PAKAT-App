@@ -21,6 +21,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.pakat.core.telephony.role.SmsRoleManager
+import com.pakat.app.notif.Notifications
 import com.pakat.app.role.SmsRoleUiState
 import com.pakat.app.ui.AppRoot
 import com.pakat.app.ui.theme.PAKATTheme
@@ -110,6 +111,13 @@ class MainActivity : ComponentActivity() {
 
     private var roleUiState by mutableStateOf(SmsRoleUiState.UNKNOWN)
 
+    /**
+     * Notification deep link: the sender whose conversation should
+     * open (set from the launch intent, consumed by AppRoot once it
+     * has navigated). Null for ordinary launcher opens.
+     */
+    private var openConversationSender by mutableStateOf<String?>(null)
+
     /** Set once the role has been observed as held — used to detect REVOKED afterwards. */
     private var hasEverBeenHeld = false
 
@@ -125,9 +133,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openConversationSender =
+            intent.getStringExtra(Notifications.EXTRA_SENDER)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        openConversationSender =
+            intent?.getStringExtra(Notifications.EXTRA_SENDER)
         enableEdgeToEdge()
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -175,6 +192,10 @@ class MainActivity : ComponentActivity() {
                         deviceContactsRepository = deviceContactsRepository,
                         contactProfileRepository = contactProfileRepository,
                         notificationPreferencesRepository = notificationPreferencesRepository,
+                        openConversationSender = openConversationSender,
+                        onOpenConversationConsumed = {
+                            openConversationSender = null
+                        },
                         onRequestRole = {
                             smsRole.createRequestRoleIntent()?.let(requestRoleLauncher::launch)
                         },

@@ -53,6 +53,7 @@ object Notifications {
     const val ACTION_MARK_READ = "com.pakat.app.notif.MARK_READ"
     const val ACTION_REPLY = "com.pakat.app.notif.REPLY"
     const val ACTION_COPY_CODE = "com.pakat.app.notif.COPY_CODE"
+    const val ACTION_OPEN_CONVERSATION = "com.pakat.app.OPEN_CONVERSATION"
     const val EXTRA_SENDER = "sender"
     const val EXTRA_CODE = "code"
     const val REMOTE_INPUT_REPLY = "pakat_reply_text"
@@ -147,7 +148,7 @@ object Notifications {
             .setPriority(
                 if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH,
             )
-            .setContentIntent(contentIntent(appContext))
+            .setContentIntent(conversationIntent(appContext, sender))
             .addAction(markReadAction(appContext, sender))
             .addAction(replyAction(appContext, sender))
             .apply {
@@ -234,7 +235,8 @@ object Notifications {
         val shortcutId = shortcutId(sender)
         return runCatching {
             val intent = Intent(appContext, MainActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
+                action = ACTION_OPEN_CONVERSATION
+                putExtra(EXTRA_SENDER, sender)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             val shortcut = ShortcutInfoCompat.Builder(appContext, shortcutId)
@@ -311,6 +313,7 @@ object Notifications {
         ).addRemoteInput(remoteInput).build()
     }
 
+    /** The summary notification's intent: opens the app at the list. */
     private fun contentIntent(appContext: Context): PendingIntent {
         val intent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -320,6 +323,33 @@ object Notifications {
             0,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    /**
+     * A conversation notification's intent: deep-links into that
+     * conversation. Each sender gets its own PendingIntent (request
+     * code = the conversation's notification id) carrying the
+     * sender as an extra; MainActivity resolves it to the thread.
+     * (Previously every notification shared the bare list intent —
+     * tapping a message opened the app but never the chat.)
+     */
+    private fun conversationIntent(
+        appContext: Context,
+        sender: String,
+    ): PendingIntent {
+        val intent = Intent(appContext, MainActivity::class.java).apply {
+            action = ACTION_OPEN_CONVERSATION
+            putExtra(EXTRA_SENDER, sender)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            appContext,
+            conversationId(sender),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                PendingIntent.FLAG_IMMUTABLE,
         )
     }
 

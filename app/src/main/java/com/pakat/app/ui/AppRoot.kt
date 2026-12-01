@@ -59,6 +59,8 @@ fun AppRoot(
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
     personalProfileRepository:
         com.pakat.core.domain.repository.PersonalProfileRepository,
+    openConversationSender: String? = null,
+    onOpenConversationConsumed: () -> Unit = {},
     onRequestRole: () -> Unit,
     onLater: () -> Unit,
 ) {
@@ -85,6 +87,8 @@ fun AppRoot(
             aiCoreSettingsRepository = aiCoreSettingsRepository,
             aiCoreUpdater = aiCoreUpdater,
             personalProfileRepository = personalProfileRepository,
+            openConversationSender = openConversationSender,
+            onOpenConversationConsumed = onOpenConversationConsumed,
         )
         else -> RoleGateScreen(
             state = state,
@@ -127,8 +131,30 @@ private fun HomeRoot(
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
     personalProfileRepository:
         com.pakat.core.domain.repository.PersonalProfileRepository,
+    openConversationSender: String? = null,
+    onOpenConversationConsumed: () -> Unit = {},
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
+
+    // Notification deep link: resolve the tapped conversation's
+    // sender to its thread and open it. Runs once per request —
+    // the sender is consumed whether or not a match was found (a
+    // stale notification must not reopen a chat on every recompose).
+    androidx.compose.runtime.LaunchedEffect(openConversationSender) {
+        val sender = openConversationSender ?: return@LaunchedEffect
+        val match = runCatching { conversationRepository.listConversations() }
+            .getOrDefault(emptyList())
+            .firstOrNull { conversation ->
+                conversation.summary.addresses.any { address ->
+                    com.pakat.core.domain.model.AddressMatch
+                        .matches(address, sender)
+                }
+            }
+        if (match != null) {
+            destination = HomeDestination.Thread(match.summary.threadId)
+        }
+        onOpenConversationConsumed()
+    }
 
     BackHandler(enabled = destination != HomeDestination.List) {
         destination = HomeDestination.List
