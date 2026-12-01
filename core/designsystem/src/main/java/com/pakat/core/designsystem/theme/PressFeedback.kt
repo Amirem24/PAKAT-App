@@ -1,19 +1,24 @@
 package com.pakat.core.designsystem.theme
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Indication
-import androidx.compose.foundation.IndicationInstance
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.invalidateDraw
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
  * Press feedback — UI Override v2 §3.1 + §9.1. Material ripple is
@@ -23,32 +28,56 @@ import androidx.compose.ui.graphics.graphicsLayer
  * comes from [pakatPressScale] with the §3.1 factors (buttons 0.97,
  * cards 0.98, chips 0.96, icon buttons 0.94; rows never scale).
  */
-object PakatIndication : Indication {
+object PakatIndication : IndicationNodeFactory {
 
-    @Composable
-    override fun rememberUpdatedInstance(interactionSource: InteractionSource): IndicationInstance {
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val overlay = MaterialTheme.pakatTokens.textPrimary
-        val alpha by animateFloatAsState(
-            targetValue = if (isPressed) STATE_LAYER_ALPHA else 0f,
-            animationSpec = PakatMotion.tweenFast(),
-            label = "pakatIndication",
-        )
-        val instance = remember { PakatIndicationInstance() }
-        instance.overlay = overlay
-        instance.alpha = alpha
-        return instance
+    override fun create(interactionSource: InteractionSource): PakatIndicationNode =
+        PakatIndicationNode(interactionSource)
+
+    override fun equals(other: Any?): Boolean = other === this
+
+    override fun hashCode(): Int = System.identityHashCode(this)
+}
+
+private const val STATE_LAYER_ALPHA = 0.06f
+
+class PakatIndicationNode(
+    private val interactionSource: InteractionSource,
+) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+
+    private val alpha = Animatable(0f)
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            var pressCount = 0
+            var pressed = false
+            interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is PressInteraction.Press -> pressCount++
+                    is PressInteraction.Release, is PressInteraction.Cancel -> pressCount--
+                }
+                val nowPressed = pressCount > 0
+                if (nowPressed != pressed) {
+                    pressed = nowPressed
+                    alpha.animateTo(
+                        targetValue = if (pressed) STATE_LAYER_ALPHA else 0f,
+                        animationSpec = PakatMotion.tweenFast(),
+                    )
+                }
+            }
+        }
+        coroutineScope.launch {
+            snapshotFlow { alpha.value }.collectLatest { invalidateDraw() }
+        }
     }
 
-    private const val STATE_LAYER_ALPHA = 0.06f
-
-    private class PakatIndicationInstance : IndicationInstance {
-        var overlay: Color = Color.Black
-        var alpha: Float = 0f
-
-        override fun ContentDrawScope.drawIndication() {
-            drawContent()
-            if (alpha > 0f) drawRect(color = overlay, alpha = alpha)
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        val current = alpha.value
+        if (current > 0f) {
+            drawRect(
+                color = currentValueOf(LocalPakatTokens).textPrimary,
+                alpha = current,
+            )
         }
     }
 }

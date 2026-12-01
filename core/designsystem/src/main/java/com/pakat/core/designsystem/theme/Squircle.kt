@@ -1,10 +1,12 @@
 package com.pakat.core.designsystem.theme
 
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.DpCornerSize
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -18,36 +20,44 @@ import kotlin.math.sin
  * Continuous-corner (squircle) shape — UI Override v2 §9.3.
  *
  * Each corner is a superellipse arc; [smoothing] 0.6 maps to exponent
- * n ≈ 5, the iOS continuous-corner profile. The outline is a pure
- * function of (size, radii, smoothing), and this is a data class, so
- * Compose's outline cache is shared across equal instances.
+ * n ≈ 5, the iOS continuous-corner profile. Built on [CornerBasedShape]
+ * so it can occupy the MaterialTheme shape slots. The outline is a
+ * pure function of (size, radii, smoothing).
  */
-data class SquircleShape(
-    val topStart: Dp = 0.dp,
-    val topEnd: Dp = 0.dp,
-    val bottomEnd: Dp = 0.dp,
-    val bottomStart: Dp = 0.dp,
+class SquircleShape(
+    topStart: Dp = 0.dp,
+    topEnd: Dp = 0.dp,
+    bottomEnd: Dp = 0.dp,
+    bottomStart: Dp = 0.dp,
     val smoothing: Float = 0.6f,
-) : androidx.compose.ui.graphics.Shape {
+) : CornerBasedShape(
+    topStart = DpCornerSize(topStart),
+    topEnd = DpCornerSize(topEnd),
+    bottomEnd = DpCornerSize(bottomEnd),
+    bottomStart = DpCornerSize(bottomStart),
+) {
 
     constructor(radius: Dp, smoothing: Float = 0.6f) :
         this(radius, radius, radius, radius, smoothing)
 
     override fun createOutline(
         size: Size,
+        topStart: Float,
+        topEnd: Float,
+        bottomEnd: Float,
+        bottomStart: Float,
         layoutDirection: LayoutDirection,
-        density: Density,
     ): Outline {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return Outline.Rectangle(Rect.Zero)
         val maxR = minOf(w, h) / 2f
-        fun radius(dp: Dp): Float = minOf(with(density) { dp.toPx() }, maxR).coerceAtLeast(0f)
+        fun clamp(r: Float): Float = r.coerceIn(0f, maxR)
         val rtl = layoutDirection == LayoutDirection.Rtl
-        val tl = radius(if (rtl) topEnd else topStart)
-        val tr = radius(if (rtl) topStart else topEnd)
-        val br = radius(if (rtl) bottomStart else bottomEnd)
-        val bl = radius(if (rtl) bottomEnd else bottomStart)
+        val tl = clamp(if (rtl) topEnd else topStart)
+        val tr = clamp(if (rtl) topStart else topEnd)
+        val br = clamp(if (rtl) bottomStart else bottomEnd)
+        val bl = clamp(if (rtl) bottomEnd else bottomStart)
         // Superellipse exponent: smoothing 0 → 2 (ellipse), 0.6 → 5.
         val power = 2f / (2f + smoothing * 5f)
         fun spow(v: Float): Float {
@@ -59,9 +69,10 @@ data class SquircleShape(
             val steps = 12
             for (i in 0..steps) {
                 val theta = Math.toRadians((fromDeg + (toDeg - fromDeg) * i / steps).toDouble())
-                val x = cx + r * spow(cos(theta).toFloat())
-                val y = cy + r * spow(sin(theta).toFloat())
-                if (i == 0) path.lineTo(x, y) else path.lineTo(x, y)
+                path.lineTo(
+                    cx + r * spow(cos(theta).toFloat()),
+                    cy + r * spow(sin(theta).toFloat()),
+                )
             }
         }
         path.moveTo(tl, 0f)
@@ -76,6 +87,23 @@ data class SquircleShape(
         path.close()
         return Outline.Generic(path)
     }
+
+    override fun copy(
+        topStart: CornerSize,
+        topEnd: CornerSize,
+        bottomEnd: CornerSize,
+        bottomStart: CornerSize,
+    ): CornerBasedShape = SquircleShape(
+        topStart = (topStart as? DpCornerSize)?.dp ?: 0.dp,
+        topEnd = (topEnd as? DpCornerSize)?.dp ?: 0.dp,
+        bottomEnd = (bottomEnd as? DpCornerSize)?.dp ?: 0.dp,
+        bottomStart = (bottomStart as? DpCornerSize)?.dp ?: 0.dp,
+        smoothing = smoothing,
+    )
+
+    override fun toString(): String =
+        "SquircleShape(topStart=$topStart, topEnd=$topEnd, bottomEnd=$bottomEnd, " +
+            "bottomStart=$bottomStart, smoothing=$smoothing)"
 }
 
 /** All-corners squircle at [radius] (§9.3). */
