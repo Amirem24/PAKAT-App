@@ -15,8 +15,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,6 +56,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun SmartFilterScreen(
+    onOpenTestMessage: () -> Unit,
     rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
@@ -481,6 +485,22 @@ fun SmartFilterScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        }
+        // Test Message sandbox entry (UI-8, §6.4).
+        Spacer(Modifier.height(20.dp))
+        PakatSurfaceCard {
+            PakatSettingRow(
+                title = stringResource(R.string.test_title),
+                description = stringResource(R.string.smart_test_desc),
+                icon = Icons.Filled.Science,
+                onClick = onOpenTestMessage,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Spacer(Modifier.height(12.dp))
     }
