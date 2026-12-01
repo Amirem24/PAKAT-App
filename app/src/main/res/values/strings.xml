@@ -109,6 +109,8 @@
     <string name="reaction_picker_title">React</string>
     <string name="reaction_remove">Remove reaction</string>
     <string name="settings_title">Settings</string>
+    <string name="settings_group_messaging">Messaging</string>
+    <string name="settings_group_notifications">Notifications</string>
     <string name="settings_tapback_title">Send reactions as SMS (Tapback)</string>
     <string name="settings_tapback_desc">Off by default. When on, reacting to a message also sends a text like Loved \"message\" to the other person. Their app may show it as a plain text.</string>
     <string name="composer_attach">Attach</string>
