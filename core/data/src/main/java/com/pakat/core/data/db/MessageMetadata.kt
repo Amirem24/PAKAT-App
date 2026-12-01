@@ -90,12 +90,23 @@ interface MessageMetadataDao {
     )
     suspend fun quarantinedThreadIds(): List<Long>
 
-    /** Manual per-message quarantine (§8.4 — the only quarantine in Advisory). */
+    /**
+     * Manual per-message quarantine (§8.4 — the only quarantine in
+     * Advisory). Also backfills threadId when the row predates
+     * analysis: without it the thread can never be segregated by
+     * [quarantinedThreadIds] (device bug, 2026-12-01).
+     */
     @Query(
-        "UPDATE message_metadata SET quarantined = :quarantined " +
+        "UPDATE message_metadata SET quarantined = :quarantined, " +
+            "threadId = COALESCE(threadId, :threadId) " +
             "WHERE providerId = :providerId AND transportType = :transportType",
     )
-    suspend fun setQuarantined(providerId: Long, transportType: String, quarantined: Boolean)
+    suspend fun setQuarantined(
+        providerId: Long,
+        transportType: String,
+        quarantined: Boolean,
+        threadId: Long?,
+    )
 
     /** Batch row load for one transport (thread-screen verdict join). */
     @Query(

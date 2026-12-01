@@ -345,13 +345,28 @@ fun ConversationListScreen(
                 }
 
                 else -> {
-                    val rows = if (folder == null && !showArchived && mode == InboxMode.COMBINED) {
+                    val baseRows = if (folder == null && !showArchived && mode == InboxMode.COMBINED) {
                         CombinedFilter.apply(combinedFilter, displayed)
                     } else {
                         displayed
                     }
+                    // A thread with a quarantined message leaves the
+                    // inbox in every layout (device bug, 2026-12-01:
+                    // it stayed listed in Classic/Combined). It stays
+                    // reachable through the quarantine entry below /
+                    // the Categorized layout's quarantine section, and
+                    // in folder and archive views where membership is
+                    // explicit.
+                    val rows = if (folder == null && !showArchived) {
+                        baseRows.filterNot { it.hasQuarantinedMessages }
+                    } else {
+                        baseRows
+                    }
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        if (folder == null && !showArchived && mode == InboxMode.CLASSIC && quarantineCount > 0) {
+                        if (folder == null && !showArchived &&
+                            (mode == InboxMode.CLASSIC || mode == InboxMode.COMBINED) &&
+                            quarantineCount > 0
+                        ) {
                             item(key = "quarantine-entry") {
                                 QuarantineEntryRow(
                                     count = quarantineCount,
