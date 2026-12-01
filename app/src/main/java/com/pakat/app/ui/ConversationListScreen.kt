@@ -62,6 +62,8 @@ import com.pakat.app.R
 import com.pakat.core.designsystem.components.PakatCategoryChip
 import com.pakat.core.designsystem.components.PakatPageHeader
 import com.pakat.core.designsystem.theme.PakatGradientLevel
+import com.pakat.core.designsystem.theme.pakatPressScale
+import com.pakat.core.designsystem.theme.pakatTokens
 import com.pakat.core.designsystem.theme.categoryColors
 import com.pakat.core.designsystem.theme.pakatCanvas
 import com.pakat.core.domain.model.CombinedFilter
