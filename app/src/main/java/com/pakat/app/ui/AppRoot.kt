@@ -2,6 +2,18 @@ package com.pakat.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -9,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.pakat.app.R
 import com.pakat.app.role.SmsRoleUiState
@@ -105,10 +118,11 @@ private sealed interface HomeDestination {
     data class Thread(val threadId: Long) : HomeDestination
     data object Diagnostics : HomeDestination
     data object Trash : HomeDestination
-    data object Settings : HomeDestination
     data object Search : HomeDestination
-    data object Contacts : HomeDestination
 }
+
+/** The three primary bottom-navigation destinations (override §5). */
+private enum class HomeTab { MESSAGES, CONTACTS, SETTINGS }
 
 @Composable
 private fun HomeRoot(
@@ -138,6 +152,7 @@ private fun HomeRoot(
     onOpenConversationConsumed: () -> Unit = {},
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
+    var tab by remember { mutableStateOf(HomeTab.MESSAGES) }
 
     // Notification deep link: resolve the tapped conversation's
     // sender to its thread and open it. Runs once per request —
@@ -154,6 +169,7 @@ private fun HomeRoot(
                 }
             }
         if (match != null) {
+            tab = HomeTab.MESSAGES
             destination = HomeDestination.Thread(match.summary.threadId)
         }
         onOpenConversationConsumed()
@@ -164,28 +180,7 @@ private fun HomeRoot(
     }
 
     when (val current = destination) {
-        HomeDestination.List -> ConversationListScreen(
-            conversationRepository = conversationRepository,
-            organisationRepository = organisationRepository,
-            folderRepository = folderRepository,
-            inboxPreferencesRepository = inboxPreferencesRepository,
-            trashRepository = trashRepository,
-            onOpenThread = { destination = HomeDestination.Thread(it) },
-            onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
-            onOpenTrash = { destination = HomeDestination.Trash },
-            onOpenSettings = { destination = HomeDestination.Settings },
-            onOpenSearch = { destination = HomeDestination.Search },
-            onOpenContacts = { destination = HomeDestination.Contacts },
-        )
-        HomeDestination.Contacts -> Column {
-            TextButton(onClick = { destination = HomeDestination.List }) {
-                Text(stringResource(R.string.common_back))
-            }
-            ContactsScreen(
-                deviceContactsRepository = deviceContactsRepository,
-                contactProfileRepository = contactProfileRepository,
-            )
-        }
+        // Sub-destinations render full-screen above the tab shell.
         HomeDestination.Search -> Column {
             TextButton(onClick = { destination = HomeDestination.List }) {
                 Text(stringResource(R.string.common_back))
@@ -193,21 +188,6 @@ private fun HomeRoot(
             SearchScreen(
                 searchIndexRepository = searchIndexRepository,
                 onOpenThread = { destination = HomeDestination.Thread(it) },
-            )
-        }
-        HomeDestination.Settings -> Column {
-            TextButton(onClick = { destination = HomeDestination.List }) {
-                Text(stringResource(R.string.common_back))
-            }
-            SettingsScreen(
-                reactionRepository = reactionRepository,
-                notificationPreferencesRepository = notificationPreferencesRepository,
-                rulePackRepository = rulePackRepository,
-                aiCoreInstaller = aiCoreInstaller,
-                aiCoreSettingsRepository = aiCoreSettingsRepository,
-                aiCoreUpdater = aiCoreUpdater,
-                protectionGate = protectionGate,
-                personalProfileRepository = personalProfileRepository,
             )
         }
         HomeDestination.Trash -> Column {
@@ -232,6 +212,97 @@ private fun HomeRoot(
                 Text(stringResource(R.string.common_back))
             }
             DiagnosticsScreen(telephonyRepository = telephonyRepository)
+        }
+        HomeDestination.List -> Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    NavigationBarItem(
+                        selected = tab == HomeTab.MESSAGES,
+                        onClick = { tab = HomeTab.MESSAGES },
+                        icon = {
+                            Icon(
+                                Icons.Filled.Sms,
+                                contentDescription = stringResource(R.string.conv_title),
+                            )
+                        },
+                        label = { Text(stringResource(R.string.conv_title)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    )
+                    NavigationBarItem(
+                        selected = tab == HomeTab.CONTACTS,
+                        onClick = { tab = HomeTab.CONTACTS },
+                        icon = {
+                            Icon(
+                                Icons.Filled.Contacts,
+                                contentDescription = stringResource(R.string.contacts_title),
+                            )
+                        },
+                        label = { Text(stringResource(R.string.contacts_title)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    )
+                    NavigationBarItem(
+                        selected = tab == HomeTab.SETTINGS,
+                        onClick = { tab = HomeTab.SETTINGS },
+                        icon = {
+                            Icon(
+                                Icons.Filled.Settings,
+                                contentDescription = stringResource(R.string.settings_title),
+                            )
+                        },
+                        label = { Text(stringResource(R.string.settings_title)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    )
+                }
+            },
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) {
+                when (tab) {
+                    HomeTab.MESSAGES -> ConversationListScreen(
+                        conversationRepository = conversationRepository,
+                        organisationRepository = organisationRepository,
+                        folderRepository = folderRepository,
+                        inboxPreferencesRepository = inboxPreferencesRepository,
+                        trashRepository = trashRepository,
+                        onOpenThread = { destination = HomeDestination.Thread(it) },
+                        onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
+                        onOpenTrash = { destination = HomeDestination.Trash },
+                        onOpenSettings = { tab = HomeTab.SETTINGS },
+                        onOpenSearch = { destination = HomeDestination.Search },
+                        onOpenContacts = { tab = HomeTab.CONTACTS },
+                    )
+                    HomeTab.CONTACTS -> ContactsScreen(
+                        deviceContactsRepository = deviceContactsRepository,
+                        contactProfileRepository = contactProfileRepository,
+                    )
+                    HomeTab.SETTINGS -> SettingsScreen(
+                        reactionRepository = reactionRepository,
+                        notificationPreferencesRepository = notificationPreferencesRepository,
+                        rulePackRepository = rulePackRepository,
+                        aiCoreInstaller = aiCoreInstaller,
+                        aiCoreSettingsRepository = aiCoreSettingsRepository,
+                        aiCoreUpdater = aiCoreUpdater,
+                        protectionGate = protectionGate,
+                        personalProfileRepository = personalProfileRepository,
+                    )
+                }
+            }
         }
     }
 }
