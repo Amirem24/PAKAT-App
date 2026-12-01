@@ -74,12 +74,16 @@ class FtrlProfile(
     }
 
     companion object {
-        // Standard FTRL-Proximal settings for a small personal
-        // model: alpha scales the per-coordinate learning rate,
-        // beta stabilises early updates, lambda2 is a light L2.
+        // FTRL-Proximal settings for a small personal model over
+        // L2-normalised sparse features: alpha 1.0 (with alpha 0.1
+        // the (beta + sqrt(n)) / alpha denominator crushes early
+        // weights — a handful of corrections would move the
+        // probability by ~0.05, which makes the profile useless;
+        // verified against the learner's unit tests), beta
+        // stabilises early updates, lambda2 is a light L2.
         // Lambda1 is 0: the profile's sparsity comes from only
         // ever touching features the user gave feedback on.
-        const val ALPHA = 0.1
+        const val ALPHA = 1.0
         const val BETA = 1.0
         const val LAMBDA1 = 0.0
         const val LAMBDA2 = 0.01
