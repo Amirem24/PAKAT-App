@@ -119,6 +119,7 @@ private sealed interface HomeDestination {
     data object Trash : HomeDestination
     data object Search : HomeDestination
     data object SmartFilter : HomeDestination
+    data object TestMessage : HomeDestination
 }
 
 /** The three primary bottom-navigation destinations (override §5). */
@@ -201,12 +202,21 @@ private fun HomeRoot(
                 Text(stringResource(R.string.common_back))
             }
             SmartFilterScreen(
+                onOpenTestMessage = { destination = HomeDestination.TestMessage },
                 rulePackRepository = rulePackRepository,
                 aiCoreInstaller = aiCoreInstaller,
                 aiCoreSettingsRepository = aiCoreSettingsRepository,
                 aiCoreUpdater = aiCoreUpdater,
                 protectionGate = protectionGate,
                 personalProfileRepository = personalProfileRepository,
+            )
+        }
+        HomeDestination.TestMessage -> Column {
+            TextButton(onClick = { destination = HomeDestination.SmartFilter }) {
+                Text(stringResource(R.string.common_back))
+            }
+            TestMessageScreen(
+                messageAnalysisRepository = messageAnalysisRepository,
             )
         }
         is HomeDestination.Thread -> ConversationScreen(
