@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Rule
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
@@ -78,6 +79,10 @@ fun SmartFilterScreen(
     onOpenTestMessage: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAiCore: () -> Unit,
+    onOpenRules: () -> Unit,
+    systemBlockService: com.pakat.core.domain.block.SystemBlockService,
+    contactProfileRepository:
+        com.pakat.core.domain.repository.ContactProfileRepository,
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     protectionGate: com.pakat.core.data.aicore.ProtectionGate,
@@ -94,6 +99,7 @@ fun SmartFilterScreen(
     var aiPackId by remember { mutableStateOf("") }
     var aiPackVersion by remember { mutableStateOf(0) }
     var aiInstalledLabel by remember { mutableStateOf<String?>(null) }
+    var ruleCount by remember { mutableStateOf<Int?>(null) }
 
     suspend fun refreshProtection() {
         protectionMode = protectionGate.mode()
@@ -120,6 +126,10 @@ fun SmartFilterScreen(
         aiPackId = pack.packId
         aiPackVersion = pack.version
         aiInstalledLabel = aiCoreInstaller.installedManifest()?.version
+        ruleCount = runCatching {
+            systemBlockService.blockedSenders().size +
+                contactProfileRepository.profiles().count { it.trusted }
+        }.getOrNull()
     }
 
     val protective = protectionMode == ProtectionMode.PROTECTIVE
@@ -272,6 +282,35 @@ fun SmartFilterScreen(
                         value = fp,
                         label = stringResource(R.string.stats_not_spam),
                         modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        // --- Filtering group (§5.1): the Rules page.
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.smart_group_filtering),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        PakatSurfaceCard {
+            PakatSettingRow(
+                title = stringResource(R.string.rules_title),
+                description = stringResource(R.string.rules_row_desc),
+                icon = Icons.Filled.Rule,
+                onClick = onOpenRules,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ruleCount?.takeIf { it > 0 }?.let { count ->
+                        com.pakat.core.designsystem.components.PakatCountBadge(
+                            count = count,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = tokens.textSecondary,
                     )
                 }
             }

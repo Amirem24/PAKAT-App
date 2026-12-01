@@ -87,6 +87,7 @@ fun AppRoot(
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
     protectionGate: com.pakat.core.data.aicore.ProtectionGate,
+    systemBlockService: com.pakat.core.domain.block.SystemBlockService,
     personalProfileRepository:
         com.pakat.core.domain.repository.PersonalProfileRepository,
     openConversationSender: String? = null,
@@ -118,6 +119,7 @@ fun AppRoot(
             aiCoreSettingsRepository = aiCoreSettingsRepository,
             aiCoreUpdater = aiCoreUpdater,
             protectionGate = protectionGate,
+            systemBlockService = systemBlockService,
             personalProfileRepository = personalProfileRepository,
             openConversationSender = openConversationSender,
             onOpenConversationConsumed = onOpenConversationConsumed,
@@ -138,6 +140,7 @@ private sealed interface HomeDestination {
     data object TestMessage : HomeDestination
     data object Privacy : HomeDestination
     data object AiCore : HomeDestination
+    data object Rules : HomeDestination
 }
 
 /** The three primary bottom-navigation destinations (override §5). */
@@ -166,6 +169,7 @@ private fun HomeRoot(
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
     protectionGate: com.pakat.core.data.aicore.ProtectionGate,
+    systemBlockService: com.pakat.core.domain.block.SystemBlockService,
     personalProfileRepository:
         com.pakat.core.domain.repository.PersonalProfileRepository,
     openConversationSender: String? = null,
@@ -215,6 +219,15 @@ private fun HomeRoot(
                 Text(stringResource(R.string.common_back))
             }
             TrashScreen(trashRepository = trashRepository)
+        }
+        HomeDestination.Rules -> Column {
+            TextButton(onClick = { destination = HomeDestination.List }) {
+                Text(stringResource(R.string.common_back))
+            }
+            RulesScreen(
+                systemBlockService = systemBlockService,
+                contactProfileRepository = contactProfileRepository,
+            )
         }
         HomeDestination.AiCore -> Column {
             TextButton(onClick = { destination = HomeDestination.List }) {
@@ -353,6 +366,9 @@ private fun HomeRoot(
                                 onOpenTestMessage = { destination = HomeDestination.TestMessage },
                                 onOpenPrivacy = { destination = HomeDestination.Privacy },
                                 onOpenAiCore = { destination = HomeDestination.AiCore },
+                                onOpenRules = { destination = HomeDestination.Rules },
+                                systemBlockService = systemBlockService,
+                                contactProfileRepository = contactProfileRepository,
                                 aiCoreInstaller = aiCoreInstaller,
                                 aiCoreSettingsRepository = aiCoreSettingsRepository,
                                 protectionGate = protectionGate,
