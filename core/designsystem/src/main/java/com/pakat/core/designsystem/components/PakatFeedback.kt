@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarData
@@ -136,7 +138,6 @@ fun PakatSnackbar(snackbarData: SnackbarData) {
         val action = snackbarData.visuals.actionLabel
         if (action != null) {
             Spacer(Modifier.width(12.dp))
-            androidx.compose.foundation.clickableTextShim()
             Text(
                 text = action,
                 style = MaterialTheme.typography.bodySmall.copy(
@@ -145,9 +146,7 @@ fun PakatSnackbar(snackbarData: SnackbarData) {
                 color = tokens.canvas,
                 modifier = Modifier
                     .clip(squircle(8.dp))
-                    .androidx.compose.foundation.clickable {
-                        snackbarData.performAction()
-                    }
+                    .clickable { snackbarData.performAction() }
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             )
         }
