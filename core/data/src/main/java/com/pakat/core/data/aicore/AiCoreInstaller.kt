@@ -17,6 +17,8 @@ data class AiCoreIndex(
     val packageSha256: String,
     val keyId: String,
     val changelog: List<String>,
+    /** `protection.eligible` from the signed index (§5.4/§10.4). */
+    val protectionEligible: Boolean = false,
 )
 
 /** A verified package manifest (inside the .pakat-ai archive). */
@@ -74,6 +76,8 @@ class AiCoreInstaller(
             packageSha256 = obj.getString("packageSha256").lowercase(),
             keyId = obj.getString("keyId"),
             changelog = changelog,
+            protectionEligible = obj.optJSONObject("protection")
+                ?.optBoolean("eligible", false) ?: false,
         )
     }.getOrNull()
 
@@ -188,9 +192,36 @@ class AiCoreInstaller(
         return runCatching {
             currentDir.deleteRecursively()
             check(previousDir.renameTo(currentDir)) { "rollback failed" }
+            // The restored pack's eligibility is unknown until the
+            // next verified index check — clear the marker so
+            // Protective cannot stay active on an unverified pack
+            // (doc 04 §M3c exit criterion).
+            eligibilityFile.delete()
             true
         }.getOrDefault(false)
     }
+
+    // --- protection eligibility (M3c) ---
+
+    private val eligibilityFile = File(rootDir, "protection-eligible")
+
+    /**
+     * Records the ACTIVE pack's `protection.eligible`, taken from
+     * the signature-verified index at install/check time. The
+     * marker lives beside the pack dirs so it follows the pack
+     * lifecycle (cleared by [rollback]).
+     */
+    fun setActivePackEligible(eligible: Boolean) {
+        runCatching {
+            rootDir.mkdirs()
+            eligibilityFile.writeText(if (eligible) "true" else "false")
+        }
+    }
+
+    /** Fail-closed: no marker (or unreadable) means not eligible. */
+    fun activePackEligible(): Boolean = runCatching {
+        eligibilityFile.readText().trim() == "true"
+    }.getOrDefault(false)
 
     fun installedManifest(): AiCoreManifest? {
         val file = File(currentDir, MANIFEST_PATH)

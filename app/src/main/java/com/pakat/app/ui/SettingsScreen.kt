@@ -39,6 +39,7 @@ fun SettingsScreen(
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
+    protectionGate: com.pakat.core.data.aicore.ProtectionGate,
     personalProfileRepository:
         com.pakat.core.domain.repository.PersonalProfileRepository,
 ) {
@@ -56,6 +57,19 @@ fun SettingsScreen(
     var aiChangelog by remember { mutableStateOf<List<String>>(emptyList()) }
     var aiStatus by remember { mutableStateOf<String?>(null) }
     var aiChecking by remember { mutableStateOf(false) }
+
+    // M3c step 1: Protection mode state (§1.1/§15).
+    var protectionMode by remember {
+        mutableStateOf(
+            com.pakat.core.domain.model.ProtectionMode.ADVISORY,
+        )
+    }
+    var packEligible by remember { mutableStateOf(false) }
+
+    suspend fun refreshProtection() {
+        protectionMode = protectionGate.mode()
+        packEligible = protectionGate.activePackEligible()
+    }
 
     // M3b step 6: Personal AI Profile state (§6.5).
     var profileStats by remember {
@@ -83,6 +97,7 @@ fun SettingsScreen(
         tapbackEnabled = reactionRepository.tapbackSmsEnabled()
         privacy = notificationPreferencesRepository.lockScreenPrivacy()
         refreshAiCore()
+        refreshProtection()
         refreshProfile()
         loaded = true
     }
@@ -154,6 +169,84 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+        }
+
+        // --- Protection mode (M3c, §1.1/§15): the Protective option
+        // exists only while the active AI Core pack is eligible.
+        Text(
+            text = stringResource(R.string.protection_title),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 24.dp),
+        )
+        Text(
+            text = stringResource(R.string.protection_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.RadioButton(
+                selected = protectionMode ==
+                    com.pakat.core.domain.model.ProtectionMode.ADVISORY,
+                onClick = {
+                    scope.launch {
+                        protectionGate.setMode(
+                            com.pakat.core.domain.model.ProtectionMode.ADVISORY,
+                        )
+                        protectionMode =
+                            com.pakat.core.domain.model.ProtectionMode.ADVISORY
+                    }
+                },
+            )
+            Text(
+                text = stringResource(R.string.protection_advisory),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.RadioButton(
+                selected = protectionMode ==
+                    com.pakat.core.domain.model.ProtectionMode.PROTECTIVE,
+                enabled = packEligible,
+                onClick = {
+                    scope.launch {
+                        protectionGate.setMode(
+                            com.pakat.core.domain.model.ProtectionMode.PROTECTIVE,
+                        )
+                        protectionMode =
+                            com.pakat.core.domain.model.ProtectionMode.PROTECTIVE
+                    }
+                },
+            )
+            Text(
+                text = stringResource(R.string.protection_protective),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (packEligible) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+        if (!packEligible) {
+            Text(
+                text = stringResource(R.string.protection_not_eligible),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (protectionMode ==
+            com.pakat.core.domain.model.ProtectionMode.PROTECTIVE
+        ) {
+            Text(
+                text = stringResource(R.string.protection_active_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         // --- AI Core (§9.3): version, consent, transport, manual check.
@@ -241,6 +334,7 @@ fun SettingsScreen(
                             context.getString(R.string.aicore_failed, outcome.reason)
                     }
                     refreshAiCore()
+                    refreshProtection()
                     aiChecking = false
                 }
             },

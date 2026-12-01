@@ -33,6 +33,19 @@ class AiCoreSettingsRepository(
     suspend fun setLastChangelog(lines: List<String>) =
         write(KEY_CHANGELOG, lines.joinToString("\n"))
 
+    /** The user's chosen protection mode (§1.1); default ADVISORY. */
+    suspend fun protectionMode():
+        com.pakat.core.domain.model.ProtectionMode =
+        if (read(KEY_PROTECTION_MODE) == "PROTECTIVE") {
+            com.pakat.core.domain.model.ProtectionMode.PROTECTIVE
+        } else {
+            com.pakat.core.domain.model.ProtectionMode.ADVISORY
+        }
+
+    suspend fun setProtectionMode(
+        mode: com.pakat.core.domain.model.ProtectionMode,
+    ) = write(KEY_PROTECTION_MODE, mode.name)
+
     private suspend fun read(key: String): String? =
         runCatching { dbSession.awaitDatabase()?.appSettingsDao()?.get(key) }
             .getOrNull()
@@ -48,6 +61,7 @@ class AiCoreSettingsRepository(
         const val KEY_CONSENT = "aicore.update_consent"
         const val KEY_WIFI_ONLY = "aicore.wifi_only"
         const val KEY_CHANGELOG = "aicore.last_changelog"
+        const val KEY_PROTECTION_MODE = "aicore.protection_mode"
     }
 }
 
@@ -88,6 +102,11 @@ class AiCoreUpdater(
                 return@withContext Outcome.Failed("index signature invalid")
             }
             if (index.versionCode <= installer.installedVersionCode()) {
+                // The verified index describes the active pack
+                // itself — refresh its eligibility marker (M3c).
+                if (index.versionCode == installer.installedVersionCode()) {
+                    installer.setActivePackEligible(index.protectionEligible)
+                }
                 return@withContext Outcome.UpToDate
             }
             val packageBytes = fetch(index.packageUrl, MAX_PACKAGE_BYTES)
@@ -101,6 +120,9 @@ class AiCoreUpdater(
                         Outcome.Failed("activation failed")
                     } else {
                         settings.setLastChangelog(staged.manifest.changelog)
+                        installer.setActivePackEligible(
+                            index.protectionEligible,
+                        )
                         rulePackRepository.invalidate()
                         modelRepository.invalidate()
                         Outcome.Updated(staged.manifest.version)

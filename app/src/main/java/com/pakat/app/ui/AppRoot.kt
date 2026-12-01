@@ -57,6 +57,7 @@ fun AppRoot(
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
+    protectionGate: com.pakat.core.data.aicore.ProtectionGate,
     personalProfileRepository:
         com.pakat.core.domain.repository.PersonalProfileRepository,
     openConversationSender: String? = null,
@@ -86,6 +87,7 @@ fun AppRoot(
             aiCoreInstaller = aiCoreInstaller,
             aiCoreSettingsRepository = aiCoreSettingsRepository,
             aiCoreUpdater = aiCoreUpdater,
+            protectionGate = protectionGate,
             personalProfileRepository = personalProfileRepository,
             openConversationSender = openConversationSender,
             onOpenConversationConsumed = onOpenConversationConsumed,
@@ -129,6 +131,7 @@ private fun HomeRoot(
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
+    protectionGate: com.pakat.core.data.aicore.ProtectionGate,
     personalProfileRepository:
         com.pakat.core.domain.repository.PersonalProfileRepository,
     openConversationSender: String? = null,
@@ -203,6 +206,7 @@ private fun HomeRoot(
                 aiCoreInstaller = aiCoreInstaller,
                 aiCoreSettingsRepository = aiCoreSettingsRepository,
                 aiCoreUpdater = aiCoreUpdater,
+                protectionGate = protectionGate,
                 personalProfileRepository = personalProfileRepository,
             )
         }

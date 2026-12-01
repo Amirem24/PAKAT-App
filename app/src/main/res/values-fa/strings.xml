@@ -221,6 +221,12 @@
     <string name="reason_PROMOTIONAL_OFFER">پیشنهاد تبلیغاتی</string>
 
     <!-- M3a step 7: AI Core updates. -->
+    <string name="protection_title">حفاظت</string>
+    <string name="protection_desc">حالت مشاوره‌ای فقط برچسب و هشدار می‌دهد. حالت محافظتی پیام‌های پرریسک را خودکار به قرنطینه می‌برد — هرگز پیام بانکی/رمز یک‌بارمصرف را نه، هرگز MMS را نه، هرگز مخاطب مورداعتماد را نه، و همیشه فقط همان یک پیام را.</string>
+    <string name="protection_advisory">مشاوره‌ای — برچسب و هشدار</string>
+    <string name="protection_protective">محافظتی — قرنطینه خودکار</string>
+    <string name="protection_not_eligible">حالت محافظتی در دسترس نیست: پک فعال AI Core گیت دقت را پاس نکرده است، پس حالت مشاوره‌ای در اثر است.</string>
+    <string name="protection_active_note">حالت محافظتی روشن است. هر وقت بخواهی می‌توانی به مشاوره‌ای برگردی؛ پیام‌های قرنطینه‌شده در نمای قرنطینه می‌مانند.</string>
     <string name="aicore_title">هسته هوشمند (قوانین اسپم)</string>
     <string name="aicore_active_pack">بسته فعال: %1$s نسخه %2$d</string>
     <string name="aicore_installed_version">آپدیت نصب‌شده: %1$s</string>
