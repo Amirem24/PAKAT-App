@@ -31,6 +31,7 @@ fun reasonCodeRes(code: String): Int? = when (code) {
     "OTP_SHARING_REQUEST" -> R.string.reason_OTP_SHARING_REQUEST
     "SENDER_ID_CONTENT_MISMATCH" -> R.string.reason_SENDER_ID_CONTENT_MISMATCH
     "MODEL_HIGH_SPAM_PROBABILITY" -> R.string.reason_MODEL_HIGH_SPAM_PROBABILITY
+    "MODEL_PREDICTED_CATEGORY" -> R.string.reason_MODEL_PREDICTED_CATEGORY
     "PROMOTIONAL_OFFER" -> R.string.reason_PROMOTIONAL_OFFER
     else -> null
 }

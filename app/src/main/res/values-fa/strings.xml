@@ -216,6 +216,8 @@
     <string name="reason_OTP_SHARING_REQUEST">درخواست اعلام رمز یکبار مصرف</string>
     <string name="reason_SENDER_ID_CONTENT_MISMATCH">نام فرستنده با محتوا نمی‌خواند</string>
     <string name="reason_MODEL_HIGH_SPAM_PROBABILITY">احتمال بالای اسپم از نظر مدل</string>
+    <string name="reason_MODEL_PREDICTED_CATEGORY">دسته‌بندی توسط مدل روی دستگاه از روی الگوی پیام تشخیص داده شد</string>
+    <string name="why_no_reasons">برای این پیام دلیلی ثبت نشده — با نسخه قدیمی‌تری تحلیل شده است.</string>
     <string name="reason_PROMOTIONAL_OFFER">پیشنهاد تبلیغاتی</string>
 
     <!-- M3a step 7: AI Core updates. -->

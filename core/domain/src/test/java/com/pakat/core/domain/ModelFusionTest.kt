@@ -126,6 +126,23 @@ class ModelFusionTest {
     }
 
     @Test
+    fun `model assigned category carries its own reason code`() {
+        // Regression (device report 2026-12-01): a promotion the
+        // model labelled stored no reason codes, so the UI showed
+        // the label with no «چرا؟» button.
+        val engine = MessageVerdict(MessageCategory.UNKNOWN, risk = 0.0)
+        val model = ModelOutput(
+            mapOf(MessageCategory.PROMOTION to 0.7, MessageCategory.PERSONAL to 0.3),
+            riskProbability = 0.2,
+        )
+        val fused = VerdictFusion.fuse(engine, guard(), model, calibrator())
+        assertEquals(MessageCategory.PROMOTION, fused.category)
+        assertTrue(
+            fused.reasonCodes.contains(VerdictFusion.MODEL_CATEGORY_REASON_CODE),
+        )
+    }
+
+    @Test
     fun `model below the category floor leaves the rule category`() {
         val engine = MessageVerdict(MessageCategory.PROMOTION, risk = 0.2)
         val model = ModelOutput(

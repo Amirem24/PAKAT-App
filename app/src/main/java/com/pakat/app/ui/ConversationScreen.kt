@@ -859,6 +859,14 @@ fun ConversationScreen(
             title = { Text(stringResource(R.string.why_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (verdict?.reasonCodes.isNullOrEmpty() &&
+                        verdict?.protectedTransactional != true
+                    ) {
+                        Text(
+                            text = stringResource(R.string.why_no_reasons),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                     verdict?.reasonCodes?.forEach { code ->
                         val res = reasonCodeRes(code)
                         Text(
@@ -957,9 +965,12 @@ private fun MessageBubble(
                     // The why-dialog explains EVERY category, not only
                     // warnings: a promotion label without its reason
                     // codes is a dead end (device bug, 2026-12-01).
-                    // Warned messages keep their button in the warning
-                    // row below instead of showing two.
-                    if (!verdict.hasWarning && verdict.reasonCodes.isNotEmpty()) {
+                    // The button always accompanies the label — verdicts
+                    // stored before model evidence was recorded have no
+                    // codes, and the dialog says so honestly instead of
+                    // the button silently not existing. Warned messages
+                    // keep their button in the warning row below.
+                    if (!verdict.hasWarning) {
                         TextButton(onClick = onWhyClick) {
                             Text(
                                 text = stringResource(R.string.why_action),

@@ -216,6 +216,8 @@
     <string name="reason_OTP_SHARING_REQUEST">Asks you to share a one-time code</string>
     <string name="reason_SENDER_ID_CONTENT_MISMATCH">Sender name does not match the content</string>
     <string name="reason_MODEL_HIGH_SPAM_PROBABILITY">Model flagged high spam probability</string>
+    <string name="reason_MODEL_PREDICTED_CATEGORY">Category predicted by the on-device model from message patterns</string>
+    <string name="why_no_reasons">No reasons were recorded for this message — it was analysed by an older version.</string>
     <string name="reason_PROMOTIONAL_OFFER">Promotional offer</string>
 
     <!-- M3a step 7: AI Core updates. -->
