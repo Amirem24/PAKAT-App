@@ -75,9 +75,16 @@ def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+_key_counter = [0]
+
+
 def make_keypair(tmp):
-    priv = os.path.join(tmp, "priv.pem")
-    pub = os.path.join(tmp, "pub.pem")
+    # Unique names per call: two keypairs share the tmp dir, and
+    # reusing "priv.pem" would silently swap the signing key.
+    _key_counter[0] += 1
+    tag = _key_counter[0]
+    priv = os.path.join(tmp, f"priv{tag}.pem")
+    pub = os.path.join(tmp, f"pub{tag}.pem")
     subprocess.run(
         ["openssl", "genpkey", "-algorithm", "ED25519", "-out", priv],
         check=True, capture_output=True,
