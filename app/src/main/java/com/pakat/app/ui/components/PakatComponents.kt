@@ -1,5 +1,6 @@
 package com.pakat.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -33,6 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pakat.app.ui.theme.LocalPakatTokens
+import com.pakat.app.ui.theme.PakatContentMaxWidth
+import com.pakat.app.ui.theme.PakatElevation
 
 /**
  * Shared PAKAT components — override spec §9. Screens compose these
@@ -86,8 +93,11 @@ fun PakatSectionTitle(
 }
 
 /**
- * Simple white card with a soft shadow (§4.2). A card groups several
- * related rows; rows inside are separated with [PakatRowDivider].
+ * Simple white card (v2 §2.8 elevation e1). Light: 2dp shadow.
+ * Dark: no shadow — the surface steps up from the canvas and a
+ * 1dp border.subtle outlines it, exactly as §2.8 prescribes.
+ * A card groups several related rows; rows inside are separated
+ * with [PakatRowDivider].
  */
 @Composable
 fun PakatSurfaceCard(
@@ -96,13 +106,45 @@ fun PakatSurfaceCard(
         androidx.compose.foundation.layout.PaddingValues(20.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val tokens = LocalPakatTokens.current
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (tokens.isDark) 0.dp else PakatElevation.e1,
+        ),
+        border = if (tokens.isDark) {
+            BorderStroke(1.dp, tokens.borderSubtle)
+        } else {
+            null
+        },
     ) {
         Column(modifier = Modifier.padding(contentPadding), content = content)
+    }
+}
+
+/**
+ * Page root for Tier A pages and Settings (§2.6): content centres
+ * at [PakatContentMaxWidth] on wide windows; on phones the column
+ * simply fills the width. The caller's modifier (scroll, canvas,
+ * padding) applies to the inner column.
+ */
+@Composable
+fun PakatCenteredColumn(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = modifier
+                .widthIn(max = PakatContentMaxWidth)
+                .fillMaxHeight(),
+            content = content,
+        )
     }
 }
 

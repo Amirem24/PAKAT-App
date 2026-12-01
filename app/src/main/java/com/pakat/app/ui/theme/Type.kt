@@ -1,70 +1,159 @@
 package com.pakat.app.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.pakat.app.R
+import java.util.Locale
 
 /**
- * Type scale — override spec §3.5: large bold friendly page titles,
- * semibold section headings, comfortable body sizes. System font
- * family for now; the Vazirmatn evaluation (§3.5) is a separate,
- * later decision. Sizes stay in sp so system font scaling applies.
+ * Typography — UI Override v2 §2.5.
+ *
+ * Vazirmatn (variable, SIL OFL 1.1 — license text bundled at
+ * assets/licenses/vazirmatn-OFL.txt, surfaced under About →
+ * Open-source licenses) for Persian and Latin. Coverage verified at
+ * integration: Latin + Persian digits, ZWNJ, گ/پ/چ/ژ all present;
+ * the wght axis spans 100–900, so each scale weight below is a real
+ * variation setting, not a synthesis.
+ *
+ * Script rules (§2.5): letter-spacing is 0 everywhere (negative
+ * tracking breaks Persian cursive joining; Title.Large's Latin-only
+ * −0.3sp is not applied — a static style cannot be script-aware).
+ * Persian body lines add +2sp line height, applied when the default
+ * locale is fa. Font scaling follows the system to 200%; the
+ * Title.Large 1.5× clamp is applied by the large-title header
+ * component (V2-4), not here.
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun vazirmatn(weight: Int) = Font(
+    resId = R.font.vazirmatn,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+
+val VazirmatnFamily = FontFamily(
+    vazirmatn(400),
+    vazirmatn(500),
+    vazirmatn(600),
+    vazirmatn(700),
+    vazirmatn(800),
+)
+
+private val faBoost =
+    if (Locale.getDefault().language == "fa") 2.sp else 0.sp
+
+/** The exact 12-style scale (§2.5 table), named as the spec names them. */
+object PakatType {
+    val TitleLarge = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(800),
+        fontSize = 32.sp,
+        lineHeight = 40.sp,
+        letterSpacing = 0.sp,
+    )
+    val TitleMedium = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(700),
+        fontSize = 24.sp,
+        lineHeight = 32.sp,
+        letterSpacing = 0.sp,
+    )
+    val TitleSmall = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(700),
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.sp,
+    )
+    val Heading = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(600),
+        fontSize = 18.sp,
+        lineHeight = 26.sp,
+        letterSpacing = 0.sp,
+    )
+    val RowTitle = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(500),
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        letterSpacing = 0.sp,
+    )
+    val BodyLarge = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(400),
+        fontSize = 16.sp,
+        lineHeight = 24.sp + faBoost,
+        letterSpacing = 0.sp,
+    )
+    val Body = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(400),
+        fontSize = 15.sp,
+        lineHeight = 22.sp + faBoost,
+        letterSpacing = 0.sp,
+    )
+    val BodySmall = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(400),
+        fontSize = 14.sp,
+        lineHeight = 20.sp + faBoost,
+        letterSpacing = 0.sp,
+    )
+    val Button = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(600),
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.sp,
+    )
+    val Chip = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(500),
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
+    )
+    val GroupLabel = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(600),
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
+    )
+    val Caption = TextStyle(
+        fontFamily = VazirmatnFamily,
+        fontWeight = FontWeight(500),
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.sp,
+    )
+}
+
+/**
+ * Material 3 slots mapped onto the §2.5 scale so existing screens
+ * pick the new type up before their V2-8/V2-9 reworks:
+ * headline* = page/sheet titles, titleLarge = card headings,
+ * titleMedium = row titles, titleSmall = group labels,
+ * body* = body ramp, labelLarge = buttons, labelMedium = chips,
+ * labelSmall = captions (12sp is the app minimum, §2.5).
  */
 val Typography = Typography(
-    headlineMedium = TextStyle(
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
-    ),
-    titleLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-    ),
-    titleMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    titleSmall = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    bodySmall = TextStyle(
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-    ),
-    labelLarge = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    labelMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-    ),
-    labelSmall = TextStyle(
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-    ),
+    headlineLarge = PakatType.TitleLarge,
+    headlineMedium = PakatType.TitleMedium,
+    headlineSmall = PakatType.TitleSmall,
+    titleLarge = PakatType.Heading,
+    titleMedium = PakatType.RowTitle,
+    titleSmall = PakatType.GroupLabel,
+    bodyLarge = PakatType.BodyLarge,
+    bodyMedium = PakatType.Body,
+    bodySmall = PakatType.BodySmall,
+    labelLarge = PakatType.Button,
+    labelMedium = PakatType.Chip,
+    labelSmall = PakatType.Caption,
 )

@@ -30,11 +30,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
 import com.pakat.app.ui.components.PakatCategoryChip
+import com.pakat.app.ui.components.PakatCenteredColumn
 import com.pakat.app.ui.components.PakatPageHeader
 import com.pakat.app.ui.components.PakatPrimaryButton
 import com.pakat.app.ui.components.PakatSectionTitle
 import com.pakat.app.ui.components.PakatSurfaceCard
 import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatPagePadding
 import com.pakat.app.ui.theme.pakatCanvas
 import com.pakat.app.ui.theme.categoryColors
 import com.pakat.core.domain.model.MessageCategory
@@ -88,11 +90,11 @@ fun TestMessageScreen(
     var analyzing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<MessageVerdict?>(null) }
 
-    Column(
-        modifier = Modifier.fillMaxSize()
+    PakatCenteredColumn(
+        modifier = Modifier
             .pakatCanvas(PakatGradientLevel.Aurora)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = pakatPagePadding(), vertical = 12.dp),
     ) {
         PakatPageHeader(
             title = stringResource(R.string.test_title),

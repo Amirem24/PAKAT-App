@@ -29,11 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.app.ui.components.PakatCenteredColumn
 import com.pakat.app.ui.components.PakatPageHeader
 import com.pakat.app.ui.components.PakatSectionTitle
 import com.pakat.app.ui.components.PakatSettingRow
 import com.pakat.app.ui.components.PakatSurfaceCard
 import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatPagePadding
 import com.pakat.app.ui.theme.pakatCanvas
 import com.pakat.core.domain.model.LockScreenPrivacy
 import com.pakat.core.domain.repository.NotificationPreferencesRepository
@@ -64,11 +66,11 @@ fun SettingsScreen(
         loaded = true
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize()
+    PakatCenteredColumn(
+        modifier = Modifier
             .pakatCanvas(PakatGradientLevel.Soft)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = pakatPagePadding(), vertical = 12.dp),
     ) {
         PakatPageHeader(title = stringResource(R.string.settings_title))
 
