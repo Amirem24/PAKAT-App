@@ -233,4 +233,18 @@
     <string name="aicore_skipped_metered">رد شد: روی وای‌فای نیستید</string>
     <string name="aicore_failed">آپدیت ناموفق: %1$s</string>
     <string name="aicore_changelog_title">چه چیزی عوض شد</string>
+
+    <!-- M3b step 6: Personal AI Profile. -->
+    <string name="profile_title">پروفایل هوشمند شخصی</string>
+    <string name="profile_desc">فقط از بازخورد خودتان (قرنطینه / اسپم نیست) روی همین گوشی یاد می‌گیرد. می‌تواند امتیاز ریسک یک پیام را به مقدار کمی و محدود جابه‌جا کند — متن پیام‌ها را هرگز نمی‌خواند و ذخیره نمی‌کند.</string>
+    <string name="profile_stats">یادگرفته از %1$d نمونه اسپم و %2$d نمونه غیراسپم · %3$d ویژگی فعال</string>
+    <string name="profile_frozen">این پروفایل با فرمت قدیمی‌تری از ویژگی‌ها یاد گرفته شده؛ حفظ شده ولی تا رسیدن آپدیت سازگار، متوقف است.</string>
+    <string name="profile_export">خروجی گرفتن</string>
+    <string name="profile_import">وارد کردن</string>
+    <string name="profile_reset">بازنشانی</string>
+    <string name="profile_exported">پروفایل صادر شد</string>
+    <string name="profile_export_failed">خروجی ناموفق — هنوز چیزی یاد نگرفته است</string>
+    <string name="profile_imported">پروفایل وارد شد</string>
+    <string name="profile_import_failed">وارد کردن ناموفق — فایل، پروفایل سازگاری نیست</string>
+    <string name="profile_reset_done">پروفایل پاک شد</string>
 </resources>

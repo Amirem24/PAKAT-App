@@ -24,4 +24,6 @@ interface DataEntryPoint {
         com.pakat.core.domain.repository.SenderReputationRepository
     fun messageAnalysisRepository():
         com.pakat.core.data.aicore.MessageAnalysisRepository
+    fun personalProfileRepository():
+        com.pakat.core.domain.repository.PersonalProfileRepository
 }

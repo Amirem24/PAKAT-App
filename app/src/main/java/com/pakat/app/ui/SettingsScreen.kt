@@ -39,6 +39,8 @@ fun SettingsScreen(
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
     aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater,
+    personalProfileRepository:
+        com.pakat.core.domain.repository.PersonalProfileRepository,
 ) {
     val scope = rememberCoroutineScope()
     var tapbackEnabled by remember { mutableStateOf(false) }
@@ -55,6 +57,18 @@ fun SettingsScreen(
     var aiStatus by remember { mutableStateOf<String?>(null) }
     var aiChecking by remember { mutableStateOf(false) }
 
+    // M3b step 6: Personal AI Profile state (§6.5).
+    var profileStats by remember {
+        mutableStateOf<
+            com.pakat.core.domain.repository.PersonalProfileStats?,
+            >(null)
+    }
+    var profileStatus by remember { mutableStateOf<String?>(null) }
+
+    suspend fun refreshProfile() {
+        profileStats = personalProfileRepository.stats()
+    }
+
     suspend fun refreshAiCore() {
         aiConsent = aiCoreSettingsRepository.consentGiven()
         aiWifiOnly = aiCoreSettingsRepository.wifiOnly()
@@ -69,6 +83,7 @@ fun SettingsScreen(
         tapbackEnabled = reactionRepository.tapbackSmsEnabled()
         privacy = notificationPreferencesRepository.lockScreenPrivacy()
         refreshAiCore()
+        refreshProfile()
         loaded = true
     }
 
@@ -256,6 +271,115 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+
+        // --- Personal AI Profile (§6.5): stats, export/import, reset.
+        Text(
+            text = stringResource(R.string.profile_title),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 24.dp),
+        )
+        Text(
+            text = stringResource(R.string.profile_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        profileStats?.let { stats ->
+            Text(
+                text = stringResource(
+                    R.string.profile_stats,
+                    stats.spamExamples,
+                    stats.hamExamples,
+                    stats.activeFeatures,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            if (stats.frozen) {
+                Text(
+                    text = stringResource(R.string.profile_frozen),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts
+                .CreateDocument("application/json"),
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val json = personalProfileRepository.exportJson()
+                    val written = json != null && runCatching {
+                        context.contentResolver.openOutputStream(uri)
+                            ?.use { it.write(json.toByteArray()) }
+                    }.isSuccess
+                    profileStatus = context.getString(
+                        if (written) {
+                            R.string.profile_exported
+                        } else {
+                            R.string.profile_export_failed
+                        },
+                    )
+                }
+            }
+        }
+        val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts
+                .OpenDocument(),
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val ok = runCatching {
+                        val text = context.contentResolver
+                            .openInputStream(uri)
+                            ?.readBytes()?.toString(Charsets.UTF_8)
+                        text != null &&
+                            personalProfileRepository.importJson(text)
+                    }.getOrDefault(false)
+                    profileStatus = context.getString(
+                        if (ok) {
+                            R.string.profile_imported
+                        } else {
+                            R.string.profile_import_failed
+                        },
+                    )
+                    refreshProfile()
+                }
+            }
+        }
+        Row {
+            androidx.compose.material3.TextButton(
+                enabled = loaded,
+                onClick = {
+                    exportLauncher.launch("pakat-personal-profile.json")
+                },
+            ) { Text(stringResource(R.string.profile_export)) }
+            androidx.compose.material3.TextButton(
+                enabled = loaded,
+                onClick = {
+                    importLauncher.launch(arrayOf("application/json"))
+                },
+            ) { Text(stringResource(R.string.profile_import)) }
+            androidx.compose.material3.TextButton(
+                enabled = loaded,
+                onClick = {
+                    scope.launch {
+                        personalProfileRepository.reset()
+                        profileStatus =
+                            context.getString(R.string.profile_reset_done)
+                        refreshProfile()
+                    }
+                },
+            ) { Text(stringResource(R.string.profile_reset)) }
+        }
+        profileStatus?.let { status ->
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
