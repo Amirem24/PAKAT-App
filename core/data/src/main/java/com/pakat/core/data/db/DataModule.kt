@@ -78,6 +78,14 @@ object DataModule {
 
     @Provides
     @Singleton
+    fun protectionGate(
+        settings: com.pakat.core.data.aicore.AiCoreSettingsRepository,
+        installer: com.pakat.core.data.aicore.AiCoreInstaller,
+    ): com.pakat.core.data.aicore.ProtectionGate =
+        com.pakat.core.data.aicore.ProtectionGate(settings, installer)
+
+    @Provides
+    @Singleton
     fun messageAnalysisRepository(
         session: DbSession,
         telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,

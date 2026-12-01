@@ -221,6 +221,12 @@
     <string name="reason_PROMOTIONAL_OFFER">Promotional offer</string>
 
     <!-- M3a step 7: AI Core updates. -->
+    <string name="protection_title">Protection</string>
+    <string name="protection_desc">Advisory only labels and warns. Protective also moves high-risk messages to quarantine automatically — never banking/OTP messages, never MMS, never trusted contacts, and always just that one message.</string>
+    <string name="protection_advisory">Advisory — labels and warnings</string>
+    <string name="protection_protective">Protective — automatic quarantine</string>
+    <string name="protection_not_eligible">Protective is not available: the active AI Core pack has not passed the precision gate, so Advisory is in effect.</string>
+    <string name="protection_active_note">Protective is on. You can return to Advisory at any time; quarantined messages stay in the quarantine view.</string>
     <string name="aicore_title">AI Core (spam rules)</string>
     <string name="aicore_active_pack">Active pack: %1$s v%2$d</string>
     <string name="aicore_installed_version">Installed update: %1$s</string>

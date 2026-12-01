@@ -96,6 +96,9 @@ class MainActivity : ComponentActivity() {
     lateinit var aiCoreUpdater: com.pakat.core.data.aicore.AiCoreUpdater
 
     @Inject
+    lateinit var protectionGate: com.pakat.core.data.aicore.ProtectionGate
+
+    @Inject
     lateinit var deviceContactsRepository: com.pakat.core.domain.repository.DeviceContactsRepository
 
     @Inject
@@ -187,6 +190,7 @@ class MainActivity : ComponentActivity() {
                         aiCoreInstaller = aiCoreInstaller,
                         aiCoreSettingsRepository = aiCoreSettingsRepository,
                         aiCoreUpdater = aiCoreUpdater,
+                        protectionGate = protectionGate,
                         personalProfileRepository = personalProfileRepository,
                         searchIndexRepository = searchIndexRepository,
                         deviceContactsRepository = deviceContactsRepository,
