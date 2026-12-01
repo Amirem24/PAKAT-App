@@ -66,12 +66,14 @@ object DataModule {
         installer: com.pakat.core.data.aicore.AiCoreInstaller,
         settings: com.pakat.core.data.aicore.AiCoreSettingsRepository,
         rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
+        modelRepository: com.pakat.core.data.aicore.ModelRepository,
     ): com.pakat.core.data.aicore.AiCoreUpdater =
         com.pakat.core.data.aicore.AiCoreUpdater(
             context,
             installer,
             settings,
             rulePackRepository,
+            modelRepository,
         )
 
     @Provides
