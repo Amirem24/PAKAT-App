@@ -368,6 +368,7 @@ private fun HomeRoot(
                                 onOpenAiCore = { destination = HomeDestination.AiCore },
                                 onOpenRules = { destination = HomeDestination.Rules },
                                 systemBlockService = systemBlockService,
+                                contactProfileRepository = contactProfileRepository,
                                 aiCoreInstaller = aiCoreInstaller,
                                 aiCoreSettingsRepository = aiCoreSettingsRepository,
                                 protectionGate = protectionGate,

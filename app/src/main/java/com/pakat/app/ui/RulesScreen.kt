@@ -1,6 +1,7 @@
 package com.pakat.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,7 +67,6 @@ import com.pakat.core.domain.block.BlockOutcome
 import com.pakat.core.domain.block.BlockedSender
 import com.pakat.core.domain.block.SystemBlockService
 import com.pakat.core.domain.model.ContactProfile
-import com.pakat.core.domain.model.MessageDateFormat
 import com.pakat.core.domain.repository.ContactProfileRepository
 import kotlinx.coroutines.launch
 
@@ -217,6 +217,8 @@ fun RulesScreen(
             if (loaded && items.isEmpty()) {
                 PakatEmptyState(
                     icon = Icons.Filled.Rule,
+                    iconContainerColor = tokens.brandPrimarySoft,
+                    iconContentColor = tokens.brandPrimaryText,
                     title = stringResource(
                         when (filter) {
                             1 -> R.string.rules_empty_allow
@@ -224,7 +226,7 @@ fun RulesScreen(
                             else -> R.string.rules_empty_all
                         },
                     ),
-                    description = null,
+                    description = stringResource(R.string.rules_empty_desc),
                     actionText = stringResource(R.string.rules_add),
                     onAction = { showAdd = true },
                     modifier = Modifier.fillMaxWidth(),
@@ -282,7 +284,7 @@ fun RulesScreen(
                     Text(
                         text = stringResource(
                             R.string.rules_blocked_on,
-                            MessageDateFormat.formatDateTime(at),
+                            PakatDates.dateTime(at),
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = tokens.textSecondary,
@@ -427,7 +429,7 @@ private fun RuleRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .androidx.compose.foundation.clickable { onClick() }
+                .clickable { onClick() }
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

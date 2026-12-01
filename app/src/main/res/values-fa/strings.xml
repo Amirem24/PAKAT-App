@@ -302,4 +302,5 @@
     <string name="rules_role_needed">برای مسدودکردن، پاکت باید برنامه پیش‌فرض پیامک باشد.</string>
     <string name="rules_row_desc">فهرست‌های اجازه و مسدود فرستنده‌ها</string>
     <string name="smart_group_filtering">فیلترکردن</string>
+    <string name="rules_empty_desc">قوانینی که اضافه کنید اینجا دیده می‌شوند.</string>
 </resources>

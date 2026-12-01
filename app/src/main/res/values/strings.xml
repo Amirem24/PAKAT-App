@@ -302,4 +302,5 @@
     <string name="rules_role_needed">Blocking needs PAKAT to be your default SMS app.</string>
     <string name="rules_row_desc">Allow and block lists for senders</string>
     <string name="smart_group_filtering">Filtering</string>
+    <string name="rules_empty_desc">Rules you add appear here.</string>
 </resources>
