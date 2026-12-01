@@ -205,6 +205,7 @@ class MessageAnalysisRepository(
         providerId: Long,
         transportType: String,
         quarantined: Boolean,
+        threadId: Long? = null,
     ) {
         val db = dbSession.awaitDatabase() ?: return
         val dao = db.messageMetadataDao()
@@ -214,10 +215,11 @@ class MessageAnalysisRepository(
                     providerId = providerId,
                     transportType = transportType,
                     discoveredAtMillis = System.currentTimeMillis(),
+                    threadId = threadId,
                 ),
             )
         }
-        dao.setQuarantined(providerId, transportType, quarantined)
+        dao.setQuarantined(providerId, transportType, quarantined, threadId)
     }
 
     companion object {

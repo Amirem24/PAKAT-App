@@ -785,6 +785,7 @@ fun ConversationScreen(
                                             target.id,
                                             target.transport.uppercase(),
                                             false,
+                                            threadId = threadId,
                                         )
                                         reloadMessages()
                                     }
@@ -801,6 +802,7 @@ fun ConversationScreen(
                                             target.id,
                                             target.transport.uppercase(),
                                             true,
+                                            threadId = threadId,
                                         )
                                         reloadMessages()
                                     }
@@ -937,20 +939,35 @@ private fun MessageBubble(
         if (!message.outgoing && verdict != null) {
             val labelRes = categoryLabelRes(verdict.category)
             if (labelRes != null) {
-                Text(
-                    text = stringResource(labelRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (
-                        verdict.category ==
-                        com.pakat.core.domain.model.MessageCategory.PHISHING ||
-                        verdict.category ==
-                        com.pakat.core.domain.model.MessageCategory.SCAM
-                    ) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (
+                            verdict.category ==
+                            com.pakat.core.domain.model.MessageCategory.PHISHING ||
+                            verdict.category ==
+                            com.pakat.core.domain.model.MessageCategory.SCAM
+                        ) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                    // The why-dialog explains EVERY category, not only
+                    // warnings: a promotion label without its reason
+                    // codes is a dead end (device bug, 2026-12-01).
+                    // Warned messages keep their button in the warning
+                    // row below instead of showing two.
+                    if (!verdict.hasWarning && verdict.reasonCodes.isNotEmpty()) {
+                        TextButton(onClick = onWhyClick) {
+                            Text(
+                                text = stringResource(R.string.why_action),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+                }
             }
             if (verdict.hasWarning) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
