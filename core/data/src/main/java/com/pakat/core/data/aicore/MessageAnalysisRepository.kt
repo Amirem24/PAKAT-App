@@ -2,6 +2,9 @@ package com.pakat.core.data.aicore
 
 import com.pakat.core.data.db.DbSession
 import com.pakat.core.data.db.MessageMetadataEntity
+import com.pakat.core.domain.aicore.FeatureExtractor
+import com.pakat.core.domain.aicore.ModelScorer
+import com.pakat.core.domain.aicore.VerdictFusion
 import com.pakat.core.domain.model.MessageCategory
 import com.pakat.core.domain.model.MessageVerdict
 import com.pakat.core.domain.model.OtpGuard
@@ -26,6 +29,7 @@ class MessageAnalysisRepository(
     private val telephonyRepository: TelephonyRepository,
     private val rulePackRepository: RulePackRepository,
     private val reputationRepository: SenderReputationRepository,
+    private val modelRepository: ModelRepository,
 ) {
 
     /**
@@ -53,7 +57,12 @@ class MessageAnalysisRepository(
                     ),
                 )
             }
-            val verdict = computeVerdict(candidate.address, candidate.body, now)
+            val verdict = computeVerdict(
+                candidate.address,
+                candidate.body,
+                now,
+                candidate.transportType,
+            )
             dao.updateAnalysis(
                 providerId = candidate.providerId,
                 transportType = candidate.transportType,
@@ -79,29 +88,38 @@ class MessageAnalysisRepository(
         return stored
     }
 
-    /** The full verdict computation for one message (guard → engine → merge). */
+    /**
+     * The full verdict computation for one message (guard → engine →
+     * fusion, spec 02 §3/§8). SMS messages run the ML fusion when a
+     * model is installed; MMS never enters ML (§5.3) and keeps the
+     * rule-only path, as does any message when no valid model set
+     * exists (fail-open, §8.3.6).
+     */
     suspend fun computeVerdict(
         sender: String,
         body: String,
         nowMillis: Long,
+        transportType: String = "SMS",
     ): MessageVerdict {
         val pack = rulePackRepository.activePack()
         val guard = OtpGuard.evaluate(sender, body, pack.transactionalSenders)
         val senderRisk = reputationRepository.riskFor(sender, nowMillis)
         val engine = RuleEngine.evaluate(pack, sender, body, nowMillis, senderRisk)
-        val category = if (
-            guard.protectedTransactional &&
-            (engine.category == MessageCategory.UNKNOWN ||
-                engine.category == MessageCategory.PERSONAL)
-        ) {
-            MessageCategory.BANKING_OTP
-        } else {
-            engine.category
+        val artefacts = if (transportType == "SMS") modelRepository.active() else null
+        if (artefacts == null) {
+            return VerdictFusion.fuse(engine, guard, null, null)
         }
-        return engine.copy(
-            category = category,
-            protectedTransactional = guard.protectedTransactional,
-            warningFlags = guard.warningFlags,
+        val features = FeatureExtractor.extract(body, sender)
+        val output = ModelScorer.score(artefacts.model, features)
+        return VerdictFusion.fuse(
+            engine = engine,
+            guard = guard,
+            model = output,
+            calibrator = artefacts.calibrator,
+            // The personal offset (§6) is wired in M3b step 6; until
+            // then delta is 0 and P_final is the calibrated risk.
+            deltaPersonal = 0.0,
+            dMax = artefacts.limits.dMax,
         )
     }
 
@@ -171,6 +189,11 @@ class MessageAnalysisRepository(
             },
             protectedTransactional = row.protectedFlag,
             warningFlags = flags,
+            // The stored risk was produced under the active package's
+            // thresholds; rebuild the warning decision with the same
+            // T_warning (§8.5), not the M3a constant.
+            warningThreshold = modelRepository.active()?.calibrator?.tWarning
+                ?: MessageVerdict.WARNING_RISK_THRESHOLD,
         )
     }
 
