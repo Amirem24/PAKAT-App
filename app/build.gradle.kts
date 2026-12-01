@@ -18,8 +18,10 @@ android {
         applicationId = "com.pakat.app"
         minSdk = 30
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0-m0"
+        // From gradle.properties (pakatVersionName / pakatVersionCode) —
+        // the single source of truth; never hard-code a version here.
+        versionCode = (findProperty("pakatVersionCode") as String).toInt()
+        versionName = findProperty("pakatVersionName") as String
 
         // First test source set in the repo (M0 criterion 4 — pre-role
         // zero-provider-access proof, run on an API 30 emulator in CI).
