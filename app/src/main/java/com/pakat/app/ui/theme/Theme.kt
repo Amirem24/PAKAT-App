@@ -278,13 +278,20 @@ val DarkColorScheme = darkColorScheme(
     onErrorContainer = DangerTextDark,
 )
 
-/** Shapes — v1 radii stay until V2-2 lands the exact §2.7 table. */
+/**
+ * Shapes — the exact §2.7 radius table (V2-2). Squircle corners
+ * (smoothing 0.6) replace RoundedCornerShape when the designsystem
+ * module lands in V2-3; the radii do not change then.
+ * Slots: extraSmall = icon tile, small = snackbar / segmented track,
+ * medium = inputs / buttons / selectable rows, large = standard
+ * cards, extraLarge = hero & form cards / sheet tops.
+ */
 val PakatShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(PakatShapeTokens.iconTile),
+    small = RoundedCornerShape(PakatShapeTokens.snackbar),
+    medium = RoundedCornerShape(PakatShapeTokens.input),
+    large = RoundedCornerShape(PakatShapeTokens.standardCard),
+    extraLarge = RoundedCornerShape(PakatShapeTokens.heroCard),
 )
 
 val LocalPakatTokens = staticCompositionLocalOf { LightTokens }

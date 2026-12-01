@@ -22,11 +22,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.app.ui.components.PakatCenteredColumn
 import com.pakat.app.ui.components.PakatPageHeader
 import com.pakat.app.ui.components.PakatRowDivider
 import com.pakat.app.ui.components.PakatSettingRow
 import com.pakat.app.ui.components.PakatSurfaceCard
 import com.pakat.app.ui.theme.PakatGradientLevel
+import com.pakat.app.ui.theme.pakatPagePadding
 import com.pakat.app.ui.theme.pakatCanvas
 
 private data class PrivacyStatement(
@@ -79,11 +81,11 @@ private val STATEMENTS = listOf(
  */
 @Composable
 fun PrivacyScreen() {
-    Column(
-        modifier = Modifier.fillMaxSize()
+    PakatCenteredColumn(
+        modifier = Modifier
             .pakatCanvas(PakatGradientLevel.Aurora)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = pakatPagePadding(), vertical = 12.dp),
     ) {
         PakatPageHeader(
             title = stringResource(R.string.privacy_title),
