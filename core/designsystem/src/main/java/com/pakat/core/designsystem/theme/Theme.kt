@@ -1,7 +1,7 @@
-package com.pakat.app.ui.theme
+package com.pakat.core.designsystem.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -12,6 +12,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.pakat.core.designsystem.LocalPakatHaptics
+import com.pakat.core.designsystem.rememberPakatHaptics
 
 /**
  * PAKAT theme — UI Override v2 §2.
@@ -279,19 +281,18 @@ val DarkColorScheme = darkColorScheme(
 )
 
 /**
- * Shapes — the exact §2.7 radius table (V2-2). Squircle corners
- * (smoothing 0.6) replace RoundedCornerShape when the designsystem
- * module lands in V2-3; the radii do not change then.
+ * Shapes — the exact §2.7 radius table (V2-2) on squircle corners
+ * (smoothing 0.6, §9.3) since V2-3; the radii did not change.
  * Slots: extraSmall = icon tile, small = snackbar / segmented track,
  * medium = inputs / buttons / selectable rows, large = standard
  * cards, extraLarge = hero & form cards / sheet tops.
  */
 val PakatShapes = Shapes(
-    extraSmall = RoundedCornerShape(PakatShapeTokens.iconTile),
-    small = RoundedCornerShape(PakatShapeTokens.snackbar),
-    medium = RoundedCornerShape(PakatShapeTokens.input),
-    large = RoundedCornerShape(PakatShapeTokens.standardCard),
-    extraLarge = RoundedCornerShape(PakatShapeTokens.heroCard),
+    extraSmall = squircle(PakatShapeTokens.iconTile),
+    small = squircle(PakatShapeTokens.snackbar),
+    medium = squircle(PakatShapeTokens.input),
+    large = squircle(PakatShapeTokens.standardCard),
+    extraLarge = squircle(PakatShapeTokens.heroCard),
 )
 
 val LocalPakatTokens = staticCompositionLocalOf { LightTokens }
@@ -318,6 +319,9 @@ fun PAKATTheme(
     CompositionLocalProvider(
         LocalPakatTokens provides tokens,
         LocalPakatCategoryColors provides tokens.categories,
+        LocalIndication provides PakatIndication,
+        LocalPakatHaptics provides rememberPakatHaptics(),
+        LocalPakatReducedMotion provides pakatReducedMotion(),
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

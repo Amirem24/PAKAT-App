@@ -22,14 +22,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
-import com.pakat.app.ui.components.PakatCenteredColumn
-import com.pakat.app.ui.components.PakatPageHeader
-import com.pakat.app.ui.components.PakatRowDivider
-import com.pakat.app.ui.components.PakatSettingRow
-import com.pakat.app.ui.components.PakatSurfaceCard
-import com.pakat.app.ui.theme.PakatGradientLevel
-import com.pakat.app.ui.theme.pakatPagePadding
-import com.pakat.app.ui.theme.pakatCanvas
+import com.pakat.core.designsystem.components.PakatCenteredColumn
+import com.pakat.core.designsystem.components.PakatPageHeader
+import com.pakat.core.designsystem.components.PakatRowDivider
+import com.pakat.core.designsystem.components.PakatSettingRow
+import com.pakat.core.designsystem.components.PakatSurfaceCard
+import com.pakat.core.designsystem.theme.PakatGradientLevel
+import com.pakat.core.designsystem.theme.pakatPagePadding
+import com.pakat.core.designsystem.theme.pakatCanvas
 
 private data class PrivacyStatement(
     val icon: ImageVector,

@@ -1,4 +1,4 @@
-package com.pakat.app.ui
+package com.pakat.core.designsystem
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

@@ -30,11 +30,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
 import com.pakat.app.role.SmsRoleUiState
-import com.pakat.app.ui.components.PakatPrimaryButton
-import com.pakat.app.ui.components.PakatSecondaryButton
-import com.pakat.app.ui.components.PakatSurfaceCard
-import com.pakat.app.ui.theme.PakatGradientLevel
-import com.pakat.app.ui.theme.pakatCanvas
+import com.pakat.core.designsystem.components.PakatPrimaryButton
+import com.pakat.core.designsystem.components.PakatSecondaryButton
+import com.pakat.core.designsystem.components.PakatSurfaceCard
+import com.pakat.core.designsystem.theme.PakatGradientLevel
+import com.pakat.core.designsystem.theme.pakatCanvas
 
 /**
  * Pre-role explainer screen (spec 01 §5.1, spec 04 M0 item 2).

@@ -1,4 +1,4 @@
-package com.pakat.app.ui.theme
+package com.pakat.core.designsystem.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier

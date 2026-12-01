@@ -4,8 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.pakat.app.R
-import com.pakat.app.ui.theme.PakatCategory
-import com.pakat.app.ui.theme.categoryColors
+import com.pakat.core.designsystem.theme.PakatCategory
+import com.pakat.core.designsystem.theme.categoryColors
 import com.pakat.core.domain.model.MessageCategory
 
 /** Category token triplet from the v2 palette (§2.2). */

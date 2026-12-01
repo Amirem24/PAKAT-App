@@ -1,4 +1,4 @@
-package com.pakat.app.ui.components
+package com.pakat.core.designsystem.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -29,7 +29,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,9 +39,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.pakat.app.ui.theme.LocalPakatTokens
-import com.pakat.app.ui.theme.PakatContentMaxWidth
-import com.pakat.app.ui.theme.PakatElevation
+import com.pakat.core.designsystem.LocalPakatHaptics
+import com.pakat.core.designsystem.theme.LocalPakatTokens
+import com.pakat.core.designsystem.theme.pakatPressScale
+import com.pakat.core.designsystem.theme.PakatContentMaxWidth
+import com.pakat.core.designsystem.theme.PakatElevation
 
 /**
  * Shared PAKAT components — override spec §9. Screens compose these
@@ -165,13 +169,16 @@ fun PakatPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
+        interactionSource = interactionSource,
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
+            .pakatPressScale(interactionSource, pressedScale = 0.97f),
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
@@ -185,13 +192,16 @@ fun PakatSecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
+        interactionSource = interactionSource,
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
+            .pakatPressScale(interactionSource, pressedScale = 0.97f),
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
@@ -287,11 +297,17 @@ fun PakatCategoryChip(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val haptics = LocalPakatHaptics.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .clip(CircleShape)
             .background(container)
-            .clickable(onClick = onClick)
+            .pakatPressScale(interactionSource, pressedScale = 0.96f)
+            .clickable(interactionSource = interactionSource) {
+                haptics.tick()
+                onClick()
+            }
             .heightIn(min = 36.dp)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,

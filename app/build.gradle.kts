@@ -107,6 +107,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:data"))
     implementation(project(":core:telephony"))
+    implementation(project(":core:designsystem"))
 
     // DI (ADR-0005): Hilt via KSP.
     implementation(libs.hilt.android)
