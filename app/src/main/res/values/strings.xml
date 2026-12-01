@@ -20,45 +20,8 @@
     <string name="m0_unsupported_body">This device has no telephony feature. PAKAT requires an Android phone with SMS support.</string>
 
     <!-- M0 diagnostics -->
-    <string name="m0_diag_title">M0 diagnostics</string>
-    <string name="m0_diag_subtitle">Default SMS role is held. These probes validate the real Android telephony contract on this device.</string>
-    <string name="m0_diag_role_card">Default SMS role</string>
-    <string name="m0_diag_role_held">Held by PAKAT — verified via RoleManager</string>
-    <string name="m0_diag_perms_card">Runtime permissions</string>
-    <string name="m0_diag_perms_note">The Default SMS role grants the SMS/MMS permission set. Presence in the manifest alone is not enough (spec 04 — M0 item 5).</string>
-    <string name="m0_diag_request_notif">Request</string>
-    <string name="m0_diag_provider_card">Telephony Provider probe</string>
-    <string name="m0_diag_provider_query">Query provider</string>
-    <string name="m0_diag_provider_result">SMS rows: %1$d total / %2$d inbox</string>
-    <string name="m0_diag_provider_error">Provider query failed: %1$s</string>
-    <string name="m0_diag_send_card">Send test SMS</string>
-    <string name="m0_diag_sendpath_query">Probe send path</string>
-    <string name="m0_diag_send_sim_label">Send from SIM (this device has no default SMS SIM — pick one)</string>
-    <string name="m0_diag_send_sim">SIM %1$d · sub %2$d</string>
-    <string name="m0_diag_sendpath_result">Default SMS package: %1$s\nDefault SMS subscription: %2$d\nActive subscriptions: %3$s</string>
-    <string name="m0_diag_send_destination">Destination number</string>
-    <string name="m0_diag_send_body">Message text</string>
-    <string name="m0_diag_send_cta">Send test SMS</string>
-    <string name="m0_diag_send_disclaimer">Sent means the radio accepted the message. Delivered appears only when a valid network delivery report arrives.</string>
-    <string name="m0_diag_inbox_card">Recent messages (Provider)</string>
-    <string name="m0_diag_inbox_note">Read back from the Telephony Provider — the source of truth. This list survives process death and reboot; the process log above does not.</string>
-    <string name="m0_diag_inbox_refresh">Refresh</string>
-    <string name="m0_diag_inbox_loading">Loading…</string>
-    <string name="m0_diag_inbox_empty">No messages in the Provider inbox yet.</string>
-    <string name="m0_diag_receive_card">Receive log (this process)</string>
-    <string name="m0_diag_receive_empty">No SMS received yet in this process. Send one to this device to validate the receive path.</string>
-    <string name="m0_diag_receive_inserted">provider: inserted</string>
-    <string name="m0_diag_receive_duplicate">provider: duplicate</string>
-    <string name="m0_diag_receive_failed">provider: FAILED</string>
-    <string name="m0_diag_footer">M0 diagnostics screen — the real Inbox lands with M2b. Shown data never leaves this device.</string>
-    <string name="granted">Granted</string>
-    <string name="denied">Denied</string>
 
     <!-- M0 send events -->
-    <string name="send_event_sending">Sending…</string>
-    <string name="send_event_sent">Sent (radio accepted)</string>
-    <string name="send_event_delivered">Delivered (network report received)</string>
-    <string name="send_event_failed">Failed: %1$s</string>
 
     <!-- M0 SENDTO stub -->
     <string name="m0_sendto_title">New message (M0 stub)</string>
@@ -80,8 +43,8 @@
     <!-- M2b conversation UI -->
     <string name="conv_title">Messages</string>
     <string name="conv_empty">No conversations yet</string>
-    <string name="conv_diagnostics">Diagnostics</string>
     <string name="common_back">Back</string>
+    <string name="common_more">More</string>
     <string name="composer_hint">Message</string>
     <string name="composer_send">Send</string>
     <string name="composer_sim_gone">The SIM saved for this conversation is no longer available. Pick a SIM below to send — the app never switches SIMs silently.</string>

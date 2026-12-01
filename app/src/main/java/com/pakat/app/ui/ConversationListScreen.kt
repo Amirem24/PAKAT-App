@@ -97,7 +97,6 @@ fun ConversationListScreen(
     inboxPreferencesRepository: InboxPreferencesRepository,
     trashRepository: TrashRepository,
     onOpenThread: (Long) -> Unit,
-    onOpenDiagnostics: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
@@ -187,7 +186,6 @@ fun ConversationListScreen(
                         selection = emptySet()
                     },
                     onOpenTrash = onOpenTrash,
-                    onOpenDiagnostics = onOpenDiagnostics,
                 )
             } else {
             TopAppBar(
@@ -535,8 +533,8 @@ private fun categoryLabel(category: ConversationCategory): Int = when (category)
 
 /**
  * Override §6.1 header: large "Messages" title, Search and a More
- * menu (layout modes, archive, trash, diagnostics). Settings and
- * Contacts live in the bottom navigation now.
+ * menu (layout modes, archive, trash). Settings and Contacts live
+ * in the bottom navigation now.
  */
 @Composable
 private fun InboxHeader(
@@ -545,7 +543,6 @@ private fun InboxHeader(
     onOpenSearch: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenTrash: () -> Unit,
-    onOpenDiagnostics: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     PakatPageHeader(
@@ -560,7 +557,10 @@ private fun InboxHeader(
         }
         Box {
             IconButton(onClick = { showMenu = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = null)
+                Icon(
+                    Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.common_more),
+                )
             }
             DropdownMenu(
                 expanded = showMenu,
@@ -592,13 +592,6 @@ private fun InboxHeader(
                     onClick = {
                         showMenu = false
                         onOpenTrash()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.conv_diagnostics)) },
-                    onClick = {
-                        showMenu = false
-                        onOpenDiagnostics()
                     },
                 )
             }

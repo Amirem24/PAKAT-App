@@ -37,8 +37,8 @@ import org.junit.runners.MethodSorters
  *   receive is fail-open and independent of DB health.
  *
  * Runs last in the CI script: t3 destroys the wrapping key for the process.
- * Requires the Default SMS role (granted by PostRoleDiagnosticsTest earlier
- * in the same CI job) for the Provider inserts.
+ * Requires the Default SMS role for the Provider inserts; the class
+ * grants it itself in [grantRole].
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -54,8 +54,8 @@ class DbFailureMatrixTest {
         const val SENDER = "+989120000001"
 
         /**
-         * Each CI class run reinstalls the app, which clears the role holder
-         * granted by PostRoleDiagnosticsTest's run — grant it for this run.
+         * Each CI class run reinstalls the app, which clears any role
+         * holder granted earlier — grant it for this run.
          */
         @JvmStatic
         @org.junit.BeforeClass

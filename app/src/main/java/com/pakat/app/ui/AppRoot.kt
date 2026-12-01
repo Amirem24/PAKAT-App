@@ -44,7 +44,7 @@ import com.pakat.core.domain.repository.TrashRepository
  * Root switch:
  *  - no telephony feature  → unsupported-device screen
  *  - role HELD             → the home navigation (conversation list →
- *                            conversation → composer; diagnostics one tap away)
+ * * conversation → composer)
  *  - anything else         → role gate screen (explainer only — no provider access)
  */
 @Composable
@@ -116,7 +116,6 @@ fun AppRoot(
 private sealed interface HomeDestination {
     data object List : HomeDestination
     data class Thread(val threadId: Long) : HomeDestination
-    data object Diagnostics : HomeDestination
     data object Trash : HomeDestination
     data object Search : HomeDestination
 }
@@ -207,12 +206,6 @@ private fun HomeRoot(
             messageAnalysisRepository = messageAnalysisRepository,
             onBack = { destination = HomeDestination.List },
         )
-        HomeDestination.Diagnostics -> Column {
-            TextButton(onClick = { destination = HomeDestination.List }) {
-                Text(stringResource(R.string.common_back))
-            }
-            DiagnosticsScreen(telephonyRepository = telephonyRepository)
-        }
         HomeDestination.List -> Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
@@ -281,7 +274,6 @@ private fun HomeRoot(
                         inboxPreferencesRepository = inboxPreferencesRepository,
                         trashRepository = trashRepository,
                         onOpenThread = { destination = HomeDestination.Thread(it) },
-                        onOpenDiagnostics = { destination = HomeDestination.Diagnostics },
                         onOpenTrash = { destination = HomeDestination.Trash },
                         onOpenSettings = { tab = HomeTab.SETTINGS },
                         onOpenSearch = { destination = HomeDestination.Search },
