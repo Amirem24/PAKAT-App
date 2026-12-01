@@ -177,7 +177,7 @@ fun PrivacyScreen(onOpenLicenses: () -> Unit) {
                     )
                 },
                 onClick = onOpenLicenses,
-            ) {}
+            )
         }
         Spacer(Modifier.height(12.dp))
     }
