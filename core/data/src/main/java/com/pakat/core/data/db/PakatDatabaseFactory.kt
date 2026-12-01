@@ -35,6 +35,7 @@ object PakatDatabaseFactory {
                 MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
                 MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
                 MIGRATION_14_15,
+                MIGRATION_15_16,
             )
             .build()
 
@@ -318,6 +319,16 @@ val MIGRATION_14_15 = object : androidx.room.migration.Migration(14, 15) {
                 "`z` REAL NOT NULL, " +
                 "`n` REAL NOT NULL, " +
                 "PRIMARY KEY(`featureIndex`))",
+        )
+    }
+}
+
+/** v15 → v16 (M3c step 2): automatic-quarantine marker. */
+val MIGRATION_15_16 = object : androidx.room.migration.Migration(15, 16) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `message_metadata` ADD COLUMN `quarantinedAuto` " +
+                "INTEGER NOT NULL DEFAULT 0",
         )
     }
 }

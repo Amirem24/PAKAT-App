@@ -54,7 +54,7 @@ interface AppSettingsDao {
         SenderReputationEntity::class,
         PersonalProfileWeightEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = false,
 )
 abstract class PakatDatabase : RoomDatabase() {
