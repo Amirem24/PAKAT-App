@@ -250,23 +250,31 @@ class MessageAnalysisRepository(
     /**
      * Batch verdicts + quarantine flags for a set of messages, keyed
      * `"TRANSPORT:providerId"` — the thread screen's join. Messages
-     * without a stored verdict are absent from the maps.
+     * without a stored verdict are absent from the maps. The third
+     * set is the subset of quarantined keys the Protective mode
+     * quarantined automatically (DB v16 marker), so the UI can say
+     * who made the decision — the user or the filter.
      */
     suspend fun verdictsFor(
         keys: List<Pair<Long, String>>,
-    ): Pair<Map<String, MessageVerdict>, Set<String>> {
-        val db = dbSession.awaitDatabase() ?: return emptyMap<String, MessageVerdict>() to emptySet()
+    ): Triple<Map<String, MessageVerdict>, Set<String>, Set<String>> {
+        val db = dbSession.awaitDatabase()
+            ?: return Triple(emptyMap(), emptySet(), emptySet())
         val dao = db.messageMetadataDao()
         val verdicts = mutableMapOf<String, MessageVerdict>()
         val quarantined = mutableSetOf<String>()
+        val quarantinedAuto = mutableSetOf<String>()
         for ((transport, ids) in keys.groupBy({ it.second }, { it.first })) {
             for (row in dao.getByIds(transport, ids)) {
                 val key = "$transport:${row.providerId}"
                 rowToVerdict(row)?.let { verdicts[key] = it }
-                if (row.quarantined) quarantined += key
+                if (row.quarantined) {
+                    quarantined += key
+                    if (row.quarantinedAuto) quarantinedAuto += key
+                }
             }
         }
-        return verdicts to quarantined
+        return Triple(verdicts, quarantined, quarantinedAuto)
     }
 
     private fun rowToVerdict(row: MessageMetadataEntity): MessageVerdict? {

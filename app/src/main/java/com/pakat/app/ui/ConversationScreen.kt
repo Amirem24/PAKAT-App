@@ -151,6 +151,7 @@ fun ConversationScreen(
         mutableStateOf<Map<String, com.pakat.core.domain.model.MessageVerdict>>(emptyMap())
     }
     var quarantinedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var quarantinedAutoKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var whyTarget by remember { mutableStateOf<ThreadMessage?>(null) }
 
     fun verdictKey(message: ThreadMessage): String =
@@ -199,11 +200,13 @@ fun ConversationScreen(
             transport = "sms",
         )
         scheduledItems = scheduledMessageRepository.listForThread(threadId)
-        val (loadedVerdicts, loadedQuarantined) = messageAnalysisRepository.verdictsFor(
-            messages.map { it.id to it.transport.uppercase() },
-        )
+        val (loadedVerdicts, loadedQuarantined, loadedAuto) =
+            messageAnalysisRepository.verdictsFor(
+                messages.map { it.id to it.transport.uppercase() },
+            )
         verdicts = loadedVerdicts
         quarantinedKeys = loadedQuarantined
+        quarantinedAutoKeys = loadedAuto
     }
 
     /**
@@ -687,6 +690,7 @@ fun ConversationScreen(
                         reaction = reactions[message.id],
                         verdict = verdicts[verdictKey(message)],
                         quarantined = verdictKey(message) in quarantinedKeys,
+                        quarantinedAuto = verdictKey(message) in quarantinedAutoKeys,
                         onWhyClick = { whyTarget = message },
                         onLongPress = { reactionTarget = message },
                     )
@@ -975,6 +979,7 @@ private fun MessageBubble(
     reaction: String?,
     verdict: com.pakat.core.domain.model.MessageVerdict? = null,
     quarantined: Boolean = false,
+    quarantinedAuto: Boolean = false,
     onWhyClick: () -> Unit = {},
     onLongPress: () -> Unit,
 ) {
@@ -1108,8 +1113,17 @@ private fun MessageBubble(
             }
         }
         if (quarantined) {
+            // UI-9: say WHO quarantined it — the Protective filter
+            // (DB v16 auto marker) or the user — next to the reason
+            // the why-action already gives.
             Text(
-                text = stringResource(R.string.quarantined_label),
+                text = stringResource(
+                    if (quarantinedAuto) {
+                        R.string.quarantined_auto_label
+                    } else {
+                        R.string.quarantined_manual_label
+                    },
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error,
             )

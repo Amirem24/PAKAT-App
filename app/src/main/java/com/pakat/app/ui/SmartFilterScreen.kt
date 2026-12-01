@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Wifi
@@ -57,6 +58,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SmartFilterScreen(
     onOpenTestMessage: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     rulePackRepository: com.pakat.core.data.aicore.RulePackRepository,
     aiCoreInstaller: com.pakat.core.data.aicore.AiCoreInstaller,
     aiCoreSettingsRepository: com.pakat.core.data.aicore.AiCoreSettingsRepository,
@@ -175,6 +177,22 @@ fun SmartFilterScreen(
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+        // Privacy page entry (UI-9, §6.6).
+        Spacer(Modifier.height(16.dp))
+        PakatSurfaceCard {
+            PakatSettingRow(
+                title = stringResource(R.string.privacy_title),
+                description = stringResource(R.string.smart_privacy_desc),
+                icon = Icons.Filled.Lock,
+                onClick = onOpenPrivacy,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         // --- Protection mode (M3c, §1.1/§15): the Protective option
         // exists only while the active AI Core pack is eligible.
