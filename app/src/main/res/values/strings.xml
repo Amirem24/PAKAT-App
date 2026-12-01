@@ -236,7 +236,7 @@
 
     <!-- M3b step 6: Personal AI Profile. -->
     <string name="profile_title">Personal AI profile</string>
-    <string name="profile_desc">Learns only from your own feedback (quarantine / not spam) on this device. It can nudge a message's risk score by a small bounded amount — it never reads or stores message text.</string>
+    <string name="profile_desc">Learns only from your own feedback (quarantine / not spam) on this device. It can nudge the risk score of a message by a small bounded amount — it never reads or stores message text.</string>
     <string name="profile_stats">Learned from %1$d spam and %2$d not-spam examples · %3$d active features</string>
     <string name="profile_frozen">This profile was learned with an older feature format and is preserved but paused until a compatible update arrives.</string>
     <string name="profile_export">Export</string>
