@@ -28,6 +28,8 @@ object VerdictFusion {
     const val MODEL_EVIDENCE_FLOOR = 0.90
     const val MODEL_RULE_ID = "model-risk-head"
     const val MODEL_REASON_CODE = "MODEL_HIGH_SPAM_PROBABILITY"
+    const val MODEL_CATEGORY_RULE_ID = "model-category-head"
+    const val MODEL_CATEGORY_REASON_CODE = "MODEL_PREDICTED_CATEGORY"
 
     fun fuse(
         engine: MessageVerdict,
@@ -81,6 +83,20 @@ object VerdictFusion {
             threatCategory != null -> threatCategory
             modelCategory != null -> modelCategory
             else -> engine.category
+        }
+
+        // A category the model assigned must still explain itself:
+        // without this evidence the verdict stores no reason codes
+        // and the UI has nothing honest to show behind «چرا؟» —
+        // model-labelled promotions rendered a label with no button
+        // at all (device report, 2026-12-01).
+        if (modelCategory != null && category == modelCategory && model != null) {
+            evidence += RuleEvidence(
+                ruleId = MODEL_CATEGORY_RULE_ID,
+                reasonCode = MODEL_CATEGORY_REASON_CODE,
+                category = modelCategory,
+                strength = model.topProbability,
+            )
         }
 
         return MessageVerdict(
