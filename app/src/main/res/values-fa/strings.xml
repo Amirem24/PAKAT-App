@@ -109,7 +109,12 @@
     <string name="reaction_picker_title">واکنش</string>
     <string name="reaction_remove">حذف واکنش</string>
     <string name="settings_title">تنظیمات</string>
-    <string name="settings_group_messaging">پیام‌رسانی</string>
+        <string name="smart_title">فیلتر هوشمند</string>
+    <string name="smart_explainer">تحلیل پیام‌ها روی خود گوشی انجام می‌شود و محتوای پیام‌ها جایی فرستاده نمی‌شود؛ تنها استفاده از شبکه، به‌روزرسانی امضاشده‌ی هسته‌ی AI است که خودتان در ادامه تأیید می‌کنید.</string>
+    <string name="smart_status_advisory">فعال — حالت هشداری: پیام‌های مشکوک برچسب می‌خورند و چیزی پنهان نمی‌شود</string>
+    <string name="smart_status_protective">فعال — حالت محافظتی: پیام‌های پرخطر به‌صورت خودکار قرنطینه می‌شوند</string>
+    <string name="settings_smartfilter_desc">حالت حفاظت، به‌روزرسانی هسته‌ی AI و پروفایل شخصی شما</string>
+<string name="settings_group_messaging">پیام‌رسانی</string>
     <string name="settings_group_notifications">اعلان‌ها</string>
     <string name="settings_tapback_title">ارسال واکنش به‌صورت پیامک (Tapback)</string>
     <string name="settings_tapback_desc">به‌صورت پیش‌فرض خاموش است. وقتی روشن باشد، واکنش روی پیام به‌صورت یک پیامک متنی مثل Loved \"پیام\" برای طرف مقابل هم ارسال می‌شود. برنامه او ممکن است آن را به‌صورت متن ساده نشان دهد.</string>
