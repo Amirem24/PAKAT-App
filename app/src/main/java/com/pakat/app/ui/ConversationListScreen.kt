@@ -560,7 +560,10 @@ private fun InboxHeader(
         }
         Box {
             IconButton(onClick = { showMenu = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = null)
+                Icon(
+                    Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.common_more),
+                )
             }
             DropdownMenu(
                 expanded = showMenu,

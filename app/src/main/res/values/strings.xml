@@ -82,6 +82,7 @@
     <string name="conv_empty">No conversations yet</string>
     <string name="conv_diagnostics">Diagnostics</string>
     <string name="common_back">Back</string>
+    <string name="common_more">More</string>
     <string name="composer_hint">Message</string>
     <string name="composer_send">Send</string>
     <string name="composer_sim_gone">The SIM saved for this conversation is no longer available. Pick a SIM below to send — the app never switches SIMs silently.</string>

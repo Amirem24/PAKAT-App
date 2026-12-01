@@ -82,6 +82,7 @@
     <string name="conv_empty">هنوز گفتگویی نیست</string>
     <string name="conv_diagnostics">عیب‌یابی</string>
     <string name="common_back">بازگشت</string>
+    <string name="common_more">بیشتر</string>
     <string name="composer_hint">پیام</string>
     <string name="composer_send">ارسال</string>
     <string name="composer_sim_gone">سیم‌کارت ذخیره‌شده برای این گفتگو دیگر در دسترس نیست. برای ارسال یک سیم‌کارت انتخاب کنید — برنامه هرگز بی‌صدا سیم‌کارت را عوض نمی‌کند.</string>
