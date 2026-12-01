@@ -2,11 +2,17 @@ package com.pakat.app.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -22,6 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.app.ui.components.PakatPageHeader
+import com.pakat.app.ui.components.PakatSecondaryButton
+import com.pakat.app.ui.components.PakatSectionTitle
+import com.pakat.app.ui.components.PakatSettingRow
+import com.pakat.app.ui.components.PakatSurfaceCard
 import com.pakat.core.domain.model.LockScreenPrivacy
 import com.pakat.core.domain.repository.NotificationPreferencesRepository
 import com.pakat.core.domain.repository.ReactionRepository
@@ -122,40 +133,43 @@ fun SettingsScreen(
     Column(
         modifier = Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.titleLarge,
+        PakatPageHeader(title = stringResource(R.string.settings_title))
+
+        // Override §6.8: clear groups, each a heading + one shared
+        // white container — no long list of separate cards.
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.settings_group_messaging),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.settings_tapback_title),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = stringResource(R.string.settings_tapback_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        PakatSurfaceCard {
+            PakatSettingRow(
+                title = stringResource(R.string.settings_tapback_title),
+                description = stringResource(R.string.settings_tapback_desc),
+                icon = Icons.Filled.EmojiEmotions,
+            ) {
+                Switch(
+                    checked = tapbackEnabled,
+                    enabled = loaded,
+                    onCheckedChange = { checked ->
+                        tapbackEnabled = checked
+                        scope.launch { reactionRepository.setTapbackSmsEnabled(checked) }
+                    },
                 )
             }
-            Switch(
-                checked = tapbackEnabled,
-                enabled = loaded,
-                onCheckedChange = { checked ->
-                    tapbackEnabled = checked
-                    scope.launch { reactionRepository.setTapbackSmsEnabled(checked) }
-                },
-            )
         }
+
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.settings_group_notifications),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        PakatSurfaceCard {
         Text(
             text = stringResource(R.string.settings_privacy_title),
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = 24.dp),
         )
         Text(
             text = stringResource(R.string.settings_privacy_desc),
@@ -190,13 +204,16 @@ fun SettingsScreen(
             }
         }
 
+        }
+
         // --- Protection mode (M3c, §1.1/§15): the Protective option
         // exists only while the active AI Core pack is eligible.
-        Text(
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
             text = stringResource(R.string.protection_title),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = 24.dp),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
+        PakatSurfaceCard {
         Text(
             text = stringResource(R.string.protection_desc),
             style = MaterialTheme.typography.bodySmall,
@@ -283,12 +300,15 @@ fun SettingsScreen(
             }
         }
 
+        }
+
         // --- AI Core (§9.3): version, consent, transport, manual check.
-        Text(
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
             text = stringResource(R.string.aicore_title),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = 24.dp),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
+        PakatSurfaceCard {
         Text(
             text = stringResource(R.string.aicore_active_pack, aiPackId, aiPackVersion),
             style = MaterialTheme.typography.bodySmall,
@@ -301,21 +321,12 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        PakatSettingRow(
+            title = stringResource(R.string.aicore_consent),
+            description = stringResource(R.string.aicore_consent_desc),
+            icon = Icons.Filled.Update,
+            modifier = Modifier.padding(top = 8.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.aicore_consent),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = stringResource(R.string.aicore_consent_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             Switch(
                 checked = aiConsent,
                 enabled = loaded,
@@ -325,15 +336,10 @@ fun SettingsScreen(
                 },
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        PakatSettingRow(
+            title = stringResource(R.string.aicore_wifi_only),
+            icon = Icons.Filled.Wifi,
         ) {
-            Text(
-                text = stringResource(R.string.aicore_wifi_only),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
             Switch(
                 checked = aiWifiOnly,
                 enabled = loaded,
@@ -344,8 +350,12 @@ fun SettingsScreen(
             )
         }
         val context = androidx.compose.ui.platform.LocalContext.current
-        androidx.compose.material3.TextButton(
+        PakatSecondaryButton(
+            text = stringResource(
+                if (aiChecking) R.string.aicore_checking else R.string.aicore_check,
+            ),
             enabled = loaded && !aiChecking,
+            modifier = Modifier.padding(top = 12.dp),
             onClick = {
                 aiChecking = true
                 aiStatus = null
@@ -372,13 +382,7 @@ fun SettingsScreen(
                     aiChecking = false
                 }
             },
-        ) {
-            Text(
-                text = stringResource(
-                    if (aiChecking) R.string.aicore_checking else R.string.aicore_check,
-                ),
-            )
-        }
+        )
         aiStatus?.let { status ->
             Text(
                 text = status,
@@ -401,12 +405,15 @@ fun SettingsScreen(
             }
         }
 
+        }
+
         // --- Personal AI Profile (§6.5): stats, export/import, reset.
-        Text(
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
             text = stringResource(R.string.profile_title),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = 24.dp),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
+        PakatSurfaceCard {
         Text(
             text = stringResource(R.string.profile_desc),
             style = MaterialTheme.typography.bodySmall,
@@ -509,5 +516,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        }
+        Spacer(Modifier.height(12.dp))
     }
 }
