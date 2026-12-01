@@ -65,10 +65,25 @@ fun SettingsScreen(
         )
     }
     var packEligible by remember { mutableStateOf(false) }
+    var protectionStats by remember { mutableStateOf<Triple<Long, Long, Long>?>(null) }
 
     suspend fun refreshProtection() {
         protectionMode = protectionGate.mode()
         packEligible = protectionGate.activePackEligible()
+        protectionStats = Triple(
+            aiCoreSettingsRepository.protectionStat(
+                com.pakat.core.data.aicore.AiCoreSettingsRepository
+                    .KEY_STAT_AUTO_QUARANTINED,
+            ),
+            aiCoreSettingsRepository.protectionStat(
+                com.pakat.core.data.aicore.AiCoreSettingsRepository
+                    .KEY_STAT_AUTO_RELEASED,
+            ),
+            aiCoreSettingsRepository.protectionStat(
+                com.pakat.core.data.aicore.AiCoreSettingsRepository
+                    .KEY_STAT_AUTO_FP,
+            ),
+        )
     }
 
     // M3b step 6: Personal AI Profile state (§6.5).
@@ -247,6 +262,21 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        protectionStats?.let { (auto, released, fp) ->
+            if (auto > 0 || released > 0 || fp > 0) {
+                Text(
+                    text = stringResource(
+                        R.string.protection_stats,
+                        auto.toInt(),
+                        released.toInt(),
+                        fp.toInt(),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
 
         // --- AI Core (§9.3): version, consent, transport, manual check.
