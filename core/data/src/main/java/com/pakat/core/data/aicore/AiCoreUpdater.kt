@@ -61,6 +61,7 @@ class AiCoreUpdater(
     private val installer: AiCoreInstaller,
     private val settings: AiCoreSettingsRepository,
     private val rulePackRepository: RulePackRepository,
+    private val modelRepository: ModelRepository,
 ) {
 
     sealed interface Outcome {
@@ -101,6 +102,7 @@ class AiCoreUpdater(
                     } else {
                         settings.setLastChangelog(staged.manifest.changelog)
                         rulePackRepository.invalidate()
+                        modelRepository.invalidate()
                         Outcome.Updated(staged.manifest.version)
                     }
                 }

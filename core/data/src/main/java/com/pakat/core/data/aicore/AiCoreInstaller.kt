@@ -123,6 +123,34 @@ class AiCoreInstaller(
         ) {
             return StageResult.Rejected("rules smoke test failed")
         }
+        // Package format v2: the model set is all-or-nothing. A pack
+        // declaring any of the three ML files must declare and carry
+        // all of them — and carry none it does not declare — and
+        // each must pass the strict parsers. A partial or unparsable
+        // set would silently change verdict behaviour, so it rejects
+        // the whole pack; a rules-only pack (v1) installs as before.
+        val declaredModel = MODEL_PATHS.count { it in manifest.files }
+        val carriedModel = MODEL_PATHS.count { it in entries }
+        if (declaredModel != carriedModel) {
+            return StageResult.Rejected("model set declaration mismatch")
+        }
+        if (declaredModel in 1..2) {
+            return StageResult.Rejected("partial model set")
+        }
+        if (declaredModel == MODEL_PATHS.size) {
+            val modelOk = ModelJson.parseModel(
+                entries.getValue(MODEL_PATH).toString(Charsets.UTF_8),
+            ) is ModelJson.Result.Ok
+            val calibratorOk = ModelJson.parseCalibrator(
+                entries.getValue(CALIBRATOR_PATH).toString(Charsets.UTF_8),
+            ) is ModelJson.Result.Ok
+            val limitsOk = ModelJson.parseLimits(
+                entries.getValue(LIMITS_PATH).toString(Charsets.UTF_8),
+            ) is ModelJson.Result.Ok
+            if (!modelOk || !calibratorOk || !limitsOk) {
+                return StageResult.Rejected("model smoke test failed")
+            }
+        }
         // Anti-downgrade / anti-replay (§11 step 8).
         if (manifest.versionCode <= installedVersionCode()) {
             return StageResult.Rejected("not newer than the installed pack")
@@ -251,8 +279,14 @@ class AiCoreInstaller(
         const val PRODUCT = "PAKAT_AI_CORE"
         const val MANIFEST_PATH = "manifest.json"
         const val RULES_PATH = "rules/rules.json"
+        const val MODEL_PATH = "model/model.json"
+        const val CALIBRATOR_PATH = "metadata/calibrator-params.json"
+        const val LIMITS_PATH = "metadata/personalization-limits.json"
         const val SIGNATURE_PATH = "signatures/manifest.sig"
         const val DIGESTS_PATH = "signatures/digests.sha256"
+
+        /** Package format v2: the ML artefact set (all-or-nothing). */
+        val MODEL_PATHS = listOf(MODEL_PATH, CALIBRATOR_PATH, LIMITS_PATH)
 
         /** Production signing key (key-id → raw Ed25519 public key). */
         const val PRODUCTION_KEY_ID = "pakat-ai-2026-1"
@@ -265,6 +299,9 @@ class AiCoreInstaller(
         private val ALLOWED_PATHS = setOf(
             MANIFEST_PATH,
             RULES_PATH,
+            MODEL_PATH,
+            CALIBRATOR_PATH,
+            LIMITS_PATH,
             SIGNATURE_PATH,
             DIGESTS_PATH,
         )
