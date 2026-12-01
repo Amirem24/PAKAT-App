@@ -125,19 +125,19 @@ class AppearanceController(context: Context) {
         return customFamilyCache
     }
 
-    fun setLanguage(value: String) {
+    fun applyLanguage(value: String) {
         if (value == language) return
         language = value
         prefs.language = value
         onLanguageChanged?.invoke()
     }
 
-    fun setFont(value: String) {
+    fun applyFont(value: String) {
         font = value
         prefs.font = value
     }
 
-    fun setFontScale(value: Float) {
+    fun applyFontScale(value: Float) {
         val coerced = value.coerceIn(
             AppearancePreferences.MIN_FONT_SCALE,
             AppearancePreferences.MAX_FONT_SCALE,
@@ -161,7 +161,7 @@ class AppearanceController(context: Context) {
             customFontName = queryDisplayName(uri) ?: "Custom font"
             prefs.customFontName = customFontName
             customFamilyCache = null
-            setFont(AppearancePreferences.FONT_CUSTOM)
+            applyFont(AppearancePreferences.FONT_CUSTOM)
             true
         } catch (e: Exception) {
             false

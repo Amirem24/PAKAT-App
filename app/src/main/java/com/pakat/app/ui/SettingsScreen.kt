@@ -164,7 +164,7 @@ fun SettingsScreen(
             }
             com.pakat.core.designsystem.components.PakatSlider(
                 value = appearance.fontScale,
-                onValueChange = { appearance.setFontScale(it) },
+                onValueChange = { appearance.applyFontScale(it) },
                 valueRange = com.pakat.app.appearance.AppearancePreferences.MIN_FONT_SCALE..
                     com.pakat.app.appearance.AppearancePreferences.MAX_FONT_SCALE,
                 steps = 8,
@@ -296,7 +296,7 @@ fun SettingsScreen(
                 selectedIndex = languageIndex,
                 onSelect = { index ->
                     showLanguageSheet = false
-                    appearance.setLanguage(languageOptions[index])
+                    appearance.applyLanguage(languageOptions[index])
                 },
                 onDismissRequest = { showLanguageSheet = false },
             )
@@ -320,7 +320,7 @@ fun SettingsScreen(
                             ),
                         )
                     } else {
-                        appearance.setFont(key)
+                        appearance.applyFont(key)
                     }
                 },
                 onDismissRequest = { showFontSheet = false },
