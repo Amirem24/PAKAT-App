@@ -5,6 +5,8 @@ import androidx.room.Entity
 import androidx.room.Fts4
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.RawQuery
+import androidx.sqlite.db.SupportSQLiteQuery
 
 /**
  * Full-text index over message bodies (spec 01 §8), an FTS4 virtual
@@ -50,6 +52,10 @@ interface MessageFtsDao {
             "ORDER BY timestampMillis DESC LIMIT :limit",
     )
     suspend fun search(matchQuery: String, limit: Int): List<MessageFtsEntity>
+
+    /** Issue #114: filtered search; the SQL is built by SearchQueryBuilder. */
+    @RawQuery
+    suspend fun searchRaw(query: SupportSQLiteQuery): List<MessageFtsEntity>
 
     @Query("DELETE FROM message_fts WHERE providerId = :providerId AND transport = :transport")
     suspend fun deleteKey(providerId: String, transport: String)

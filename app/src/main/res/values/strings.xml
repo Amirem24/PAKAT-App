@@ -158,6 +158,17 @@
     <string name="search_sender_hint">Filter by sender (optional)</string>
     <string name="search_no_results">No results</string>
     <string name="search_indexed_count">%1$d messages indexed</string>
+    <string name="search_filter_category">Category</string>
+    <string name="search_filter_all">All categories</string>
+    <string name="search_filter_date">Date</string>
+    <string name="search_filter_link">Has link</string>
+    <string name="search_filter_pinned">Pinned</string>
+    <string name="search_date_any">Any time</string>
+    <string name="search_date_today">Today</string>
+    <string name="search_date_week">Last 7 days</string>
+    <string name="search_date_month">Last 30 days</string>
+    <string name="search_clear_filters">Clear filters</string>
+    <string name="search_results_count">%1$d results</string>
     <string name="search_voice">Voice</string>
     <string name="search_voice_unavailable">Voice search is unavailable on this device (no speech service).</string>
     <string name="search_in_chat_hint">Search in this conversation</string>
