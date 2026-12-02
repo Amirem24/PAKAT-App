@@ -33,7 +33,7 @@ import javax.inject.Inject
 internal const val HISTORY_PAGE = 300
 
 /** One optimistic outgoing SMS bubble (V2-9b). */
-internal data class PendingSend(val id: Long, val body: String)
+data class PendingSend(val id: Long, val body: String)
 
 /** The verdict-store key of a thread message: `"TRANSPORT:providerId"`. */
 internal fun verdictKey(message: ThreadMessage): String =
