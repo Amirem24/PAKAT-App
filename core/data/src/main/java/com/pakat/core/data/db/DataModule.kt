@@ -113,6 +113,31 @@ object DataModule {
             aiCoreSettingsRepository,
         )
 
+    /**
+     * Issue #111: the conversation feature depends on the narrow
+     * domain verdict interface, not the concrete analysis pipeline.
+     */
+    @Provides
+    @Singleton
+    fun messageVerdictRepository(
+        analysis: com.pakat.core.data.aicore.MessageAnalysisRepository,
+    ): com.pakat.core.domain.repository.MessageVerdictRepository =
+        object : com.pakat.core.domain.repository.MessageVerdictRepository {
+            override suspend fun verdictsFor(
+                keys: List<Pair<Long, String>>,
+            ) = analysis.verdictsFor(keys)
+
+            override suspend fun setQuarantined(
+                providerId: Long,
+                transportType: String,
+                quarantined: Boolean,
+                threadId: Long?,
+            ) = analysis.setQuarantined(providerId, transportType, quarantined, threadId)
+
+            override suspend fun recordNotSpam(providerId: Long, transportType: String) =
+                analysis.recordNotSpam(providerId, transportType)
+        }
+
     @Provides
     @Singleton
     fun personalProfileRepository(
