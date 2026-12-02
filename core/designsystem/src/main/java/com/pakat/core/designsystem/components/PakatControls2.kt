@@ -48,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -439,7 +438,6 @@ fun PakatCompactBar(
     trailingAction: @Composable (() -> Unit)? = null,
 ) {
     val tokens = MaterialTheme.pakatTokens
-    val density = LocalDensity.current
     val fraction = collapseFraction.coerceIn(0f, 1f)
     Box(
         modifier = modifier
@@ -476,7 +474,5 @@ fun PakatCompactBar(
                     .alpha(fraction),
             ) { trailingAction() }
         }
-        // density read keeps the helper honest for future inset work.
-        check(density.density > 0f)
     }
 }

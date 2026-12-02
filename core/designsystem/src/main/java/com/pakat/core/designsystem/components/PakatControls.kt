@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.pakat.core.designsystem.LocalPakatHaptics
 import com.pakat.core.designsystem.theme.LocalPakatReducedMotion
@@ -184,8 +186,13 @@ fun PakatSwitch(
         animationSpec = tween(durationMillis = 150, easing = PakatMotion.easing),
         label = "pakatSwitchTrackColor",
     )
+    // The thumb is placed at the track's logical start, but
+    // Modifier.offset is physical: in RTL the travel must be signed
+    // negatively or the thumb slides out of the (clipped) track.
+    // Found by the V2-10 RTL audit.
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) trackWidth - 25.dp else 3.dp,
+        targetValue = (if (checked) trackWidth - 25.dp else 3.dp) * if (isRtl) -1 else 1,
         animationSpec = PakatMotion.springSnappy(reduced),
         label = "pakatSwitchThumb",
     )
