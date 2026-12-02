@@ -92,7 +92,8 @@ import kotlinx.coroutines.launch
  * view, and user folders (custom membership + smart rules, §4.4).
  *
  * The layout is a persisted view preference only; switching it touches
- * no conversation state. Reloads whenever the screen resumes, and every
+ * no conversation state. Reloads whenever the screen resumes and whenever the
+ * Telephony Provider changes while it is visible (issue #110), and every
  * list renders from repository state, so what shows is what persisted.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -158,6 +159,10 @@ fun ConversationListScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
+    // Issue #110: a message arriving while the Inbox is on screen
+    // must appear without leaving or backgrounding the app.
+    ObserveTelephonyChanges { scope.launch { reload() } }
 
     val inbox = ConversationOrdering.inbox(allConversations)
     val folder = activeFolder
