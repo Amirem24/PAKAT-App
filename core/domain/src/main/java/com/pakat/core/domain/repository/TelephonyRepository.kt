@@ -92,6 +92,22 @@ interface TelephonyRepository {
     suspend fun listConversations(): List<com.pakat.core.domain.model.ConversationSummary>
 
     /**
+     * Issue #108: the newest [limit] conversations only — the bounded
+     * page the Inbox loads first and grows on scroll. Ordering matches
+     * [listConversations] (newest first).
+     */
+    suspend fun listConversations(limit: Int): List<com.pakat.core.domain.model.ConversationSummary>
+
+    /**
+     * Issue #108: one conversation's summary by thread id, or null.
+     * Lets the data layer keep pinned threads visible even when they
+     * fall outside the loaded page.
+     */
+    suspend fun conversationSummary(
+        threadId: Long,
+    ): com.pakat.core.domain.model.ConversationSummary?
+
+    /**
      * The messages of one thread (SMS + MMS rows from the unified
      * mms-sms conversations view), oldest first, bounded by [limit].
      * Empty on any Provider failure; never throws.
