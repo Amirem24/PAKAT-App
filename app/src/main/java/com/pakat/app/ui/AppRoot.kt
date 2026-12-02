@@ -177,6 +177,9 @@ private fun HomeRoot(
     onOpenConversationConsumed: () -> Unit = {},
 ) {
     var destination by remember { mutableStateOf<HomeDestination>(HomeDestination.List) }
+    // Licenses is reachable from Privacy (Filter tab) and from
+    // Settings; its back target follows the entry point.
+    var licensesFromPrivacy by remember { mutableStateOf(true) }
     var tab by remember { mutableStateOf(HomeTab.INBOX) }
 
     // Notification deep link: resolve the tapped conversation's
@@ -258,12 +261,18 @@ private fun HomeRoot(
             }
             PrivacyScreen(
                 onOpenLicenses = {
+                    licensesFromPrivacy = true
                     destination = HomeDestination.Licenses
                 },
             )
         }
         HomeDestination.Licenses -> Column {
-            TextButton(onClick = { destination = HomeDestination.Privacy }) {
+            TextButton(
+                onClick = {
+                    destination =
+                        if (licensesFromPrivacy) HomeDestination.Privacy else HomeDestination.List
+                },
+            ) {
                 Text(stringResource(R.string.common_back))
             }
             LicensesScreen()
@@ -384,6 +393,11 @@ private fun HomeRoot(
                                 appearance = appearance,
                                 reactionRepository = reactionRepository,
                                 notificationPreferencesRepository = notificationPreferencesRepository,
+                                personalProfileRepository = personalProfileRepository,
+                                onOpenLicenses = {
+                                    licensesFromPrivacy = false
+                                    destination = HomeDestination.Licenses
+                                },
                             )
                         }
                     }
