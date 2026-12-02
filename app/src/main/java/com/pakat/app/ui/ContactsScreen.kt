@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,12 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import com.pakat.core.designsystem.components.PakatSwitch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,8 +26,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.core.designsystem.BidiUtils
+import com.pakat.core.designsystem.components.PakatAvatar
+import com.pakat.core.designsystem.components.PakatButton
+import com.pakat.core.designsystem.components.PakatButtonSize
+import com.pakat.core.designsystem.components.PakatButtonVariant
+import com.pakat.core.designsystem.components.PakatLargeTitle
+import com.pakat.core.designsystem.components.PakatSegmentedControl
+import com.pakat.core.designsystem.components.PakatSheet
+import com.pakat.core.designsystem.components.PakatSheetDetent
+import com.pakat.core.designsystem.components.PakatSwitch
+import com.pakat.core.designsystem.components.PakatTextField
 import com.pakat.core.designsystem.theme.PakatGradientLevel
 import com.pakat.core.designsystem.theme.pakatCanvas
+import com.pakat.core.domain.model.ContactNotifyPreference
 import com.pakat.core.domain.model.ContactProfile
 import com.pakat.core.domain.model.DeviceContact
 import com.pakat.core.domain.repository.ContactProfileRepository
@@ -43,6 +52,11 @@ import kotlinx.coroutines.launch
  * number. Android Contacts data is never modified — the editor writes
  * only to PAKAT's encrypted DB. Without READ_CONTACTS the screen asks
  * for it in context; the SMS role never depends on it.
+ *
+ * UI v2 (V2-9c, Tier B): large-title header, avatar rows with
+ * LTR-isolated numbers, and the profile editor as a Full sheet
+ * (PakatTextField / PakatSwitch / PakatSegmentedControl) instead of
+ * the old AlertDialog.
  */
 @Composable
 fun ContactsScreen(
@@ -69,21 +83,20 @@ fun ContactsScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().pakatCanvas(PakatGradientLevel.Header).padding(16.dp)) {
-        Text(
-            text = stringResource(R.string.contacts_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
+        PakatLargeTitle(title = stringResource(R.string.contacts_title))
         if (!granted) {
             Text(
                 text = stringResource(R.string.contacts_permission_explainer),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 16.dp),
             )
-            TextButton(
+            PakatButton(
+                text = stringResource(R.string.contacts_permission_grant),
                 onClick = { permissionLauncher.launch(Manifest.permission.READ_CONTACTS) },
-            ) {
-                Text(stringResource(R.string.contacts_permission_grant))
-            }
+                variant = PakatButtonVariant.Tinted,
+                size = PakatButtonSize.Standard,
+                modifier = Modifier.padding(top = 12.dp),
+            )
         } else if (contacts.isEmpty()) {
             Text(
                 text = stringResource(R.string.contacts_empty),
@@ -97,7 +110,10 @@ fun ContactsScreen(
                         .firstNotNullOfOrNull { number ->
                             profiles.firstOrNull { it.address == number }
                         }
-                    Column(
+                    val displayName = profile?.alias ?: contact.displayName
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -105,16 +121,19 @@ fun ContactsScreen(
                             }
                             .padding(vertical = 10.dp),
                     ) {
-                        Text(
-                            text = (profile?.alias ?: contact.displayName) +
-                                if (profile?.favorite == true) " ★" else "",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            text = contact.numbers.joinToString(", "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        PakatAvatar(label = displayName)
+                        Column {
+                            Text(
+                                text = displayName +
+                                    if (profile?.favorite == true) " ★" else "",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = BidiUtils.isolateLtr(contact.numbers.joinToString(", ")),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
@@ -128,74 +147,58 @@ fun ContactsScreen(
         var favorite by remember(number) { mutableStateOf(existing?.favorite ?: false) }
         var trusted by remember(number) { mutableStateOf(existing?.trusted ?: false) }
         var notifyPreference by remember(number) {
-            mutableStateOf(
-                existing?.notifyPreference
-                    ?: com.pakat.core.domain.model.ContactNotifyPreference.DEFAULT,
-            )
+            mutableStateOf(existing?.notifyPreference ?: ContactNotifyPreference.DEFAULT)
         }
-        AlertDialog(
+        PakatSheet(
             onDismissRequest = { editing = null },
-            title = { Text(name) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = alias,
-                        onValueChange = { alias = it },
-                        label = { Text(stringResource(R.string.contacts_alias)) },
-                        singleLine = true,
-                    )
-                    OutlinedTextField(
-                        value = category,
-                        onValueChange = { category = it },
-                        label = { Text(stringResource(R.string.contacts_category)) },
-                        singleLine = true,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.contacts_favorite),
-                            modifier = Modifier.weight(1f),
-                        )
-                        PakatSwitch(checked = favorite, onCheckedChange = { favorite = it })
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.contacts_trusted),
-                            modifier = Modifier.weight(1f),
-                        )
-                        PakatSwitch(checked = trusted, onCheckedChange = { trusted = it })
-                    }
+            title = name,
+            detent = PakatSheetDetent.Full,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PakatTextField(
+                    value = alias,
+                    onValueChange = { alias = it },
+                    label = stringResource(R.string.contacts_alias),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PakatTextField(
+                    value = category,
+                    onValueChange = { category = it },
+                    label = stringResource(R.string.contacts_category),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = stringResource(R.string.contacts_notify),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 8.dp),
+                        text = stringResource(R.string.contacts_favorite),
+                        modifier = Modifier.weight(1f),
                     )
-                    Row {
-                        com.pakat.core.domain.model.ContactNotifyPreference.entries.forEach { candidate ->
-                            TextButton(onClick = { notifyPreference = candidate }) {
-                                Text(
-                                    text = (if (candidate == notifyPreference) "● " else "○ ") +
-                                        stringResource(
-                                            when (candidate) {
-                                                com.pakat.core.domain.model.ContactNotifyPreference.DEFAULT ->
-                                                    R.string.contacts_notify_default
-                                                com.pakat.core.domain.model.ContactNotifyPreference.SILENT ->
-                                                    R.string.contacts_notify_silent
-                                                com.pakat.core.domain.model.ContactNotifyPreference.PRIORITY ->
-                                                    R.string.contacts_notify_priority
-                                            },
-                                        ),
-                                )
-                            }
-                        }
-                    }
+                    PakatSwitch(checked = favorite, onCheckedChange = { favorite = it })
                 }
-            },
-            confirmButton = {
-                TextButton(
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.contacts_trusted),
+                        modifier = Modifier.weight(1f),
+                    )
+                    PakatSwitch(checked = trusted, onCheckedChange = { trusted = it })
+                }
+                Text(
+                    text = stringResource(R.string.contacts_notify),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                PakatSegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.contacts_notify_default),
+                        stringResource(R.string.contacts_notify_silent),
+                        stringResource(R.string.contacts_notify_priority),
+                    ),
+                    selectedIndex = ContactNotifyPreference.entries.indexOf(notifyPreference),
+                    onSelected = { notifyPreference = ContactNotifyPreference.entries[it] },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PakatButton(
+                    text = stringResource(R.string.common_save),
                     onClick = {
                         editing = null
                         scope.launch {
@@ -212,15 +215,9 @@ fun ContactsScreen(
                             reload()
                         }
                     },
-                ) {
-                    Text(stringResource(R.string.common_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editing = null }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            },
-        )
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
