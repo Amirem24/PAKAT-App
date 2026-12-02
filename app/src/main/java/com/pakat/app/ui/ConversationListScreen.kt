@@ -43,10 +43,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.pakat.app.R
@@ -80,12 +79,6 @@ import com.pakat.core.domain.model.InboxMode
 import com.pakat.core.domain.model.SmartFolderMatcher
 import com.pakat.core.domain.model.SmartRule
 import com.pakat.core.domain.model.TrashOutcome
-import com.pakat.core.domain.repository.ConversationOrganisationRepository
-import com.pakat.core.domain.repository.ConversationRepository
-import com.pakat.core.domain.repository.FolderRepository
-import com.pakat.core.domain.repository.InboxPreferencesRepository
-import com.pakat.core.domain.repository.TrashRepository
-import kotlinx.coroutines.launch
 
 /**
  * The inbox in its three §7.1 layouts — Classic (one list, visible
@@ -100,16 +93,9 @@ import kotlinx.coroutines.launch
  * Telephony Provider changes while it is visible (issue #110), and every
  * list renders from repository state, so what shows is what persisted.
  */
-private const val INBOX_PAGE = 60
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ConversationListScreen(
-    conversationRepository: ConversationRepository,
-    organisationRepository: ConversationOrganisationRepository,
-    folderRepository: FolderRepository,
-    inboxPreferencesRepository: InboxPreferencesRepository,
-    trashRepository: TrashRepository,
     telephonyRepository: com.pakat.core.domain.repository.TelephonyRepository,
     simPreferencesRepository: com.pakat.core.domain.repository.SimPreferencesRepository,
     deviceContactsRepository: com.pakat.core.domain.repository.DeviceContactsRepository,
@@ -118,74 +104,42 @@ fun ConversationListScreen(
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenContacts: () -> Unit,
+    viewModel: InboxViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
 ) {
-    var allConversations by remember { mutableStateOf<List<Conversation>>(emptyList()) }
-    var loaded by remember { mutableStateOf(false) }
-    var showArchived by remember { mutableStateOf(false) }
-    var selection by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var mode by remember { mutableStateOf(InboxMode.CLASSIC) }
-    var folders by remember { mutableStateOf<List<Folder>>(emptyList()) }
-    var memberships by remember { mutableStateOf<Map<Long, Set<Long>>>(emptyMap()) }
-    var quarantineCount by remember { mutableStateOf(0) }
-    var activeFolder by remember { mutableStateOf<Folder?>(null) }
-    var combinedFilter by remember { mutableStateOf(CombinedFilter.ALL) }
+    // Issue #111: list state, selection, filters and organisation
+    // operations are owned by InboxViewModel; this composable keeps
+    // only dialog/sheet visibility and renders the state.
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val allConversations = state.conversations
+    val loaded = state.loaded
+    val showArchived = state.showArchived
+    val selection = state.selection
+    val mode = state.mode
+    val folders = state.folders
+    val memberships = state.memberships
+    val quarantineCount = state.quarantineCount
+    val activeFolder = state.activeFolder
+    val combinedFilter = state.combinedFilter
     // Override §6.1 category chips: in the Categorized layout a chip
     // narrows the sections to one category; null shows them all.
-    var categoryFilter by remember { mutableStateOf<ConversationCategory?>(null) }
+    val categoryFilter = state.categoryFilter
+    val retentionDays = state.retentionDays
+    val loadingMoreInbox = state.loadingMore
     var showCompose by remember { mutableStateOf(false) }
     var showNewFolder by remember { mutableStateOf(false) }
     var showAddToFolder by remember { mutableStateOf(false) }
     var folderToEdit by remember { mutableStateOf<Folder?>(null) }
     var showTrashConfirm by remember { mutableStateOf(false) }
     var trashError by remember { mutableStateOf<TrashOutcome?>(null) }
-    var retentionDays by remember { mutableStateOf(30) }
-    // Issue #108: conversations load in pages; the window grows as
-    // the user scrolls toward the end of either list layout.
-    var inboxWindow by remember { mutableIntStateOf(INBOX_PAGE) }
-    var inboxHasMore by remember { mutableStateOf(true) }
-    var loadingMoreInbox by remember { mutableStateOf(false) }
     val mainListState = rememberLazyListState()
     val categorizedListState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-
-    suspend fun reload() {
-        val loadedConversations = conversationRepository.listConversations(inboxWindow)
-        allConversations = loadedConversations
-        inboxHasMore = loadedConversations.size >= inboxWindow
-        folders = folderRepository.listFolders()
-        quarantineCount = conversationRepository.quarantinedMessageCount()
-        retentionDays = trashRepository.retentionDays()
-        memberships = folders.filter { it.smartRule == null }
-            .associate { it.id to folderRepository.folderThreadIds(it.id) }
-        mode = inboxPreferencesRepository.inboxMode()
-        // A folder deleted elsewhere must not strand the folder view.
-        activeFolder = activeFolder?.let { current ->
-            folders.firstOrNull { it.id == current.id }
-        }
-        loaded = true
-    }
-
-    LaunchedEffect(Unit) { reload() }
-
-    /** Issue #108: grows the conversation window by one page. */
-    fun loadMoreInbox() {
-        if (loadingMoreInbox || !inboxHasMore) return
-        loadingMoreInbox = true
-        scope.launch {
-            val before = allConversations.size
-            inboxWindow += INBOX_PAGE
-            reload()
-            if (allConversations.size <= before) inboxHasMore = false
-            loadingMoreInbox = false
-        }
-    }
 
     LaunchedEffect(mainListState) {
         snapshotFlow {
             val info = mainListState.layoutInfo
             (info.visibleItemsInfo.lastOrNull()?.index ?: -1) to info.totalItemsCount
         }.collect { (lastVisible, total) ->
-            if (total > 0 && lastVisible >= total - 5) loadMoreInbox()
+            if (total > 0 && lastVisible >= total - 5) viewModel.loadMore()
         }
     }
     LaunchedEffect(categorizedListState) {
@@ -193,13 +147,13 @@ fun ConversationListScreen(
             val info = categorizedListState.layoutInfo
             (info.visibleItemsInfo.lastOrNull()?.index ?: -1) to info.totalItemsCount
         }.collect { (lastVisible, total) ->
-            if (total > 0 && lastVisible >= total - 5) loadMoreInbox()
+            if (total > 0 && lastVisible >= total - 5) viewModel.loadMore()
         }
     }
     val lifecycleOwner = LocalContext.current as LifecycleOwner
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) scope.launch { reload() }
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.reload()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -207,7 +161,7 @@ fun ConversationListScreen(
 
     // Issue #110: a message arriving while the Inbox is on screen
     // must appear without leaving or backgrounding the app.
-    ObserveTelephonyChanges { scope.launch { reload() } }
+    ObserveTelephonyChanges { viewModel.reload() }
 
     val inbox = ConversationOrdering.inbox(allConversations)
     val folder = activeFolder
@@ -219,15 +173,6 @@ fun ConversationListScreen(
     val selectedConversations = displayed.filter { it.threadId in selection }
     val allSelectedPinned = selectedConversations.isNotEmpty() && selectedConversations.all { it.pinned }
     val allSelectedMuted = selectedConversations.isNotEmpty() && selectedConversations.all { it.muted }
-
-    fun applyBulk(write: suspend (Long) -> Boolean) {
-        val targets = selection.toList()
-        selection = emptySet()
-        scope.launch {
-            targets.forEach { write(it) }
-            reload()
-        }
-    }
 
     Scaffold(
         modifier = Modifier.pakatCanvas(PakatGradientLevel.Header),
@@ -249,17 +194,9 @@ fun ConversationListScreen(
                         null
                     },
                     mode = mode,
-                    onModeChange = { candidate ->
-                        mode = candidate
-                        scope.launch {
-                            inboxPreferencesRepository.setInboxMode(candidate)
-                        }
-                    },
+                    onModeChange = { candidate -> viewModel.setMode(candidate) },
                     onOpenSearch = onOpenSearch,
-                    onOpenArchive = {
-                        showArchived = true
-                        selection = emptySet()
-                    },
+                    onOpenArchive = { viewModel.setShowArchived(true) },
                     onOpenTrash = onOpenTrash,
                 )
             } else {
@@ -279,7 +216,7 @@ fun ConversationListScreen(
                     if (selection.isNotEmpty()) {
                         TextButton(
                             onClick = {
-                                applyBulk { id -> organisationRepository.setPinned(id, !allSelectedPinned) }
+                                viewModel.bulkSetPinned(!allSelectedPinned)
                             },
                         ) {
                             Text(
@@ -290,7 +227,7 @@ fun ConversationListScreen(
                         }
                         TextButton(
                             onClick = {
-                                applyBulk { id -> organisationRepository.setMuted(id, !allSelectedMuted) }
+                                viewModel.bulkSetMuted(!allSelectedMuted)
                             },
                         ) {
                             Text(
@@ -301,7 +238,7 @@ fun ConversationListScreen(
                         }
                         TextButton(
                             onClick = {
-                                applyBulk { id -> organisationRepository.setArchived(id, !showArchived) }
+                                viewModel.bulkSetArchived(!showArchived)
                             },
                         ) {
                             Text(
@@ -313,7 +250,7 @@ fun ConversationListScreen(
                         if (folder != null && folder.smartRule == null) {
                             TextButton(
                                 onClick = {
-                                    applyBulk { id -> folderRepository.setMembership(folder.id, id, false) }
+                                    viewModel.bulkRemoveFromFolder(folder.id)
                                 },
                             ) {
                                 Text(stringResource(R.string.folder_remove_from))
@@ -325,21 +262,18 @@ fun ConversationListScreen(
                         TextButton(onClick = { showAddToFolder = true }) {
                             Text(stringResource(R.string.folder_add_to))
                         }
-                        TextButton(onClick = { selection = emptySet() }) {
+                        TextButton(onClick = { viewModel.updateSelection(emptySet()) }) {
                             Text(stringResource(R.string.action_close))
                         }
                     } else if (folder != null) {
-                        TextButton(onClick = { activeFolder = null }) {
+                        TextButton(onClick = { viewModel.openFolder(null) }) {
                             Text(stringResource(R.string.action_close))
                         }
                     } else if (showArchived) {
                         // The plain inbox states use InboxHeader; this
                         // bar only remains for selection/folder/archive.
                         TextButton(
-                            onClick = {
-                                showArchived = false
-                                selection = emptySet()
-                            },
+                            onClick = { viewModel.setShowArchived(false) },
                         ) {
                             Text(stringResource(R.string.conv_title))
                         }
@@ -353,13 +287,13 @@ fun ConversationListScreen(
             if (folder == null && !showArchived && mode == InboxMode.COMBINED) {
                 FolderChipsRow(
                     folders = folders,
-                    onOpenFolder = { activeFolder = it },
+                    onOpenFolder = { viewModel.openFolder(it) },
                     onNewFolder = { showNewFolder = true },
                     onEditFolder = { folderToEdit = it },
                 )
                 CombinedFilterRow(
                     filter = combinedFilter,
-                    onFilterChange = { combinedFilter = it },
+                    onFilterChange = { viewModel.setCombinedFilter(it) },
                 )
             }
             when {
@@ -393,7 +327,7 @@ fun ConversationListScreen(
                     Column(modifier = Modifier.fillMaxSize()) {
                     CategoryChipsRow(
                         selected = categoryFilter,
-                        onSelect = { categoryFilter = it },
+                        onSelect = { viewModel.setCategoryFilter(it) },
                         quarantineCount = quarantineCount,
                     )
                     LazyColumn(state = categorizedListState, modifier = Modifier.fillMaxSize()) {
@@ -405,8 +339,8 @@ fun ConversationListScreen(
                                 ConversationRow(
                                     conversation = conversation,
                                     selected = conversation.threadId in selection,
-                                    onClick = { onRowClick(conversation, selection, onOpenThread) { selection = it } },
-                                    onLongClick = { selection = selection + conversation.threadId },
+                                    onClick = { onRowClick(conversation, selection, onOpenThread) { viewModel.updateSelection(it) } },
+                                    onLongClick = { viewModel.updateSelection(selection + conversation.threadId) },
                                 )
                             }
                         }
@@ -440,12 +374,7 @@ fun ConversationListScreen(
                             item(key = "quarantine-entry") {
                                 QuarantineEntryRow(
                                     count = quarantineCount,
-                                    onClick = {
-                                        mode = InboxMode.CATEGORIZED
-                                        scope.launch {
-                                            inboxPreferencesRepository.setInboxMode(InboxMode.CATEGORIZED)
-                                        }
-                                    },
+                                    onClick = { viewModel.setMode(InboxMode.CATEGORIZED) },
                                 )
                             }
                         }
@@ -453,8 +382,8 @@ fun ConversationListScreen(
                             ConversationRow(
                                 conversation = conversation,
                                 selected = conversation.threadId in selection,
-                                onClick = { onRowClick(conversation, selection, onOpenThread) { selection = it } },
-                                onLongClick = { selection = selection + conversation.threadId },
+                                onClick = { onRowClick(conversation, selection, onOpenThread) { viewModel.updateSelection(it) } },
+                                onLongClick = { viewModel.updateSelection(selection + conversation.threadId) },
                             )
                         }
                         if (loadingMoreInbox) {
@@ -481,17 +410,8 @@ fun ConversationListScreen(
             onDismiss = { showCompose = false },
             onSent = { recipient ->
                 showCompose = false
-                scope.launch {
-                    reload()
-                    val match = runCatching {
-                        conversationRepository.listConversations()
-                    }.getOrDefault(emptyList()).firstOrNull { conversation ->
-                        conversation.summary.addresses.any { address ->
-                            com.pakat.core.domain.model.AddressMatch
-                                .matches(address, recipient)
-                        }
-                    }
-                    if (match != null) onOpenThread(match.summary.threadId)
+                viewModel.onComposeSent(recipient) { threadId ->
+                    if (threadId != null) onOpenThread(threadId)
                 }
             },
         )
@@ -503,10 +423,7 @@ fun ConversationListScreen(
             onDismiss = { showNewFolder = false },
             onCreate = { name, rule ->
                 showNewFolder = false
-                scope.launch {
-                    folderRepository.createFolder(name, rule)
-                    reload()
-                }
+                viewModel.createFolder(name, rule)
             },
         )
     }
@@ -517,7 +434,7 @@ fun ConversationListScreen(
             onDismiss = { showAddToFolder = false },
             onPick = { target ->
                 showAddToFolder = false
-                applyBulk { id -> folderRepository.setMembership(target.id, id, true) }
+                viewModel.bulkAddToFolder(target.id)
             },
         )
     }
@@ -531,19 +448,7 @@ fun ConversationListScreen(
                 TextButton(
                     onClick = {
                         showTrashConfirm = false
-                        val targets = selection.toList()
-                        selection = emptySet()
-                        scope.launch {
-                            var firstError: TrashOutcome? = null
-                            targets.forEach { id ->
-                                val outcome = trashRepository.trashConversation(id)
-                                if (outcome != TrashOutcome.Success && firstError == null) {
-                                    firstError = outcome
-                                }
-                            }
-                            trashError = firstError
-                            reload()
-                        }
+                        viewModel.trashSelection { outcome -> trashError = outcome }
                     },
                 ) {
                     Text(stringResource(R.string.action_delete))
@@ -586,18 +491,11 @@ fun ConversationListScreen(
             onDismiss = { folderToEdit = null },
             onRename = { name ->
                 folderToEdit = null
-                scope.launch {
-                    folderRepository.renameFolder(target.id, name)
-                    reload()
-                }
+                viewModel.renameFolder(target.id, name)
             },
             onDelete = {
                 folderToEdit = null
-                if (activeFolder?.id == target.id) activeFolder = null
-                scope.launch {
-                    folderRepository.deleteFolder(target.id)
-                    reload()
-                }
+                viewModel.deleteFolder(target.id)
             },
         )
     }

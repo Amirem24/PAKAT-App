@@ -362,11 +362,6 @@ private fun HomeRoot(
                     stateHolder.SaveableStateProvider(currentTab) {
                         when (currentTab) {
                             HomeTab.INBOX -> ConversationListScreen(
-                                conversationRepository = conversationRepository,
-                                organisationRepository = organisationRepository,
-                                folderRepository = folderRepository,
-                                inboxPreferencesRepository = inboxPreferencesRepository,
-                                trashRepository = trashRepository,
                                 telephonyRepository = telephonyRepository,
                                 simPreferencesRepository = simPreferencesRepository,
                                 deviceContactsRepository = deviceContactsRepository,
