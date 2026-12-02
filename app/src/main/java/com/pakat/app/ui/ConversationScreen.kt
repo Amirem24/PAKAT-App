@@ -54,12 +54,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,30 +87,21 @@ import com.pakat.app.work.ScheduledSendScheduler
 import com.pakat.core.domain.model.ScheduledMessage
 import com.pakat.core.domain.model.ScheduledMessageState
 import com.pakat.core.domain.model.ScheduledSendTime
-import com.pakat.core.domain.repository.ScheduledMessageRepository
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import com.pakat.core.domain.model.Conversation
-import com.pakat.core.domain.model.Draft
 import com.pakat.core.domain.model.SearchNormalizer
 import com.pakat.core.domain.model.SimInfo
 import com.pakat.core.domain.model.TapbackFormat
 import com.pakat.core.domain.model.TapbackVerb
 import com.pakat.core.domain.model.ThreadMessage
-import com.pakat.core.domain.repository.ConversationRepository
-import com.pakat.core.domain.repository.DraftRepository
-import com.pakat.core.domain.repository.ReactionRepository
-import com.pakat.core.domain.repository.SimPreferencesRepository
-import com.pakat.core.domain.repository.TelephonyRepository
 import com.pakat.core.domain.sim.SimChoice
-import com.pakat.core.domain.sim.SimChoiceResolver
 import com.pakat.core.domain.sim.SimDisplayName
 import com.pakat.core.telephony.mms.MmsAttachment
 import com.pakat.core.telephony.mms.MmsSender
 import com.pakat.core.telephony.sms.SmsSender
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -132,61 +123,43 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ConversationScreen(
     threadId: Long,
-    conversationRepository: ConversationRepository,
-    telephonyRepository: TelephonyRepository,
-    draftRepository: DraftRepository,
-    simPreferencesRepository: SimPreferencesRepository,
-    reactionRepository: ReactionRepository,
-    scheduledMessageRepository: ScheduledMessageRepository,
-    messageAnalysisRepository: com.pakat.core.data.aicore.MessageAnalysisRepository,
     contactProfileRepository: ContactProfileRepository,
     systemBlockService: SystemBlockService,
     onBack: () -> Unit,
+    viewModel: ConversationViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var conversation by remember { mutableStateOf<Conversation?>(null) }
-    var messages by remember { mutableStateOf<List<ThreadMessage>>(emptyList()) }
-    // Issue #109: history loads newest-first in pages; the window
-    // grows as the user scrolls toward the start of the thread. It
-    // is state (not a constant) so the #110 live reload keeps the
-    // history the user has already paged in.
-    var historyWindow by remember { mutableIntStateOf(HISTORY_PAGE) }
-    var hasMoreHistory by remember { mutableStateOf(true) }
-    var loadingOlder by remember { mutableStateOf(false) }
-    var sims by remember { mutableStateOf<List<SimInfo>>(emptyList()) }
-    var simLabels by remember { mutableStateOf<Map<Int, String?>>(emptyMap()) }
-    var appDefaultSim by remember { mutableStateOf<Int?>(null) }
-
-    var text by remember { mutableStateOf("") }
-    var draftLoaded by remember { mutableStateOf(false) }
-    var draftId by remember { mutableStateOf<Long?>(null) }
-    var lastSavedBody by remember { mutableStateOf("") }
-
-    var simOverride by remember { mutableStateOf<Int?>(null) }
-    var simMenuOpen by remember { mutableStateOf(false) }
-    var sendError by remember { mutableStateOf<String?>(null) }
-    var sending by remember { mutableStateOf(false) }
+    // Issue #111: thread data, SIM state, verdicts, reactions,
+    // scheduled items, pending sends and the draft bookkeeping are
+    // owned by ConversationViewModel; this composable keeps the
+    // composer text, the attachment picker and dialog visibility.
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val conversation = state.conversation
+    val messages = state.messages
+    val loadingOlder = state.loadingOlder
+    val sims = state.sims
+    val simLabels = state.simLabels
+    val simOverride = state.simOverride
+    val sendError = state.sendError
+    val sending = state.sending
     // V2-9b: optimistic outgoing SMS bubbles + the sender sheet.
-    var pending by remember { mutableStateOf<List<PendingSend>>(emptyList()) }
+    val pending = state.pending
     var senderSheetOpen by remember { mutableStateOf(false) }
 
-    var reactions by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
+    val reactions = state.reactions
     var reactionTarget by remember { mutableStateOf<ThreadMessage?>(null) }
 
     // M3a Advisory: stored verdicts + manual quarantine state per message.
-    var verdicts by remember {
-        mutableStateOf<Map<String, com.pakat.core.domain.model.MessageVerdict>>(emptyMap())
-    }
-    var quarantinedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var quarantinedAutoKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val verdicts = state.verdicts
+    val quarantinedKeys = state.quarantinedKeys
+    val quarantinedAutoKeys = state.quarantinedAutoKeys
     var whyTarget by remember { mutableStateOf<ThreadMessage?>(null) }
 
-    fun verdictKey(message: ThreadMessage): String =
-        "${message.transport.uppercase()}:${message.id}"
-
-    var scheduledItems by remember { mutableStateOf<List<ScheduledMessage>>(emptyList()) }
+    var text by remember { mutableStateOf("") }
+    var simMenuOpen by remember { mutableStateOf(false) }
+    val scheduledItems = state.scheduledItems
     var scheduleStep by remember { mutableStateOf(0) } // 0 closed, 1 date, 2 time
     var scheduleDateMillis by remember { mutableStateOf<Long?>(null) }
     var scheduleError by remember { mutableStateOf<String?>(null) }
@@ -204,7 +177,6 @@ fun ConversationScreen(
     }
 
     var attachmentUri by remember { mutableStateOf<Uri?>(null) }
-    var lastSavedAttachment by remember { mutableStateOf<String?>(null) }
     var attachmentGone by remember { mutableStateOf(false) }
 
     val attachmentPicker = rememberLauncherForActivityResult(
@@ -222,156 +194,45 @@ fun ConversationScreen(
         }
     }
 
-    suspend fun reloadMessages() {
-        messages = telephonyRepository.listThreadMessages(threadId, limit = historyWindow)
-        reactions = reactionRepository.reactionsFor(
-            messages.filter { it.transport == "sms" }.map { it.id },
-            transport = "sms",
-        )
-        scheduledItems = scheduledMessageRepository.listForThread(threadId)
-        val (loadedVerdicts, loadedQuarantined, loadedAuto) =
-            messageAnalysisRepository.verdictsFor(
-                messages.map { it.id to it.transport.uppercase() },
-            )
-        verdicts = loadedVerdicts
-        quarantinedKeys = loadedQuarantined
-        quarantinedAutoKeys = loadedAuto
-    }
+    // Issue #110: a message arriving while this thread is open must
+    // appear in place (its notification is suppressed as the open
+    // conversation, so this observer is the only update path).
+    ObserveTelephonyChanges { viewModel.reload() }
 
-    /**
-     * Issue #109: grows the history window by one page and reloads.
-     * A reload that adds nothing means the start of the thread has
-     * been reached. The list keeps its scroll anchor because item
-     * keys are stable and the scroll-to-bottom effect now keys on
-     * the NEWEST item only (see below).
-     */
-    fun loadOlderHistory() {
-        if (loadingOlder || !hasMoreHistory) return
-        if (messages.size < historyWindow) {
-            hasMoreHistory = false
-            return
-        }
-        loadingOlder = true
-        scope.launch {
-            val before = messages.size
-            historyWindow += HISTORY_PAGE
-            reloadMessages()
-            if (messages.size <= before) hasMoreHistory = false
-            loadingOlder = false
-        }
-    }
-
-    /**
-     * Sets (or clears) the local reaction on [message] (§7.3). The
-     * reaction is local-only unless the Tapback-SMS setting is on, the
-     * emoji is one of the six known verbs, the thread is 1:1 and a SIM
-     * is resolved — only then is the Tapback text also sent as an SMS.
-     */
-    fun applyReaction(
-        message: ThreadMessage,
-        emoji: String?,
-        destination: String?,
-        subId: Int?,
-    ) {
-        scope.launch {
-            reactionRepository.setReaction(message.id, "sms", emoji)
-            reactions = if (emoji == null) {
-                reactions - message.id
-            } else {
-                reactions + (message.id to emoji)
-            }
-            val verb = emoji?.let { TapbackVerb.forEmoji(it) } ?: return@launch
-            if (destination == null || subId == null) return@launch
-            if (!reactionRepository.tapbackSmsEnabled()) return@launch
-            val tapbackText = TapbackFormat.format(verb, message.body)
-            SmsSender.send(context, destination, tapbackText, subId) { event ->
-                if (event is SmsSender.SendEvent.Sent) {
+    LaunchedEffect(threadId) {
+        viewModel.open(threadId)
+        // §9 draft restore: the ViewModel owns the bookkeeping; the
+        // composer text and the attachment readability check (it
+        // needs the ContentResolver) stay here.
+        viewModel.loadDraft { draft ->
+            if (draft != null) {
+                text = draft.body
+                val storedAttachment = draft.attachmentUris.firstOrNull()
+                if (storedAttachment != null) {
                     scope.launch {
-                        telephonyRepository.insertSentSms(destination, tapbackText, subId)
-                        reloadMessages()
+                        val candidate = Uri.parse(storedAttachment)
+                        val readable = withContext(Dispatchers.IO) {
+                            runCatching {
+                                context.contentResolver.openInputStream(candidate)
+                                    ?.use { true } ?: false
+                            }.getOrDefault(false)
+                        }
+                        if (readable) {
+                            attachmentUri = candidate
+                            viewModel.confirmDraftAttachment(storedAttachment)
+                        } else {
+                            attachmentGone = true
+                        }
                     }
                 }
             }
         }
     }
 
-    // Issue #110: a message arriving while this thread is open must
-    // appear in place (its notification is suppressed as the open
-    // conversation, so this observer is the only update path).
-    ObserveTelephonyChanges { scope.launch { reloadMessages() } }
-
-    LaunchedEffect(threadId) {
-        conversation = conversationRepository.listConversations()
-            .firstOrNull { it.threadId == threadId }
-        reloadMessages()
-        sims = telephonyRepository.activeSubscriptions()
-        appDefaultSim = simPreferencesRepository.appDefaultSim()
-        simLabels = sims.associate { it.subscriptionId to simPreferencesRepository.simLabel(it.subscriptionId) }
-        val draft = draftRepository.draftForThread(threadId)
-        if (draft != null) {
-            text = draft.body
-            draftId = draft.id
-            lastSavedBody = draft.body
-            // §9: a stored attachment reference that no longer resolves
-            // is reported, never silently dropped or sent.
-            val storedAttachment = draft.attachmentUris.firstOrNull()
-            if (storedAttachment != null) {
-                val candidate = Uri.parse(storedAttachment)
-                val readable = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(candidate)
-                            ?.use { true } ?: false
-                    }.getOrDefault(false)
-                }
-                if (readable) {
-                    attachmentUri = candidate
-                    lastSavedAttachment = storedAttachment
-                } else {
-                    attachmentGone = true
-                }
-            }
-        }
-        draftLoaded = true
-        // Opening the conversation marks it read (first recipient key —
-        // the repository's mark-read is address-based).
-        conversation?.summary?.addresses?.firstOrNull()?.let {
-            telephonyRepository.markConversationRead(it)
-        }
-    }
-
-    // Debounced draft autosave (§9): text + chosen SIM + attachment
-    // reference. Blank text with no attachment removes the draft.
+    // Debounced draft autosave (§9) — debouncing and persistence
+    // live in the ViewModel; this effect just bridges the composer.
     LaunchedEffect(text, simOverride, attachmentUri) {
-        if (!draftLoaded) return@LaunchedEffect
-        delay(600)
-        val attachmentString = attachmentUri?.toString()
-        if (text == lastSavedBody && attachmentString == lastSavedAttachment) {
-            return@LaunchedEffect
-        }
-        if (text.isBlank() && attachmentUri == null) {
-            draftId?.let { draftRepository.deleteDraft(it) }
-            draftId = null
-            lastSavedBody = ""
-            lastSavedAttachment = null
-        } else {
-            val saved = draftRepository.saveDraft(
-                Draft(
-                    threadId = threadId,
-                    recipients = conversation?.summary?.addresses.orEmpty(),
-                    body = text,
-                    simSubscriptionId = simOverride,
-                    attachmentUris = listOfNotNull(attachmentString),
-                    updatedAtMillis = System.currentTimeMillis(),
-                ),
-            )
-            if (saved) {
-                lastSavedBody = text
-                lastSavedAttachment = attachmentString
-                if (draftId == null) {
-                    draftId = draftRepository.draftForThread(threadId)?.id
-                }
-            }
-        }
+        viewModel.onComposerChanged(text, attachmentUri?.toString())
     }
 
     val addresses = conversation?.summary?.addresses.orEmpty()
@@ -385,13 +246,7 @@ fun ConversationScreen(
     DisposableEffect(Unit) {
         onDispose { OpenConversationTracker.clear() }
     }
-    val choice: SimChoice = simOverride?.let { SimChoice.Chosen(it, SimChoice.Source.CONVERSATION) }
-        ?: SimChoiceResolver.resolve(
-            conversationSim = conversation?.simSubscriptionId,
-            appDefaultSim = appDefaultSim,
-            deviceDefaultSmsSim = sims.firstOrNull { it.isDefaultSms }?.subscriptionId,
-            activeSubscriptionIds = sims.map { it.subscriptionId },
-        )
+    val choice: SimChoice = state.simChoice()
     val chosenSimId = (choice as? SimChoice.Chosen)?.subscriptionId
     val chosenSimName = chosenSimId?.let { id ->
         sims.firstOrNull { it.subscriptionId == id }?.let { info ->
@@ -436,7 +291,7 @@ fun ConversationScreen(
     // in the next older chunk.
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex }
-            .collect { index -> if (index <= 2) loadOlderHistory() }
+            .collect { index -> if (index <= 2) viewModel.loadOlder() }
     }
 
     Scaffold(
@@ -596,11 +451,7 @@ fun ConversationScreen(
                                             },
                                             onClick = {
                                                 simMenuOpen = false
-                                                simOverride = info.subscriptionId
-                                                scope.launch {
-                                                    simPreferencesRepository
-                                                        .setConversationSim(threadId, info.subscriptionId)
-                                                }
+                                                viewModel.setSimOverride(info.subscriptionId)
                                             },
                                         )
                                     }
@@ -613,12 +464,11 @@ fun ConversationScreen(
                                     val body = text
                                     val subId = chosenSimId ?: return@Button
                                     val attach = attachmentUri
-                                    sending = true
-                                    sendError = null
                                     if (attach != null || isGroup) {
                                         // MMS path (§6.3): an attachment, or a
                                         // group thread (group = MMS here). The
                                         // library writes the Provider row itself.
+                                        viewModel.beginSend()
                                         val mmsAttachment = attach?.let { uri ->
                                             MmsAttachment(
                                                 uri = uri,
@@ -636,17 +486,10 @@ fun ConversationScreen(
                                                 is MmsSender.Result.HandedOff -> {
                                                     text = ""
                                                     attachmentUri = null
-                                                    draftId?.let { draftRepository.deleteDraft(it) }
-                                                    draftId = null
-                                                    lastSavedBody = ""
-                                                    lastSavedAttachment = null
-                                                    delay(1500)
-                                                    reloadMessages()
-                                                    sending = false
+                                                    viewModel.onMmsHandedOff()
                                                 }
                                                 is MmsSender.Result.Failed -> {
-                                                    sending = false
-                                                    sendError = result.reason
+                                                    viewModel.onMmsFailed(result.reason)
                                                 }
                                             }
                                         }
@@ -659,37 +502,19 @@ fun ConversationScreen(
                                         // real Provider row, a failure
                                         // removes it and restores the
                                         // text for a retry.
-                                        val entry = PendingSend(
-                                            id = System.nanoTime(),
-                                            body = body,
-                                        )
-                                        pending = pending + entry
+                                        val entry = viewModel.addPending(body)
                                         text = ""
                                         SmsSender.send(context, destination, body, subId) { event ->
                                             when (event) {
                                                 is SmsSender.SendEvent.Sent -> {
-                                                    sending = false
-                                                    pending = pending.filterNot {
-                                                        it.id == entry.id
-                                                    }
-                                                    scope.launch {
-                                                        telephonyRepository.insertSentSms(destination, body, subId)
-                                                        draftId?.let { draftRepository.deleteDraft(it) }
-                                                        draftId = null
-                                                        lastSavedBody = ""
-                                                        lastSavedAttachment = null
-                                                        reloadMessages()
-                                                    }
+                                                    viewModel.onSmsSent(entry, destination, body, subId)
                                                 }
                                                 is SmsSender.SendEvent.Failed -> {
-                                                    sending = false
-                                                    pending = pending.filterNot {
-                                                        it.id == entry.id
-                                                    }
-                                                    if (text.isBlank()) {
-                                                        text = entry.body
-                                                    }
-                                                    sendError = event.reason
+                                                    viewModel.onSmsFailed(
+                                                        entry,
+                                                        event.reason,
+                                                        text,
+                                                    ) { restored -> text = restored }
                                                 }
                                                 else -> Unit
                                             }
@@ -775,11 +600,8 @@ fun ConversationScreen(
                             }
                             TextButton(
                                 onClick = {
-                                    scope.launch {
-                                        scheduledMessageRepository.cancel(item.id)
-                                        ScheduledSendScheduler.cancel(context, item.id)
-                                        reloadMessages()
-                                    }
+                                    viewModel.cancelScheduled(item)
+                                    ScheduledSendScheduler.cancel(context, item.id)
                                 },
                             ) {
                                 Text(stringResource(R.string.common_cancel))
@@ -967,27 +789,24 @@ fun ConversationScreen(
                         val body = text
                         val destination = addresses.firstOrNull() ?: return@TextButton
                         val subId = chosenSimId ?: return@TextButton
-                        scope.launch {
-                            val draft = ScheduledMessage(
-                                threadId = threadId,
-                                recipients = listOf(destination),
-                                body = body,
-                                subscriptionId = subId,
-                                sendAtMillis = epoch,
-                                wallTimeIso = wallIso,
-                                zoneId = zone.id,
-                            )
-                            val newId = scheduledMessageRepository.schedule(draft)
+                        val draft = ScheduledMessage(
+                            threadId = threadId,
+                            recipients = listOf(destination),
+                            body = body,
+                            subscriptionId = subId,
+                            sendAtMillis = epoch,
+                            wallTimeIso = wallIso,
+                            zoneId = zone.id,
+                        )
+                        viewModel.scheduleMessage(draft) { newId ->
                             if (newId > 0) {
                                 ScheduledSendScheduler.enqueue(
                                     context,
                                     draft.copy(id = newId),
                                 )
                                 text = ""
-                                draftId?.let { draftRepository.deleteDraft(it) }
-                                draftId = null
-                                lastSavedBody = ""
-                                reloadMessages()
+                                viewModel.clearDraft()
+                                viewModel.reload()
                             } else {
                                 scheduleError =
                                     context.getString(R.string.schedule_save_failed)
@@ -1018,7 +837,7 @@ fun ConversationScreen(
                                 TextButton(
                                     onClick = {
                                         reactionTarget = null
-                                        applyReaction(
+                                        viewModel.applyReaction(
                                             message = target,
                                             emoji = verb.emoji,
                                             destination = if (isGroup) {
@@ -1027,7 +846,17 @@ fun ConversationScreen(
                                                 addresses.firstOrNull()
                                             },
                                             subId = chosenSimId,
-                                        )
+                                        ) { dest, tapbackText, tapbackSubId ->
+                                            SmsSender.send(
+                                                context, dest, tapbackText, tapbackSubId,
+                                            ) { event ->
+                                                if (event is SmsSender.SendEvent.Sent) {
+                                                    viewModel.onTapbackSent(
+                                                        dest, tapbackText, tapbackSubId,
+                                                    )
+                                                }
+                                            }
+                                        }
                                     },
                                 ) {
                                     Text(
@@ -1047,15 +876,7 @@ fun ConversationScreen(
                             TextButton(
                                 onClick = {
                                     reactionTarget = null
-                                    scope.launch {
-                                        messageAnalysisRepository.setQuarantined(
-                                            target.id,
-                                            target.transport.uppercase(),
-                                            false,
-                                            threadId = threadId,
-                                        )
-                                        reloadMessages()
-                                    }
+                                    viewModel.setQuarantined(target, false)
                                 },
                             ) {
                                 Text(stringResource(R.string.action_unquarantine))
@@ -1064,15 +885,7 @@ fun ConversationScreen(
                             TextButton(
                                 onClick = {
                                     reactionTarget = null
-                                    scope.launch {
-                                        messageAnalysisRepository.setQuarantined(
-                                            target.id,
-                                            target.transport.uppercase(),
-                                            true,
-                                            threadId = threadId,
-                                        )
-                                        reloadMessages()
-                                    }
+                                    viewModel.setQuarantined(target, true)
                                 },
                             ) {
                                 Text(stringResource(R.string.action_quarantine))
@@ -1082,13 +895,7 @@ fun ConversationScreen(
                             TextButton(
                                 onClick = {
                                     reactionTarget = null
-                                    scope.launch {
-                                        messageAnalysisRepository.recordNotSpam(
-                                            target.id,
-                                            target.transport.uppercase(),
-                                        )
-                                        reloadMessages()
-                                    }
+                                    viewModel.recordNotSpam(target)
                                 },
                             ) {
                                 Text(stringResource(R.string.action_not_spam))
@@ -1102,7 +909,7 @@ fun ConversationScreen(
                     TextButton(
                         onClick = {
                             reactionTarget = null
-                            applyReaction(target, null, null, null)
+                            viewModel.applyReaction(target, null, null, null) { _, _, _ -> }
                         },
                     ) {
                         Text(stringResource(R.string.reaction_remove))
@@ -1179,11 +986,6 @@ private fun verdictChipTokens(
     -> MaterialTheme.categoryColors.junk
     com.pakat.core.domain.model.MessageCategory.UNKNOWN -> MaterialTheme.categoryColors.unknown
 }
-
-/** One optimistic outgoing SMS (V2-9b). */
-private const val HISTORY_PAGE = 300
-
-private data class PendingSend(val id: Long, val body: String)
 
 private sealed interface ThreadDisplayItem {
     data class Day(val labelMillis: Long, val dayKey: String) : ThreadDisplayItem

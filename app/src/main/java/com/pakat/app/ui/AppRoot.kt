@@ -270,13 +270,6 @@ private fun HomeRoot(
         }
         is HomeDestination.Thread -> ConversationScreen(
             threadId = current.threadId,
-            conversationRepository = conversationRepository,
-            telephonyRepository = telephonyRepository,
-            draftRepository = draftRepository,
-            simPreferencesRepository = simPreferencesRepository,
-            reactionRepository = reactionRepository,
-            scheduledMessageRepository = scheduledMessageRepository,
-            messageAnalysisRepository = messageAnalysisRepository,
             contactProfileRepository = contactProfileRepository,
             systemBlockService = systemBlockService,
             onBack = { destination = HomeDestination.List },
