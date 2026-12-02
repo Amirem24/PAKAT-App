@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,9 +43,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +64,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.pakat.app.R
 import com.pakat.core.designsystem.components.PakatCategoryChip
 import com.pakat.core.designsystem.components.PakatPageHeader
+import com.pakat.core.designsystem.components.PakatProgressRing
 import com.pakat.core.designsystem.theme.PakatGradientLevel
 import com.pakat.core.designsystem.theme.pakatPressScale
 import com.pakat.core.designsystem.theme.pakatTokens
@@ -96,6 +100,8 @@ import kotlinx.coroutines.launch
  * Telephony Provider changes while it is visible (issue #110), and every
  * list renders from repository state, so what shows is what persisted.
  */
+private const val INBOX_PAGE = 60
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ConversationListScreen(
@@ -133,10 +139,19 @@ fun ConversationListScreen(
     var showTrashConfirm by remember { mutableStateOf(false) }
     var trashError by remember { mutableStateOf<TrashOutcome?>(null) }
     var retentionDays by remember { mutableStateOf(30) }
+    // Issue #108: conversations load in pages; the window grows as
+    // the user scrolls toward the end of either list layout.
+    var inboxWindow by remember { mutableIntStateOf(INBOX_PAGE) }
+    var inboxHasMore by remember { mutableStateOf(true) }
+    var loadingMoreInbox by remember { mutableStateOf(false) }
+    val mainListState = rememberLazyListState()
+    val categorizedListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
     suspend fun reload() {
-        allConversations = conversationRepository.listConversations()
+        val loadedConversations = conversationRepository.listConversations(inboxWindow)
+        allConversations = loadedConversations
+        inboxHasMore = loadedConversations.size >= inboxWindow
         folders = folderRepository.listFolders()
         quarantineCount = conversationRepository.quarantinedMessageCount()
         retentionDays = trashRepository.retentionDays()
@@ -151,6 +166,36 @@ fun ConversationListScreen(
     }
 
     LaunchedEffect(Unit) { reload() }
+
+    /** Issue #108: grows the conversation window by one page. */
+    fun loadMoreInbox() {
+        if (loadingMoreInbox || !inboxHasMore) return
+        loadingMoreInbox = true
+        scope.launch {
+            val before = allConversations.size
+            inboxWindow += INBOX_PAGE
+            reload()
+            if (allConversations.size <= before) inboxHasMore = false
+            loadingMoreInbox = false
+        }
+    }
+
+    LaunchedEffect(mainListState) {
+        snapshotFlow {
+            val info = mainListState.layoutInfo
+            (info.visibleItemsInfo.lastOrNull()?.index ?: -1) to info.totalItemsCount
+        }.collect { (lastVisible, total) ->
+            if (total > 0 && lastVisible >= total - 5) loadMoreInbox()
+        }
+    }
+    LaunchedEffect(categorizedListState) {
+        snapshotFlow {
+            val info = categorizedListState.layoutInfo
+            (info.visibleItemsInfo.lastOrNull()?.index ?: -1) to info.totalItemsCount
+        }.collect { (lastVisible, total) ->
+            if (total > 0 && lastVisible >= total - 5) loadMoreInbox()
+        }
+    }
     val lifecycleOwner = LocalContext.current as LifecycleOwner
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -351,7 +396,7 @@ fun ConversationListScreen(
                         onSelect = { categoryFilter = it },
                         quarantineCount = quarantineCount,
                     )
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(state = categorizedListState, modifier = Modifier.fillMaxSize()) {
                         grouped.forEach { (category, conversations) ->
                             item(key = "cat-$category") {
                                 SectionHeader(stringResource(categoryLabel(category)))
@@ -387,7 +432,7 @@ fun ConversationListScreen(
                     } else {
                         baseRows
                     }
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(state = mainListState, modifier = Modifier.fillMaxSize()) {
                         if (folder == null && !showArchived &&
                             (mode == InboxMode.CLASSIC || mode == InboxMode.COMBINED) &&
                             quarantineCount > 0
@@ -411,6 +456,16 @@ fun ConversationListScreen(
                                 onClick = { onRowClick(conversation, selection, onOpenThread) { selection = it } },
                                 onLongClick = { selection = selection + conversation.threadId },
                             )
+                        }
+                        if (loadingMoreInbox) {
+                            item(key = "inbox-loading-more") {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    PakatProgressRing()
+                                }
+                            }
                         }
                     }
                 }

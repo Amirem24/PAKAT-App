@@ -319,9 +319,14 @@ class TelephonyRepositoryImpl @Inject constructor(
         }
 
     override suspend fun listConversations(): List<com.pakat.core.domain.model.ConversationSummary> =
+        listConversations(Int.MAX_VALUE)
+
+    override suspend fun listConversations(
+        limit: Int,
+    ): List<com.pakat.core.domain.model.ConversationSummary> =
         withContext(Dispatchers.IO) {
             ProviderAccessAudit.record("TelephonyRepository.listConversations")
-            val fromThreads = runCatching { queryThreads() }.getOrDefault(emptyList())
+            val fromThreads = runCatching { queryThreads(limit) }.getOrDefault(emptyList())
             if (fromThreads.isNotEmpty()) return@withContext fromThreads
             // Fallback for OEM stacks whose Threads provider serves no
             // rows to a third-party SMS app (seen on device, HyperOS 3:
@@ -329,7 +334,7 @@ class TelephonyRepositoryImpl @Inject constructor(
             // fine — the same table the diagnostics card reads). Derive
             // the list from recent SMS rows instead. MMS-only threads
             // are not in the sms table and are missed by the fallback.
-            runCatching { deriveConversationsFromSms() }.getOrDefault(emptyList())
+            runCatching { deriveConversationsFromSms(limit) }.getOrDefault(emptyList())
         }
 
     /**
@@ -353,7 +358,7 @@ class TelephonyRepositoryImpl @Inject constructor(
         book
     }.getOrDefault(emptyMap())
 
-    private fun queryThreads(): List<com.pakat.core.domain.model.ConversationSummary> {
+    private fun queryThreads(limit: Int): List<com.pakat.core.domain.model.ConversationSummary> {
         val addressCache = canonicalAddressBook().toMutableMap()
         val summaries = mutableListOf<com.pakat.core.domain.model.ConversationSummary>()
         resolver.query(
@@ -369,7 +374,7 @@ class TelephonyRepositoryImpl @Inject constructor(
             null, null,
             "${Telephony.Threads.DATE} DESC",
         )?.use { cursor ->
-            while (cursor.moveToNext()) {
+            while (cursor.moveToNext() && summaries.size < limit) {
                 val recipientIds = cursor.getString(3)
                     ?.split(' ')
                     ?.mapNotNull { it.toLongOrNull() }
@@ -392,7 +397,7 @@ class TelephonyRepositoryImpl @Inject constructor(
     }
 
     /** Conversation list derived from the sms table (see listConversations). */
-    private fun deriveConversationsFromSms(): List<com.pakat.core.domain.model.ConversationSummary> {
+    private fun deriveConversationsFromSms(limit: Int): List<com.pakat.core.domain.model.ConversationSummary> {
         class Acc(
             val snippet: String,
             val timestampMillis: Long,
@@ -420,6 +425,10 @@ class TelephonyRepositoryImpl @Inject constructor(
                 scanned++
                 val threadId = cursor.getLong(0)
                 if (threadId <= 0) continue
+                // Issue #108: once the page holds [limit] threads,
+                // later rows of NEW threads are skipped; rows of
+                // already-collected threads still add counts/unread.
+                if (threadId !in byThread && byThread.size >= limit) continue
                 // Rows arrive newest-first: the first row of a thread is
                 // its snippet/timestamp; later rows only add counts,
                 // unread state and further (group) addresses.
@@ -448,6 +457,104 @@ class TelephonyRepositoryImpl @Inject constructor(
                 hasUnread = acc.hasUnread,
             )
         }
+    }
+
+    override suspend fun conversationSummary(
+        threadId: Long,
+    ): com.pakat.core.domain.model.ConversationSummary? =
+        withContext(Dispatchers.IO) {
+            runCatching { queryThread(threadId) }.getOrNull()
+                ?: runCatching { deriveConversationFromSms(threadId) }.getOrNull()
+        }
+
+    /** One Threads row by id (issue #108 pinned-thread lookup). */
+    private fun queryThread(
+        threadId: Long,
+    ): com.pakat.core.domain.model.ConversationSummary? {
+        val addressCache = canonicalAddressBook().toMutableMap()
+        var result: com.pakat.core.domain.model.ConversationSummary? = null
+        resolver.query(
+            Telephony.Threads.CONTENT_URI,
+            arrayOf(
+                Telephony.Threads._ID,
+                Telephony.Threads.DATE,
+                Telephony.Threads.MESSAGE_COUNT,
+                Telephony.Threads.RECIPIENT_IDS,
+                Telephony.Threads.SNIPPET,
+                Telephony.Threads.READ,
+            ),
+            "${Telephony.Threads._ID}=?",
+            arrayOf(threadId.toString()),
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val recipientIds = cursor.getString(3)
+                    ?.split(' ')
+                    ?.mapNotNull { it.toLongOrNull() }
+                    .orEmpty()
+                result = com.pakat.core.domain.model.ConversationSummary(
+                    threadId = cursor.getLong(0),
+                    addresses = recipientIds.mapNotNull { id ->
+                        addressCache.getOrPut(id) { canonicalAddress(id).orEmpty() }
+                            .takeIf { it.isNotBlank() }
+                    },
+                    snippet = cursor.getString(4).orEmpty(),
+                    timestampMillis = cursor.getLong(1),
+                    messageCount = cursor.getInt(2),
+                    hasUnread = cursor.getInt(5) == 0,
+                )
+            }
+        }
+        return result
+    }
+
+    /** One conversation derived from the sms table (fallback stacks). */
+    private fun deriveConversationFromSms(
+        threadId: Long,
+    ): com.pakat.core.domain.model.ConversationSummary? {
+        var snippet: String? = null
+        var timestampMillis = 0L
+        var messageCount = 0
+        var hasUnread = false
+        val addresses = linkedSetOf<String>()
+        resolver.query(
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(
+                Telephony.Sms.ADDRESS,
+                Telephony.Sms.BODY,
+                Telephony.Sms.DATE,
+                Telephony.Sms.READ,
+                Telephony.Sms.TYPE,
+            ),
+            "${Telephony.Sms.THREAD_ID}=?",
+            arrayOf(threadId.toString()),
+            "${Telephony.Sms.DATE} DESC",
+        )?.use { cursor ->
+            var scanned = 0
+            while (cursor.moveToNext() && scanned < MAX_FALLBACK_SCAN_ROWS) {
+                scanned++
+                if (snippet == null) {
+                    snippet = cursor.getString(1).orEmpty()
+                    timestampMillis = cursor.getLong(2)
+                }
+                messageCount++
+                if (cursor.getInt(3) == 0 &&
+                    cursor.getInt(4) == Telephony.Sms.MESSAGE_TYPE_INBOX
+                ) {
+                    hasUnread = true
+                }
+                cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { addresses += it }
+            }
+        }
+        if (messageCount == 0) return null
+        return com.pakat.core.domain.model.ConversationSummary(
+            threadId = threadId,
+            addresses = addresses.toList(),
+            snippet = snippet.orEmpty(),
+            timestampMillis = timestampMillis,
+            messageCount = messageCount,
+            hasUnread = hasUnread,
+        )
     }
 
     override suspend fun listThreadMessages(

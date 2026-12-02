@@ -21,12 +21,15 @@ class ConversationRepositoryImpl(
 ) : ConversationRepository {
 
     override suspend fun listConversations(): List<Conversation> =
+        listConversations(Int.MAX_VALUE)
+
+    override suspend fun listConversations(limit: Int): List<Conversation> =
         coroutineScope {
             // The Provider scan and the DB open + overlay read are
             // independent; running them one after another made the cold
             // list wait for both in series (owner report, 2026-11-29).
             val summariesDeferred = async {
-                telephonyRepository.listConversations()
+                telephonyRepository.listConversations(limit)
             }
             val overlaysDeferred = async {
                 session.awaitDatabase()?.threadMetadataDao()?.getAll()
@@ -53,30 +56,43 @@ class ConversationRepositoryImpl(
                         ?.quarantinedThreadIds()?.toSet()
                 }.getOrNull().orEmpty()
             }
+            var summaries = summariesDeferred.await()
+            val overlays = overlaysDeferred.await()
+            // Issue #108: a pinned thread older than the loaded page
+            // must not vanish from the Inbox — fetch its summary
+            // directly and merge it in. Pinned counts are small, so
+            // the per-thread lookups stay bounded.
+            val missingPinned = overlays.values
+                .filter { it.pinned }
+                .map { it.threadId }
+                .filter { pinnedId -> summaries.none { it.threadId == pinnedId } }
+            if (missingPinned.isNotEmpty()) {
+                val extra = missingPinned.mapNotNull { pinnedId ->
+                    runCatching {
+                        telephonyRepository.conversationSummary(pinnedId)
+                    }.getOrNull()
+                }
+                if (extra.isNotEmpty()) summaries = summaries + extra
+            }
             // Strongest stored verdict per thread (Advisory badges) —
             // one batched query over the visible thread ids.
-            val threadVerdictsDeferred = async {
-                runCatching {
-                    val ids = summariesDeferred.await().map { it.threadId }
-                    if (ids.isEmpty()) {
-                        emptyMap()
-                    } else {
-                        session.awaitDatabase()?.messageMetadataDao()
-                            ?.verdictRowsForThreads(ids)
-                            ?.groupBy { it.threadId }
-                            ?.mapValues { (_, rows) ->
-                                rows.maxByOrNull { it.riskScore ?: 0.0 }
-                            }
-                            ?: emptyMap()
-                    }
-                }.getOrNull().orEmpty()
-            }
-            val summaries = summariesDeferred.await()
-            val overlays = overlaysDeferred.await()
+            val threadVerdicts = runCatching {
+                val ids = summaries.map { it.threadId }
+                if (ids.isEmpty()) {
+                    emptyMap()
+                } else {
+                    session.awaitDatabase()?.messageMetadataDao()
+                        ?.verdictRowsForThreads(ids)
+                        ?.groupBy { it.threadId }
+                        ?.mapValues { (_, rows) ->
+                            rows.maxByOrNull { it.riskScore ?: 0.0 }
+                        }
+                        ?: emptyMap()
+                }
+            }.getOrNull().orEmpty()
             val profiles = profilesDeferred.await()
             val deviceContacts = deviceContactsDeferred.await()
             val quarantinedThreads = quarantinedThreadsDeferred.await()
-            val threadVerdicts = threadVerdictsDeferred.await()
             summaries.map { summary ->
                 val overlay = overlays[summary.threadId]
                 val contactName = if (
