@@ -27,26 +27,29 @@ object SearchQueryBuilder {
                 "ON t.threadId = CAST(message_fts.threadId AS INTEGER) " +
                 "WHERE message_fts MATCH ?",
         )
-        if (filters.fromMillis != null) {
+        val fromMillis = filters.fromMillis
+        if (fromMillis != null) {
             sql.append(" AND CAST(message_fts.timestampMillis AS INTEGER) >= ?")
-            args += filters.fromMillis
+            args.add(fromMillis)
         }
-        if (filters.toMillis != null) {
+        val toMillis = filters.toMillis
+        if (toMillis != null) {
             sql.append(" AND CAST(message_fts.timestampMillis AS INTEGER) <= ?")
-            args += filters.toMillis
+            args.add(toMillis)
         }
         if (filters.hasLink) {
             sql.append(" AND (message_fts.bodyOriginal LIKE '%http%' OR message_fts.bodyOriginal LIKE '%www.%')")
         }
-        if (filters.category != null) {
+        val category = filters.category
+        if (category != null) {
             sql.append(" AND m.aiCategory = ?")
-            args += filters.category.name
+            args.add(category.name)
         }
         if (filters.pinnedOnly) {
             sql.append(" AND t.pinned = 1")
         }
         sql.append(" ORDER BY message_fts.timestampMillis DESC LIMIT ?")
-        args += limit
+        args.add(limit)
         return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
     }
 }
