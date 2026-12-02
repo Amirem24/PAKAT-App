@@ -232,6 +232,12 @@ class ConversationViewModelTest {
         vm.loadOlder()
         testScope.runCurrent()
         assertEquals(650, vm.uiState.value.messages.size)
+        // The window (900) now exceeds the thread size; the next
+        // loadOlder ends paging without growing further — the same
+        // semantics the screen had before the extraction.
+        vm.loadOlder()
+        testScope.runCurrent()
+        assertEquals(650, vm.uiState.value.messages.size)
         assertFalse(vm.uiState.value.hasMoreHistory)
     }
 
