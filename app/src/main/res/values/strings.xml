@@ -5,6 +5,8 @@
 
     <!-- M0 role gate -->
     <string name="m0_gate_title">PAKAT needs the Default SMS role</string>
+    <string name="onboarding_what_title">What PAKAT does</string>
+    <string name="onboarding_control_title">You stay in control</string>
     <string name="m0_gate_intro">PAKAT replaces your default SMS app to receive, store and send your messages. Before the role is granted, PAKAT does not read any message data.</string>
     <string name="m0_gate_bullet_role">Default SMS role is required by Android to receive SMS broadcasts and manage the message store.</string>
     <string name="m0_gate_bullet_privacy">All analysis runs on this device. No message text, phone numbers or profiles are uploaded.</string>
