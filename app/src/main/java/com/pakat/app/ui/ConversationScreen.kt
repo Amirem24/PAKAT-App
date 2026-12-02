@@ -262,6 +262,11 @@ fun ConversationScreen(
         }
     }
 
+    // Issue #110: a message arriving while this thread is open must
+    // appear in place (its notification is suppressed as the open
+    // conversation, so this observer is the only update path).
+    ObserveTelephonyChanges { scope.launch { reloadMessages() } }
+
     LaunchedEffect(threadId) {
         conversation = conversationRepository.listConversations()
             .firstOrNull { it.threadId == threadId }
