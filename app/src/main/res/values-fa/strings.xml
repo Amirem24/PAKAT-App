@@ -5,6 +5,8 @@
 
     <!-- M0 role gate -->
     <string name="m0_gate_title">پاکت به نقش برنامه پیامک پیش‌فرض نیاز دارد</string>
+    <string name="onboarding_what_title">پاکت چه کار می‌کند</string>
+    <string name="onboarding_control_title">کنترل دست شماست</string>
     <string name="m0_gate_intro">پاکت جایگزین برنامه پیامک پیش‌فرض دستگاه می‌شود تا پیام‌های شما را دریافت، ذخیره و ارسال کند. پیش از اعطای این نقش، پاکت هیچ داده پیامی نمی‌خواند.</string>
     <string name="m0_gate_bullet_role">برای دریافت پیامک و مدیریت مخزن پیام‌ها، Android به نقش «پیامک پیش‌فرض» نیاز دارد.</string>
     <string name="m0_gate_bullet_privacy">همه تحلیل‌ها روی همین دستگاه انجام می‌شود. هیچ متن پیام، شماره یا پروفایلی ارسال نمی‌شود.</string>
