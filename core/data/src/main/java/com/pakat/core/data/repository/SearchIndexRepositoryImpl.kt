@@ -2,6 +2,7 @@ package com.pakat.core.data.repository
 
 import com.pakat.core.data.db.DbSession
 import com.pakat.core.data.db.MessageFtsEntity
+import com.pakat.core.domain.model.SearchFilters
 import com.pakat.core.domain.model.SearchHit
 import com.pakat.core.domain.model.SearchNormalizer
 import com.pakat.core.domain.repository.SearchIndexRepository
@@ -75,6 +76,30 @@ class SearchIndexRepositoryImpl @Inject constructor(
                     timestampMillis = entity.timestampMillis.toLongOrNull() ?: 0L,
                 )
             }
+        }.getOrDefault(emptyList())
+    }
+
+    override suspend fun search(
+        query: String,
+        filters: SearchFilters,
+        limit: Int,
+    ): List<SearchHit> {
+        val matchQuery = SearchNormalizer.toMatchQuery(query)
+        if (matchQuery.isBlank()) return emptyList()
+        val database = session.awaitDatabase() ?: return emptyList()
+        return runCatching {
+            database.messageFtsDao()
+                .searchRaw(SearchQueryBuilder.build(matchQuery, filters, limit))
+                .map { entity ->
+                    SearchHit(
+                        providerId = entity.providerId.toLongOrNull() ?: 0L,
+                        transport = entity.transport,
+                        threadId = entity.threadId.toLongOrNull() ?: 0L,
+                        address = entity.address,
+                        body = entity.bodyOriginal,
+                        timestampMillis = entity.timestampMillis.toLongOrNull() ?: 0L,
+                    )
+                }
         }.getOrDefault(emptyList())
     }
 

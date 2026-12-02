@@ -20,6 +20,20 @@ data class SearchHit(
 )
 
 /**
+ * Issue #114: the filter set for global search (spec 01 §8). Every
+ * field is optional; an all-default instance is an unfiltered search.
+ * Filters the index cannot honestly support (SIM, media — the index
+ * holds SMS text only) are deliberately absent rather than faked.
+ */
+data class SearchFilters(
+    val fromMillis: Long? = null,
+    val toMillis: Long? = null,
+    val hasLink: Boolean = false,
+    val category: MessageCategory? = null,
+    val pinnedOnly: Boolean = false,
+)
+
+/**
  * Persian-aware text normalization for search (spec 04 M2c exit:
  * search must pass with Persian/Arabic/Latin digits and ZWNJ). Applied
  * identically at index time and query time:

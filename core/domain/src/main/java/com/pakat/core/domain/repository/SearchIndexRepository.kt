@@ -1,5 +1,6 @@
 package com.pakat.core.domain.repository
 
+import com.pakat.core.domain.model.SearchFilters
 import com.pakat.core.domain.model.SearchHit
 
 /**
@@ -21,6 +22,19 @@ interface SearchIndexRepository {
 
     /** Full-text search over normalized bodies; newest first. */
     suspend fun search(query: String, limit: Int = 50): List<SearchHit>
+
+    /**
+     * Issue #114: full-text search with the §8 [filters] applied in
+     * the index query itself (date range over the indexed timestamp,
+     * link presence, AI category via the verdict store, pinned
+     * threads via the thread overlay) — not by trimming an
+     * unfiltered result list in memory.
+     */
+    suspend fun search(
+        query: String,
+        filters: SearchFilters,
+        limit: Int = 50,
+    ): List<SearchHit>
 
     /** How many messages the index currently holds. */
     suspend fun indexedCount(): Int

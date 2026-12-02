@@ -157,6 +157,17 @@
     <string name="search_hint">جست‌وجو در پیام‌ها</string>
     <string name="search_sender_hint">فیلتر بر اساس فرستنده (اختیاری)</string>
     <string name="search_no_results">نتیجه‌ای نیست</string>
+    <string name="search_filter_category">دسته‌بندی</string>
+    <string name="search_filter_all">همه دسته‌ها</string>
+    <string name="search_filter_date">تاریخ</string>
+    <string name="search_filter_link">دارای لینک</string>
+    <string name="search_filter_pinned">پین‌شده</string>
+    <string name="search_date_any">هر زمان</string>
+    <string name="search_date_today">امروز</string>
+    <string name="search_date_week">۷ روز گذشته</string>
+    <string name="search_date_month">۳۰ روز گذشته</string>
+    <string name="search_clear_filters">پاک کردن فیلترها</string>
+    <string name="search_results_count">%1$d نتیجه</string>
     <string name="search_indexed_count">%1$d پیام نمایه شده</string>
     <string name="search_voice">صوتی</string>
     <string name="search_voice_unavailable">جست‌وجوی صوتی در این دستگاه در دسترس نیست (سرویس گفتار ندارد).</string>

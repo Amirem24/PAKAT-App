@@ -5,6 +5,8 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pakat.app.R
+import com.pakat.core.designsystem.components.PakatChip
+import com.pakat.core.designsystem.components.PakatSelectSheet
+import com.pakat.core.domain.model.MessageCategory
+import com.pakat.core.domain.model.SearchFilters
 import com.pakat.app.work.SearchIndexWorker
 import com.pakat.core.domain.model.AddressMatch
 import com.pakat.core.domain.model.SearchHit
@@ -51,6 +57,15 @@ fun SearchScreen(
     var senderFilter by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
     var indexedCount by remember { mutableStateOf(0) }
+    // Issue #114 filter state.
+    var datePreset by remember { mutableStateOf(DatePreset.ANY) }
+    var hasLink by remember { mutableStateOf(false) }
+    var pinnedOnly by remember { mutableStateOf(false) }
+    var category by remember { mutableStateOf<MessageCategory?>(null) }
+    var showCategorySheet by remember { mutableStateOf(false) }
+    var showDateSheet by remember { mutableStateOf(false) }
+    val filtersActive = datePreset != DatePreset.ANY || hasLink || pinnedOnly ||
+        category != null || senderFilter.isNotBlank()
 
     val voiceAvailable = remember {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -70,13 +85,30 @@ fun SearchScreen(
         indexedCount = searchIndexRepository.indexedCount()
     }
 
-    LaunchedEffect(query) {
+    LaunchedEffect(query, datePreset, hasLink, pinnedOnly, category) {
         if (query.isBlank()) {
             hits = emptyList()
             return@LaunchedEffect
         }
         delay(300)
-        hits = searchIndexRepository.search(query, limit = 100)
+        val fromMillis = when (datePreset) {
+            DatePreset.ANY -> null
+            DatePreset.TODAY -> java.time.LocalDate.now()
+                .atStartOfDay(java.time.ZoneId.systemDefault())
+                .toInstant().toEpochMilli()
+            DatePreset.WEEK -> System.currentTimeMillis() - 7 * DAY_MILLIS
+            DatePreset.MONTH -> System.currentTimeMillis() - 30 * DAY_MILLIS
+        }
+        hits = searchIndexRepository.search(
+            query,
+            SearchFilters(
+                fromMillis = fromMillis,
+                hasLink = hasLink,
+                category = category,
+                pinnedOnly = pinnedOnly,
+            ),
+            limit = 100,
+        )
         indexedCount = searchIndexRepository.indexedCount()
     }
 
@@ -135,6 +167,54 @@ fun SearchScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        ) {
+            PakatChip(
+                label = category?.let { stringResource(categoryLabelRes(it) ?: R.string.cat_unknown) }
+                    ?: stringResource(R.string.search_filter_category),
+                selected = category != null,
+                onClick = { showCategorySheet = true },
+            )
+            PakatChip(
+                label = stringResource(datePreset.labelRes),
+                selected = datePreset != DatePreset.ANY,
+                onClick = { showDateSheet = true },
+            )
+            PakatChip(
+                label = stringResource(R.string.search_filter_link),
+                selected = hasLink,
+                onClick = { hasLink = !hasLink },
+            )
+            PakatChip(
+                label = stringResource(R.string.search_filter_pinned),
+                selected = pinnedOnly,
+                onClick = { pinnedOnly = !pinnedOnly },
+            )
+            if (filtersActive) {
+                TextButton(
+                    onClick = {
+                        datePreset = DatePreset.ANY
+                        hasLink = false
+                        pinnedOnly = false
+                        category = null
+                        senderFilter = ""
+                    },
+                ) {
+                    Text(stringResource(R.string.search_clear_filters))
+                }
+            }
+        }
+        if (query.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.search_results_count, visibleHits.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         if (query.isNotBlank() && visibleHits.isEmpty()) {
             Text(
                 text = stringResource(R.string.search_no_results),
@@ -172,4 +252,43 @@ fun SearchScreen(
             }
         }
     }
+
+    if (showCategorySheet) {
+        val options = listOf(stringResource(R.string.search_filter_all)) +
+            MessageCategory.entries.map {
+                stringResource(categoryLabelRes(it) ?: R.string.cat_unknown)
+            }
+        PakatSelectSheet(
+            title = stringResource(R.string.search_filter_category),
+            options = options,
+            selectedIndex = category?.let { MessageCategory.entries.indexOf(it) + 1 } ?: 0,
+            onSelect = { index ->
+                category = if (index == 0) null else MessageCategory.entries[index - 1]
+                showCategorySheet = false
+            },
+            onDismissRequest = { showCategorySheet = false },
+        )
+    }
+    if (showDateSheet) {
+        PakatSelectSheet(
+            title = stringResource(R.string.search_filter_date),
+            options = DatePreset.entries.map { stringResource(it.labelRes) },
+            selectedIndex = DatePreset.entries.indexOf(datePreset),
+            onSelect = { index ->
+                datePreset = DatePreset.entries[index]
+                showDateSheet = false
+            },
+            onDismissRequest = { showDateSheet = false },
+        )
+    }
 }
+
+/** Issue #114: date-range presets for the search filter row. */
+private enum class DatePreset(val labelRes: Int) {
+    ANY(R.string.search_date_any),
+    TODAY(R.string.search_date_today),
+    WEEK(R.string.search_date_week),
+    MONTH(R.string.search_date_month),
+}
+
+private const val DAY_MILLIS = 24L * 60 * 60 * 1000
