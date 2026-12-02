@@ -54,9 +54,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +73,7 @@ import com.pakat.core.designsystem.BidiUtils
 import com.pakat.core.designsystem.components.PakatAvatar
 import com.pakat.core.designsystem.components.PakatButton
 import com.pakat.core.designsystem.components.PakatButtonVariant
+import com.pakat.core.designsystem.components.PakatProgressRing
 import com.pakat.core.designsystem.components.PakatSheet
 import com.pakat.core.designsystem.components.PakatSheetDetent
 import com.pakat.core.designsystem.components.PakatSwitch
@@ -145,6 +148,13 @@ fun ConversationScreen(
 
     var conversation by remember { mutableStateOf<Conversation?>(null) }
     var messages by remember { mutableStateOf<List<ThreadMessage>>(emptyList()) }
+    // Issue #109: history loads newest-first in pages; the window
+    // grows as the user scrolls toward the start of the thread. It
+    // is state (not a constant) so the #110 live reload keeps the
+    // history the user has already paged in.
+    var historyWindow by remember { mutableIntStateOf(HISTORY_PAGE) }
+    var hasMoreHistory by remember { mutableStateOf(true) }
+    var loadingOlder by remember { mutableStateOf(false) }
     var sims by remember { mutableStateOf<List<SimInfo>>(emptyList()) }
     var simLabels by remember { mutableStateOf<Map<Int, String?>>(emptyMap()) }
     var appDefaultSim by remember { mutableStateOf<Int?>(null) }
@@ -213,7 +223,7 @@ fun ConversationScreen(
     }
 
     suspend fun reloadMessages() {
-        messages = telephonyRepository.listThreadMessages(threadId, limit = 300)
+        messages = telephonyRepository.listThreadMessages(threadId, limit = historyWindow)
         reactions = reactionRepository.reactionsFor(
             messages.filter { it.transport == "sms" }.map { it.id },
             transport = "sms",
@@ -226,6 +236,29 @@ fun ConversationScreen(
         verdicts = loadedVerdicts
         quarantinedKeys = loadedQuarantined
         quarantinedAutoKeys = loadedAuto
+    }
+
+    /**
+     * Issue #109: grows the history window by one page and reloads.
+     * A reload that adds nothing means the start of the thread has
+     * been reached. The list keeps its scroll anchor because item
+     * keys are stable and the scroll-to-bottom effect now keys on
+     * the NEWEST item only (see below).
+     */
+    fun loadOlderHistory() {
+        if (loadingOlder || !hasMoreHistory) return
+        if (messages.size < historyWindow) {
+            hasMoreHistory = false
+            return
+        }
+        loadingOlder = true
+        scope.launch {
+            val before = messages.size
+            historyWindow += HISTORY_PAGE
+            reloadMessages()
+            if (messages.size <= before) hasMoreHistory = false
+            loadingOlder = false
+        }
     }
 
     /**
@@ -384,10 +417,26 @@ fun ConversationScreen(
         }
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(displayItems.size) {
+    // Issue #109: follow the bottom only when the NEWEST item
+    // changes (first load, a sent/received message). Prepending an
+    // older page grows the list at the front and must not move the
+    // user's reading position.
+    val lastItemKey = when (val last = displayItems.lastOrNull()) {
+        is ThreadDisplayItem.Msg -> "msg:${last.message.transport}:${last.message.id}"
+        is ThreadDisplayItem.Pending -> "pending:${last.entry.id}"
+        is ThreadDisplayItem.Day -> "day:${last.dayKey}"
+        null -> null
+    }
+    LaunchedEffect(lastItemKey) {
         if (displayItems.isNotEmpty()) {
             listState.animateScrollToItem(displayItems.lastIndex)
         }
+    }
+    // Issue #109: approaching the start of the loaded window pages
+    // in the next older chunk.
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .collect { index -> if (index <= 2) loadOlderHistory() }
     }
 
     Scaffold(
@@ -744,6 +793,16 @@ fun ConversationScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (loadingOlder) {
+                    item(key = "loading-older") {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            PakatProgressRing()
+                        }
+                    }
+                }
                 items(
                     displayItems,
                     key = { item ->
@@ -1122,6 +1181,8 @@ private fun verdictChipTokens(
 }
 
 /** One optimistic outgoing SMS (V2-9b). */
+private const val HISTORY_PAGE = 300
+
 private data class PendingSend(val id: Long, val body: String)
 
 private sealed interface ThreadDisplayItem {
