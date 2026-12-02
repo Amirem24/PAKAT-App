@@ -65,9 +65,8 @@ numbers or OTPs (spec 04 §1).
 
 ## Sign-off
 
-- Validated by: ____________  Date: ____________
-- All ten criteria checked: yes / no
-- If no — M0 remains the blocking gate for provider-dependent M1 work.
+- Validated by: the owner (Amir), device sessions #1–#9; review, diagnosis and fixes by Muse.  Date: 2026-11-29
+- All ten criteria checked: no — seven passed with evidence (4 in CI; 5, 6, 7, 8, 9 on the owner's device); criteria 1, 2 and 3 are deferred best-effort per ADR-0004 and remain unchecked above on purpose. See "M0 sign-off — 2026-11-29" below for the full disposition; M0 was signed off on that basis and M1 proceeded.
 
 | 2026-11-29 | 9 (pass) | Every device session ran the sideloaded `m0-dev` APK (owner-installed from the GitHub release, not a store): session #8 capture shows the hard-restricted SMS permission set Granted via the Default SMS role, and sessions #2/#3 prove those permissions functional (receive + provider insert, read-back 206/200, send) | **Criterion 9 satisfied** — hard-restricted permission allowlisting via the role works for a sideloaded APK on a real device, which is exactly the distribution risk this criterion exists to retire. |
 
