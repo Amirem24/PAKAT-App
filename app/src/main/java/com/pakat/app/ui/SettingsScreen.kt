@@ -14,6 +14,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +44,10 @@ import com.pakat.core.designsystem.theme.PakatGradientLevel
 import com.pakat.core.designsystem.theme.pakatPagePadding
 import com.pakat.core.designsystem.theme.pakatCanvas
 import com.pakat.core.domain.model.LockScreenPrivacy
+import com.pakat.core.designsystem.components.PakatDialog
+import com.pakat.core.designsystem.theme.pakatTokens
 import com.pakat.core.domain.repository.NotificationPreferencesRepository
+import com.pakat.core.domain.repository.PersonalProfileRepository
 import com.pakat.core.domain.repository.ReactionRepository
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -60,8 +66,12 @@ fun SettingsScreen(
     appearance: com.pakat.app.appearance.AppearanceController,
     reactionRepository: ReactionRepository,
     notificationPreferencesRepository: NotificationPreferencesRepository,
+    personalProfileRepository: PersonalProfileRepository,
+    onOpenLicenses: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    var showDeleteLearning by remember { mutableStateOf(false) }
+    var learningDeleted by remember { mutableStateOf(false) }
     var tapbackEnabled by remember { mutableStateOf(false) }
     var privacy by remember { mutableStateOf(LockScreenPrivacy.FULL) }
     var loaded by remember { mutableStateOf(false) }
@@ -265,7 +275,73 @@ fun SettingsScreen(
 
         }
 
+        // Data (v2 plan): the §6 deletion promise gets its control
+        // here as well as on the AI Core page — same repository reset,
+        // behind a destructive confirmation.
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.settings_group_data),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        PakatSurfaceCard {
+            PakatSettingRow(
+                title = stringResource(R.string.settings_delete_learning),
+                description = stringResource(R.string.settings_delete_learning_desc),
+                icon = Icons.Filled.DeleteOutline,
+                iconTint = MaterialTheme.pakatTokens.dangerText,
+                onClick = { showDeleteLearning = true },
+            )
+            if (learningDeleted) {
+                Text(
+                    text = stringResource(R.string.profile_reset_done),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+
+        // About (v2 plan): licenses + the theme informational row
+        // (the app follows the system theme; there is no in-app theme
+        // switch to offer, so the row informs instead of toggling).
+        Spacer(Modifier.height(20.dp))
+        PakatSectionTitle(
+            text = stringResource(R.string.settings_group_about),
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        )
+        PakatSurfaceCard {
+            PakatSettingRow(
+                title = stringResource(R.string.licenses_title),
+                description = stringResource(R.string.licenses_desc),
+                icon = Icons.Filled.Description,
+                onClick = onOpenLicenses,
+            )
+            PakatRowDivider()
+            PakatSettingRow(
+                title = stringResource(R.string.settings_theme_title),
+                description = stringResource(R.string.settings_theme_desc),
+                icon = Icons.Filled.DarkMode,
+            )
+        }
+
     }
+        if (showDeleteLearning) {
+            PakatDialog(
+                title = stringResource(R.string.settings_delete_learning),
+                body = stringResource(R.string.settings_delete_learning_body),
+                confirmText = stringResource(R.string.settings_delete_confirm),
+                onConfirm = {
+                    showDeleteLearning = false
+                    scope.launch {
+                        personalProfileRepository.reset()
+                        learningDeleted = true
+                    }
+                },
+                dismissText = stringResource(R.string.common_cancel),
+                onDismiss = { showDeleteLearning = false },
+                destructive = true,
+            )
+        }
         if (showLanguageSheet) {
             com.pakat.core.designsystem.components.PakatSelectSheet(
                 title = stringResource(R.string.appearance_language),

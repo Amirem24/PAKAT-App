@@ -148,6 +148,14 @@
     <string name="settings_smartfilter_desc">حالت حفاظت، به‌روزرسانی هسته‌ی AI و پروفایل شخصی شما</string>
 <string name="settings_group_messaging">پیام‌رسانی</string>
     <string name="settings_group_notifications">اعلان‌ها</string>
+    <string name="settings_group_data">داده‌ها</string>
+    <string name="settings_group_about">درباره</string>
+    <string name="settings_delete_learning">حذف داده‌های یادگیری</string>
+    <string name="settings_delete_learning_desc">هرچه پاکت از تأییدهای شما یاد گرفته پاک می‌شود. پیام‌هایتان دست نمی‌خورند.</string>
+    <string name="settings_delete_learning_body">پاکت هرچه از تأییدهای «اسپم نیست» و قرنطینه‌های شما یاد گرفته فراموش می‌کند. پیام‌ها، قانون‌ها و تنظیمات سر جایشان می‌مانند.</string>
+    <string name="settings_delete_confirm">حذف</string>
+    <string name="settings_theme_title">پوسته</string>
+    <string name="settings_theme_desc">از تنظیم روشن / تاریک دستگاه شما پیروی می‌کند.</string>
     <string name="settings_tapback_title">ارسال واکنش به‌صورت پیامک (Tapback)</string>
     <string name="settings_tapback_desc">به‌صورت پیش‌فرض خاموش است. وقتی روشن باشد، واکنش روی پیام به‌صورت یک پیامک متنی مثل Loved \"پیام\" برای طرف مقابل هم ارسال می‌شود. برنامه او ممکن است آن را به‌صورت متن ساده نشان دهد.</string>
     <string name="composer_attach">پیوست</string>

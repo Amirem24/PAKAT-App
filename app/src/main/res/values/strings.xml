@@ -148,6 +148,14 @@
     <string name="settings_smartfilter_desc">Protection mode, AI Core updates and your personal profile</string>
 <string name="settings_group_messaging">Messaging</string>
     <string name="settings_group_notifications">Notifications</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_group_about">About</string>
+    <string name="settings_delete_learning">Delete learning data</string>
+    <string name="settings_delete_learning_desc">Removes everything PAKAT learned from your confirmations. Your messages are untouched.</string>
+    <string name="settings_delete_learning_body">PAKAT will forget everything it learned from your “Not junk” and quarantine confirmations. Messages, rules and settings stay as they are.</string>
+    <string name="settings_delete_confirm">Delete</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_desc">Follows your device’s light / dark setting.</string>
     <string name="settings_tapback_title">Send reactions as SMS (Tapback)</string>
     <string name="settings_tapback_desc">Off by default. When on, reacting to a message also sends a text like Loved \"message\" to the other person. Their app may show it as a plain text.</string>
     <string name="composer_attach">Attach</string>
